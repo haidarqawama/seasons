@@ -153,7 +153,9 @@ Sembilan slot yang perlu diisi pemilik:
 
 Rasio: 4:5 vertikal untuk foto di dalam frame, 3:2 untuk blok cerita. Slot 1–7 sebaiknya pakai kamera (tripod, ISO tinggi, hindari flash keras); slot 8 boleh scan atau HP.
 
-Sebelum foto tersedia, slot diisi `PhotoSlot`: rangka dengan label slot dan arah cahaya yang diminta. Dilarang mengisi dengan foto stok. Menu dan produk tetap memakai packshot krem yang ada — itu memang pas di fase terang.
+Sebelum foto tersedia, slot diisi `PhotoSlot`: rangka dengan label slot dan arah cahaya yang diminta. Dilarang mengisi dengan foto stok. Menu dan produk tetap memakai packshot krem yang ada — itu memang pas di fase terang. Slot yang tidak punya foto boleh juga diisi komposisi tipografis (kutipan, jam, fakta tempat) supaya halaman tetap terbaca utuh.
+
+**Keputusan 2026-10-19: generate gambar dengan AI ditolak.** Alasannya tiga. Satu, tidak ada tool image-gen yang terpasang di lingkungan ini. Dua, fal.ai berbayar per gambar. Tiga, jalur gratis yang tersedia (Pollinations) tidak bisa diandalkan — dari tujuh percobaan hanya dua yang lolos, sisanya ditolak karena pembatasan pemakaian anonim. Di luar soal biaya, foto AI bertabrakan dengan dasar arah ini: konsepnya bertumpu pada bukti milik Seasons sendiri, sementara menampilkan interior, orang, atau patokan jalan yang tidak nyata berisiko menyesatkan pengunjung. Karena itu slot tetap diisi `PhotoSlot` sampai foto asli ada.
 
 ## 9. Verifikasi
 
