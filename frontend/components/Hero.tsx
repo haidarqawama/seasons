@@ -1,5 +1,12 @@
 import Image from "next/image";
 
+import {
+  DoodleArrowCurve,
+  DoodleCup,
+  DoodleSpark,
+  HandDivider,
+  Tape,
+} from "@/components/Doodles";
 import { cafe } from "@/lib/menu";
 
 export default function Hero() {
@@ -20,13 +27,22 @@ export default function Hero() {
 
       <div className="mx-auto grid max-w-[1440px] items-center gap-16 px-5 pt-12 pb-24 sm:px-8 lg:grid-cols-12 lg:gap-12 lg:px-14 lg:pt-16 lg:pb-28">
         {/* teks */}
-        <div className="lg:col-span-6 lg:pr-6">
+        <div className="relative lg:col-span-6 lg:pr-6">
+          {/* cangkir besar sebagai ornamen latar */}
+          <DoodleCup
+            data-doodle
+            className="floaty pointer-events-none absolute -top-6 -left-4 hidden h-32 w-32 text-ink/12 lg:block"
+          />
+
           <p
             data-hero-fade
             className="eyebrow flex flex-wrap items-center gap-x-3 gap-y-2 text-terra-ink"
           >
             <span>Ngopi di Klojen, Malang</span>
-            <span aria-hidden="true" className="h-px w-8 bg-terra/70" />
+            <DoodleSpark
+              aria-hidden="true"
+              className="h-3 w-3 text-terra-ink/70"
+            />
             <span className="text-ink/70">Buka tiap hari</span>
           </p>
 
@@ -47,11 +63,14 @@ export default function Hero() {
             dari jam 10 pagi sampai jam 1 pagi.
           </p>
 
-          <div data-hero-fade className="mt-9 flex flex-wrap items-center gap-3">
+          <div
+            data-hero-fade
+            className="relative mt-9 flex flex-wrap items-center gap-3"
+          >
             <a
               href="#menu"
               data-magnetic
-              className="btn-solid cursor-pointer rounded-full bg-terra px-8 py-4 text-[0.76rem] font-semibold tracking-[0.14em] text-ink uppercase transition-colors duration-200 hover:bg-terra-deep"
+              className="btn-solid pill-hand cursor-pointer bg-terra px-8 py-4 text-[0.76rem] font-semibold tracking-[0.14em] text-ink uppercase transition-colors duration-200 hover:bg-terra-deep"
             >
               Lihat menunya
             </a>
@@ -59,7 +78,7 @@ export default function Hero() {
               href={cafe.grabfood}
               target="_blank"
               rel="noopener noreferrer"
-              className="cursor-pointer rounded-full border border-ink/30 px-8 py-4 text-[0.76rem] font-medium tracking-[0.14em] text-ink uppercase transition-colors duration-200 hover:border-ink hover:bg-ink/5"
+              className="pill-hand cursor-pointer border-[1.5px] border-ink/30 px-8 py-4 text-[0.76rem] font-medium tracking-[0.14em] text-ink uppercase transition-colors duration-200 hover:border-ink hover:bg-ink/5"
             >
               Pesan via GrabFood
             </a>
@@ -69,7 +88,7 @@ export default function Hero() {
             data-hero-fade
             className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4"
           >
-            <span className="inline-flex items-center gap-3 rounded-full border border-ink/15 bg-paper px-5 py-3">
+            <span className="relative inline-flex items-center gap-3 border-[1.5px] border-ink/15 bg-paper px-5 py-3 pill-hand">
               <span className="relative flex h-2 w-2" aria-hidden="true">
                 <span className="live-dot absolute inset-0 rounded-full bg-terra-deep" />
                 <span className="absolute inset-0 rounded-full bg-terra/40" />
@@ -78,19 +97,34 @@ export default function Hero() {
                 10.00 – 01.00 WIB, setiap hari
               </p>
             </span>
-            <p className="text-[0.88rem] leading-snug text-ink/65 italic">
+            <p className="hand rotate-[-1.5deg] text-[1.15rem] text-ink/60">
               {cafe.tagline}
             </p>
           </div>
         </div>
 
-        {/* foto produk — kolase dua foto */}
+        {/* foto produk — ditempel seperti di buku kliping */}
         <div className="relative lg:col-span-6">
-          <div className="relative mx-auto w-full max-w-[520px]">
+          <div className="relative mx-auto mt-6 w-full max-w-[520px] sm:mt-8">
+            {/* catatan tangan menunjuk foto utama */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-12 -left-2 z-20 hidden sm:block lg:-left-8"
+            >
+              <p className="hand -rotate-[7deg] text-[1.4rem] text-terra-ink">
+                wajib coba!
+              </p>
+              <DoodleArrowCurve className="ml-7 h-9 w-9 text-terra-ink/80" />
+            </div>
+
+            {/* selotip penempel */}
+            <Tape className="-top-3 left-7 -rotate-[7deg]" />
+            <Tape className="-top-2 right-10 rotate-[5deg]" />
+
             {/* foto utama */}
             <figure
               data-hero-media
-              className="relative overflow-hidden rounded-[28px] bg-cream-deep shadow-[0_34px_80px_-45px_rgba(2,50,50,0.55)]"
+              className="card-hand relative -rotate-[0.7deg] overflow-hidden bg-cream-deep shadow-[0_34px_80px_-45px_rgba(2,50,50,0.55)]"
             >
               <div className="aspect-[4/5] w-full">
                 <Image
@@ -105,7 +139,7 @@ export default function Hero() {
                   data-parallax="4"
                 />
               </div>
-              <figcaption className="absolute right-4 bottom-4 flex items-center gap-3 rounded-full bg-paper px-4 py-2.5 shadow-[0_6px_20px_-8px_rgba(2,50,50,0.35)]">
+              <figcaption className="sticker absolute right-4 bottom-4 flex rotate-[-2deg] items-center gap-3 bg-paper px-4 py-2.5">
                 <span className="text-[0.8rem] font-semibold text-ink">
                   Kosu OG
                 </span>
@@ -116,12 +150,13 @@ export default function Hero() {
               </figcaption>
             </figure>
 
-            {/* foto kecil — gaya stiker */}
+            {/* foto kecil — gaya tempelan */}
             <figure
               data-hero-media
-              className="absolute -bottom-9 left-0 w-[37%] max-w-[190px] -rotate-3 overflow-hidden rounded-2xl border-[5px] border-paper bg-cream-deep shadow-[0_20px_45px_-22px_rgba(2,50,50,0.55)] sm:-left-5"
+              className="photo-hand absolute -bottom-9 left-0 w-[37%] max-w-[190px] -rotate-[4deg] p-1.5 sm:-left-6"
             >
-              <div className="aspect-[3/4] w-full">
+              <Tape className="-top-3 left-1/2 w-16 -translate-x-1/2 rotate-[8deg]" />
+              <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[0.2rem] bg-cream-deep">
                 <Image
                   src="/menu/gepecano.jpg"
                   alt="Gepecano — es kopi hitam dengan sentuhan green apple"
@@ -131,12 +166,16 @@ export default function Hero() {
                   className="h-full w-full object-cover"
                 />
               </div>
-              <figcaption className="absolute inset-x-0 bottom-0 bg-paper/95 px-3 py-1.5 text-center text-[0.6rem] font-semibold tracking-[0.14em] text-ink uppercase">
+              <figcaption className="hand pt-1.5 pb-0.5 text-center text-[1rem] leading-tight text-ink/80">
                 Gepecano
               </figcaption>
             </figure>
           </div>
         </div>
+      </div>
+
+      <div className="relative mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
+        <HandDivider className="mt-2" />
       </div>
     </section>
   );

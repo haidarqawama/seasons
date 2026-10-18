@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { DoodleCup, DoodleLeaf, DoodleSpark, DoodleStar } from "@/components/Doodles";
 import { cafe } from "@/lib/menu";
 
 const navLinks = [
@@ -11,6 +12,14 @@ const navLinks = [
   { href: "#tentang", label: "Tentang" },
   { href: "#fasilitas", label: "Fasilitas" },
   { href: "#lokasi", label: "Lokasi" },
+];
+
+/** Doodle kecil yang menemani tiap baris menu mobile. */
+const mobileMarks = [
+  <DoodleCup key="cup" className="h-5 w-5" />,
+  <DoodleLeaf key="leaf" className="h-5 w-5" />,
+  <DoodleStar key="star" className="h-5 w-5" />,
+  <DoodleSpark key="spark" className="h-5 w-5" />,
 ];
 
 export default function Navbar() {
@@ -76,7 +85,7 @@ export default function Navbar() {
             target="_blank"
             rel="noopener noreferrer"
             data-magnetic
-            className="btn-solid hidden cursor-pointer rounded-full bg-terra px-6 py-3 text-[0.72rem] font-semibold tracking-[0.12em] text-ink uppercase transition-colors duration-200 hover:bg-terra-deep md:inline-block"
+            className="btn-solid pill-hand hidden -rotate-[1.5deg] cursor-pointer bg-terra px-6 py-3 text-[0.72rem] font-semibold tracking-[0.12em] text-ink uppercase transition-[rotate,background-color] duration-200 hover:rotate-0 hover:bg-terra-deep md:inline-block"
           >
             Pesan
           </a>
@@ -120,10 +129,17 @@ export default function Navbar() {
                 <a
                   href={l.href}
                   onClick={() => setOpen(false)}
-                  className="flex cursor-pointer items-baseline justify-between py-4"
+                  className="flex cursor-pointer items-center justify-between py-4"
                 >
-                  <span className="display text-4xl">{l.label}</span>
-                  <span className="eyebrow text-terra-ink">0{i + 1}</span>
+                  <span className="flex items-center gap-3">
+                    <span aria-hidden="true" className="text-terra-ink/80">
+                      {mobileMarks[i % mobileMarks.length]}
+                    </span>
+                    <span className="display text-4xl">{l.label}</span>
+                  </span>
+                  <span className="hand text-[1.2rem] text-terra-ink">
+                    0{i + 1}
+                  </span>
                 </a>
               </li>
             ))}
@@ -135,7 +151,7 @@ export default function Navbar() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}
-              className="btn-solid rounded-full bg-terra py-4 text-center text-[0.75rem] font-semibold tracking-[0.14em] text-ink uppercase"
+              className="btn-solid pill-hand -rotate-[1deg] bg-terra py-4 text-center text-[0.75rem] font-semibold tracking-[0.14em] text-ink uppercase"
             >
               Pesan via GrabFood
             </a>
@@ -144,14 +160,14 @@ export default function Navbar() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}
-              className="rounded-full border border-ink/30 py-4 text-center text-[0.75rem] font-medium tracking-[0.14em] text-ink uppercase"
+              className="pill-hand border-[1.5px] border-ink/30 py-4 text-center text-[0.75rem] font-medium tracking-[0.14em] text-ink uppercase"
             >
               DM Instagram
             </a>
           </div>
 
-          <p className="eyebrow mt-10 text-ink/70">
-            Buka setiap hari · 10.00 – 01.00 WIB
+          <p className="hand mt-10 rotate-[-1.5deg] text-[1.3rem] text-terra-ink">
+            buka tiap hari, 10.00 – 01.00 WIB
           </p>
         </div>
       )}

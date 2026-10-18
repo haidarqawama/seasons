@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { Caveat, Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 
 import "./globals.css";
 
@@ -16,6 +16,13 @@ const fraunces = Fraunces({
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-jakarta",
+  display: "swap",
+});
+
+// Caveat: tulisan tangan untuk aksen singkat (catatan kecil, label, komentar).
+const caveat = Caveat({
+  subsets: ["latin"],
+  variable: "--font-caveat",
   display: "swap",
 });
 
@@ -37,7 +44,10 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id" className={`${fraunces.variable} ${jakarta.variable}`}>
+    <html
+      lang="id"
+      className={`${fraunces.variable} ${jakarta.variable} ${caveat.variable}`}
+    >
       <body className="antialiased">{children}</body>
     </html>
   );

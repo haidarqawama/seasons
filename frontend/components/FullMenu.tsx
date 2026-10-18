@@ -2,22 +2,12 @@
 
 import { useState } from "react";
 
+import { DoodleSpark, DoodleStar, HandDivider, Tape } from "@/components/Doodles";
 import { menuTabs, priceRange, rupiah, type MenuItem } from "@/lib/menu";
 
 function BestMark() {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="h-3 w-3 shrink-0 text-terra-ink"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 3.5l2.35 5.4 5.85.52-4.42 3.86 1.3 5.72L12 15.9l-5.08 3.1 1.3-5.72L3.8 9.42l5.85-.52L12 3.5z" />
-    </svg>
+    <DoodleStar className="h-3.5 w-3.5 shrink-0 text-terra-ink" />
   );
 }
 
@@ -51,26 +41,27 @@ export default function FullMenu() {
   const current = menuTabs.find((t) => t.id === active) ?? menuTabs[0];
 
   return (
-    <section id="menu" className="bg-sage-soft py-24 lg:py-32">
-      <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
+    <section id="menu" className="grain relative overflow-hidden bg-sage-soft py-24 lg:py-32">
+      <div className="relative mx-auto max-w-[1180px] px-5 sm:px-8">
         <div className="text-center">
           <p data-reveal className="eyebrow text-terra-ink">
             Daftar lengkap
           </p>
           <h2
             data-reveal
-            className="display mx-auto mt-5 max-w-[18ch] text-[clamp(2.1rem,5vw,3.5rem)] text-ink"
+            className="display mx-auto mt-5 max-w-[19ch] text-[clamp(2.1rem,5vw,3.5rem)] text-ink"
           >
-            Semua ada, <span className="swoosh italic">tinggal pilih</span>
+            Semua ada,{" "}
+            <span className="sketch-ring italic">tinggal pilih</span>
           </h2>
           <p
             data-reveal
-            className="mx-auto mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[0.8rem] font-medium tracking-[0.06em] text-ink/75"
+            className="mx-auto mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[0.8rem] font-medium tracking-[0.06em] text-ink/75"
           >
             <span>{priceRange.drinks}</span>
-            <span aria-hidden="true" className="hidden h-3 w-px bg-ink/30 sm:block" />
+            <DoodleSpark aria-hidden="true" className="h-3 w-3 text-terra" />
             <span>{priceRange.food}</span>
-            <span aria-hidden="true" className="hidden h-3 w-px bg-ink/30 sm:block" />
+            <DoodleSpark aria-hidden="true" className="h-3 w-3 text-terra" />
             <span>{priceRange.breakfast}</span>
           </p>
         </div>
@@ -93,10 +84,10 @@ export default function FullMenu() {
                 aria-selected={isActive}
                 aria-controls={`panel-${tab.id}`}
                 onClick={() => setActive(tab.id)}
-                className={`cursor-pointer rounded-full px-6 py-3 text-[0.72rem] font-semibold tracking-[0.12em] uppercase transition-colors duration-200 ${
+                className={`cursor-pointer border-[1.5px] px-6 py-3 text-[0.72rem] font-semibold tracking-[0.12em] uppercase transition-colors duration-200 ${
                   isActive
-                    ? "btn-solid bg-ink text-cream"
-                    : "border border-ink/25 text-ink/80 hover:border-ink/60 hover:text-ink"
+                    ? "btn-solid -rotate-[1.2deg] border-ink bg-ink text-cream"
+                    : "pill-hand border-ink/25 text-ink/80 hover:border-ink/60 hover:text-ink"
                 }`}
               >
                 {tab.label}
@@ -111,36 +102,50 @@ export default function FullMenu() {
           role="tabpanel"
           id={`panel-${current.id}`}
           aria-labelledby={`tab-${current.id}`}
-          className="panel-in mt-12 rounded-3xl border border-ink/8 bg-paper p-6 shadow-[0_24px_60px_-45px_rgba(2,50,50,0.4)] sm:p-10 lg:p-12"
+          className="relative mt-12"
         >
-          <div className="grid gap-x-16 gap-y-10 md:grid-cols-2">
-            {current.groups.map((group) => (
-              <div key={group.label}>
-                <h3 className="eyebrow border-b border-ink/20 pb-3 text-terra-ink">
-                  {group.label}
-                </h3>
-                <ul className="divide-y divide-ink/10">
-                  {group.items.map((item) => (
-                    <Row key={item.name} item={item} />
-                  ))}
-                </ul>
-              </div>
-            ))}
+          <Tape className="-top-3 left-10 -rotate-[5deg]" />
+          <Tape className="-top-3 right-12 rotate-[4deg]" />
+          <div className="panel-in card-hand border-[1.5px] border-ink/12 bg-paper p-6 shadow-[0_24px_60px_-45px_rgba(2,50,50,0.45)] sm:p-10 lg:p-12">
+            <div className="grid gap-x-16 gap-y-10 md:grid-cols-2">
+              {current.groups.map((group) => (
+                <div key={group.label}>
+                  <h3 className="eyebrow border-b border-ink/20 pb-3 text-terra-ink">
+                    {group.label}
+                  </h3>
+                  <ul className="divide-y divide-ink/10">
+                    {group.items.map((item) => (
+                      <Row key={item.name} item={item} />
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
-        <p data-reveal className="mt-8 text-center text-[0.85rem] text-ink/70 italic">
-          Bingung pilih? Intip buku menu lengkap dan update harian di Instagram{" "}
-          <a
-            href="https://www.instagram.com/seasonsmalang"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="link-terra cursor-pointer font-semibold text-ink underline decoration-terra underline-offset-4"
-          >
-            @seasonsmalang
-          </a>
-          .
-        </p>
+        <div
+          data-reveal
+          className="mt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center"
+        >
+          <span className="hand rotate-[-1.5deg] text-[1.25rem] text-terra-ink">
+            bingung pilih?
+          </span>
+          <p className="text-[0.85rem] text-ink/70 italic">
+            Intip buku menu lengkap dan update harian di Instagram{" "}
+            <a
+              href="https://www.instagram.com/seasonsmalang"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-terra cursor-pointer font-semibold text-ink underline decoration-terra underline-offset-4"
+            >
+              @seasonsmalang
+            </a>
+            .
+          </p>
+        </div>
+
+        <HandDivider className="mt-16" />
       </div>
     </section>
   );

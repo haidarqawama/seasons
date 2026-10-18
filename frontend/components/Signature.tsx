@@ -1,22 +1,15 @@
 import Image from "next/image";
 
+import { DoodleArrow, DoodleStar, Tape } from "@/components/Doodles";
 import { signatureCards } from "@/lib/menu";
 
 function BestBadge() {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-terra px-3 py-1 text-[0.6rem] font-semibold tracking-[0.14em] text-ink uppercase">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        className="h-3 w-3"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M12 3.5l2.35 5.4 5.85.52-4.42 3.86 1.3 5.72L12 15.9l-5.08 3.1 1.3-5.72L3.8 9.42l5.85-.52L12 3.5z" />
-      </svg>
+    <span
+      data-sticker
+      className="sticker inline-flex rotate-[-7deg] items-center gap-1.5 bg-terra px-3 py-1 text-[0.6rem] font-semibold tracking-[0.14em] text-ink uppercase"
+    >
+      <DoodleStar className="h-3 w-3" />
       Best seller
     </span>
   );
@@ -24,7 +17,10 @@ function BestBadge() {
 
 export default function Signature() {
   return (
-    <section id="signature" className="grain relative overflow-hidden bg-cream py-24 lg:py-32">
+    <section
+      id="signature"
+      className="grain relative overflow-hidden bg-cream py-24 lg:py-32"
+    >
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
@@ -42,53 +38,51 @@ export default function Signature() {
 
           <p
             data-reveal
-            className="flex items-center gap-3 pb-2 text-[0.76rem] font-semibold tracking-[0.12em] text-ink/70 uppercase"
+            className="flex items-center gap-3 pb-2"
+            aria-hidden="true"
           >
-            Geser, masih ada
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M4 12h15" />
-              <path d="M13.5 6.5L19 12l-5.5 5.5" />
-            </svg>
+            <span className="hand rotate-[-2deg] text-[1.3rem] text-terra-ink">
+              geser, masih ada
+            </span>
+            <DoodleArrow className="h-5 w-5 text-terra-ink/80" />
           </p>
         </div>
       </div>
 
       <div
-        className="rail mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-8 sm:px-8 lg:px-14"
+        className="rail mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pt-6 pb-8 sm:px-8 lg:px-14"
         role="region"
         aria-roledescription="carousel"
         aria-label="Menu andalan Seasons"
         tabIndex={0}
         data-reveal
       >
-        {signatureCards.map((card) => (
+        {signatureCards.map((card, i) => (
           <article
             key={card.name}
             data-tilt
-            className="group w-[76vw] max-w-[330px] shrink-0 snap-start sm:w-[340px]"
+            className={`group w-[76vw] max-w-[330px] shrink-0 snap-start sm:w-[340px] ${
+              i % 2 === 0 ? "rotate-[-1.2deg]" : "rotate-[1.1deg]"
+            }`}
           >
-            <div className="relative overflow-hidden rounded-2xl border border-ink/8 bg-paper shadow-[0_18px_45px_-32px_rgba(2,50,50,0.45)]">
-              <div className="aspect-[3/4] w-full overflow-hidden">
-                <Image
-                  src={card.image}
-                  alt={card.alt}
-                  width={1000}
-                  height={1500}
-                  sizes="(max-width: 640px) 76vw, 340px"
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
-                />
+            <div className="relative">
+              <Tape className="-top-4 left-9 -rotate-[6deg]" />
+
+              <div className="card-hand relative border-[1.5px] border-ink/12 bg-paper p-1.5 shadow-[0_18px_45px_-32px_rgba(2,50,50,0.5)]">
+                <div className="card-hand aspect-[3/4] w-full overflow-hidden bg-cream-deep">
+                  <Image
+                    src={card.image}
+                    alt={card.alt}
+                    width={1000}
+                    height={1500}
+                    sizes="(max-width: 640px) 76vw, 340px"
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+                  />
+                </div>
               </div>
+
               {card.best && (
-                <div className="absolute top-4 left-4">
+                <div className="absolute -top-3 -left-2 z-10">
                   <BestBadge />
                 </div>
               )}

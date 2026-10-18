@@ -120,6 +120,67 @@ export default function MotionController() {
               );
             });
 
+          /* ---------- 2b. doodle seolah digambar tangan ---------- */
+          gsap.utils.toArray<HTMLElement>("[data-doodle]").forEach((el) => {
+            const shapes = Array.from(
+              el.querySelectorAll<SVGGeometryElement>(
+                "path, circle, line, ellipse, rect, polyline, polygon",
+              ),
+            ).filter((s) => typeof s.getTotalLength === "function");
+
+            if (!shapes.length) {
+              gsap.fromTo(
+                el,
+                { opacity: 0 },
+                {
+                  opacity: 1,
+                  duration: 0.5,
+                  scrollTrigger: { trigger: el, start: "top 92%", once: true },
+                },
+              );
+              return;
+            }
+
+            shapes.forEach((shape) => {
+              const len = shape.getTotalLength();
+              gsap.set(shape, { strokeDasharray: len, strokeDashoffset: len });
+            });
+
+            const trigger = {
+              trigger: el,
+              start: "top 94%",
+              once: true,
+            };
+
+            gsap.fromTo(
+              el,
+              { opacity: 0 },
+              { opacity: 1, duration: 0.3, scrollTrigger: trigger },
+            );
+            gsap.to(shapes, {
+              strokeDashoffset: 0,
+              duration: 1.15,
+              ease: "power2.inOut",
+              stagger: 0.1,
+              scrollTrigger: trigger,
+            });
+          });
+
+          /* ---------- 2c. stiker & catatan ditempel ---------- */
+          gsap.utils.toArray<HTMLElement>("[data-sticker]").forEach((el) => {
+            gsap.fromTo(
+              el,
+              { scale: 0.72, opacity: 0 },
+              {
+                scale: 1,
+                opacity: 1,
+                duration: 0.62,
+                ease: "back.out(2.1)",
+                scrollTrigger: { trigger: el, start: "top 92%", once: true },
+              },
+            );
+          });
+
           /* ---------- 3. parallax halus foto ---------- */
           gsap.utils.toArray<HTMLElement>("[data-parallax]").forEach((el) => {
             const amount = Number(el.dataset.parallax) || 7;

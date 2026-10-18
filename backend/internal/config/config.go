@@ -1,0 +1,80 @@
+// Package config memuat konfigurasi aplikasi dari environment variable.
+package config
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// DefaultJWTSecret menandai secret bawaan untuk pengembangan.
+const DefaultJWTSecret = "dev-secret-change-me"
+
+// Config menampung seluruh konfigurasi runtime server.
+type Config struct {
+	Port          string
+	DBPath        string
+	JWTSecret     string
+	JWTTTL        time.Duration
+	CORSOrigins   []string
+	SeedOnStart   bool
+	AdminUsername string
+	AdminPassword string
+}
+
+// Load membaca konfigurasi dari environment (opsional dari file .env),
+// lalu mengisi nilai default untuk variabel yang belum diset.
+func Load() (*Config, error) {
+	loadDotEnv(".env")
+
+	ttl, err := time.ParseDuration(getenv("JWT_TTL", "24h"))
+	if err != nil {
+		return nil, fmt.Errorf("JWT_TTL tidak valid: %w", err)
+	}
+
+	seed, err := strconv.ParseBool(getenv("SEED_ON_START", "true"))
+	if err != nil {
+		return nil, fmt.Errorf("SEED_ON_START tidak valid: %w", err)
+	}
+
+	return &Config{
+		Port:          getenv("PORT", "8080"),
+		DBPath:        getenv("DB_PATH", "data/seasons.db"),
+		JWTSecret:     getenv("JWT_SECRET", DefaultJWTSecret),
+		JWTTTL:        ttl,
+		CORSOrigins:   splitList(getenv("CORS_ORIGINS", "http://localhost:3000")),
+		SeedOnStart:   seed,
+		AdminUsername: getenv("ADMIN_USERNAME", "admin"),
+		AdminPassword: getenv("ADMIN_PASSWORD", "admin123"),
+	}, nil
+}
+
+// UsesDefaultJWTSecret dipakai saat startup untuk memperingatkan operator.
+func (c *Config) UsesDefaultJWTSecret() bool {
+	return c.JWTSecret == DefaultJWTSecret
+}
+
+// Addr mengembalikan alamat listen dalam format host:port.
+func (c *Config) Addr() string {
+	return ":" + c.Port
+}
+
+func getenv(key, fallback string) string {
+	if v, ok := os.LookupEnv(key); ok && strings.TrimSpace(v) != "" {
+		return v
+	}
+	return fallback
+}
+
+func splitList(raw string) []string {
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
