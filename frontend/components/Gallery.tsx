@@ -1,78 +1,70 @@
 import Image from "next/image";
 
-import { DoodleSpark, DoodleStar, HandDivider, Tape } from "@/components/Doodles";
+import { PixelIcon } from "@/components/PixelIcons";
 import { galleryShots } from "@/lib/menu";
-
-/** Sudut tempelan bergantian supaya terasa seperti album yang diisi manual. */
-const tilts = ["-rotate-[1.4deg]", "rotate-[1.2deg]", "-rotate-[0.9deg]"];
-const tapeAngles = ["rotate-[6deg]", "-rotate-[5deg]", "rotate-[4deg]"];
 
 export default function Gallery() {
   return (
     <section
       id="galeri"
-      className="grain relative overflow-hidden bg-paper py-24 lg:py-32"
+      className="relative overflow-hidden bg-paper py-20 lg:py-28"
     >
-      <div className="relative mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <p data-reveal className="eyebrow text-terra-ink">
+      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
+        <div className="grid gap-x-10 gap-y-6 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <p data-reveal className="label text-terra-ink">
               Galeri
             </p>
             <h2
               data-reveal
-              className="display mt-5 max-w-[16ch] text-[clamp(2.1rem,5vw,3.5rem)] text-ink"
+              className="font-pixel mt-6 max-w-[18ch] text-[clamp(1.5rem,3.2vw,2.4rem)] leading-[1.25] text-ink"
             >
-              Sekilas dari <span className="swoosh italic">dapur kami</span>
+              Sekilas dari dapur kami
             </h2>
           </div>
           <p
             data-reveal
-            className="hand max-w-[24ch] pb-2 text-[1.3rem] text-ink/70"
+            className="self-end text-[0.98rem] leading-[1.8] text-ink/70 lg:col-span-5 lg:col-start-8"
           >
-            tanpa banyak kata — lihat aja dulu
+            Foto apa adanya, bukan hasil styling berlebihan. Semuanya diambil di
+            Seasons.
           </p>
         </div>
 
-        <div
+        <ul
           data-reveal-group
-          className="mt-16 grid grid-cols-2 gap-5 sm:gap-6 lg:grid-cols-3 lg:gap-8"
+          className="mt-14 grid grid-cols-2 gap-4 sm:gap-5 lg:mt-16 lg:grid-cols-3 lg:gap-6"
         >
           {galleryShots.map((shot, i) => (
-            <figure
+            <li
               key={shot.image}
-              className={`photo-hand group relative p-2 pb-3 ${tilts[i % tilts.length]} ${
-                i % 3 === 1 ? "lg:mt-10" : ""
-              }`}
+              className="group flex flex-col border border-ink/20 bg-paper transition-colors duration-300 hover:border-terra"
             >
-              <Tape
-                className={`-top-3 left-1/2 w-16 -translate-x-1/2 ${tapeAngles[i % tapeAngles.length]}`}
-              />
-
-              <div
-                className={`relative w-full overflow-hidden rounded-[0.2rem] bg-cream-deep ${
-                  shot.tall ? "aspect-[3/4]" : "aspect-[4/5]"
-                }`}
-              >
+              <div className="relative aspect-[4/5] overflow-hidden bg-cream-2">
                 <Image
                   src={shot.image}
                   alt={shot.alt}
                   width={1200}
                   height={1500}
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 30vw"
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                 />
               </div>
-
-              <figcaption className="hand flex items-center justify-center gap-2 pt-2 text-[1.1rem] leading-tight text-ink/75">
-                <DoodleSpark aria-hidden="true" className="h-3 w-3 text-terra" />
-                {shot.badge}
-              </figcaption>
-            </figure>
+              <div className="flex items-center justify-between gap-3 border-t border-ink/20 px-3 py-3 lg:px-4">
+                <span className="label text-ink/60">
+                  Fig. {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="label flex items-center gap-2 text-ink">
+                  <PixelIcon
+                    name="plus"
+                    className="hidden h-2.5 w-2.5 text-terra-ink sm:block"
+                  />
+                  {shot.badge}
+                </span>
+              </div>
+            </li>
           ))}
-        </div>
-
-        <HandDivider className="mt-16" />
+        </ul>
       </div>
     </section>
   );

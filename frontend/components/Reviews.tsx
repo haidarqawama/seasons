@@ -1,64 +1,60 @@
-import { DoodleQuote, Tape } from "@/components/Doodles";
+import { PixelIcon } from "@/components/PixelIcons";
 import { reviews } from "@/lib/menu";
-
-const tilts = ["-rotate-[1.2deg]", "rotate-[1deg]", "-rotate-[0.6deg]"];
-const tapeAngles = ["-rotate-[7deg]", "rotate-[6deg]", "-rotate-[4deg]"];
 
 export default function Reviews() {
   return (
     <section
       id="ulasan"
-      className="grain relative overflow-hidden bg-cream py-24 lg:py-32"
+      className="relative overflow-hidden bg-sage-soft py-20 lg:py-28"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/3 left-1/2 h-[380px] w-[560px] -translate-x-1/2 rounded-full bg-terra/15 blur-[140px]"
-      />
-
-      <div className="relative mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
-        <div className="max-w-[46ch]">
-          <p data-reveal className="eyebrow text-terra-ink">
-            Ulasan
-          </p>
-          <h2
-            data-reveal
-            className="display mt-5 text-[clamp(2.1rem,5vw,3.5rem)] text-ink"
-          >
-            Kata mereka yang <span className="swoosh italic">udah mampir</span>
-          </h2>
+      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
+        <div className="grid gap-x-10 gap-y-6 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <p data-reveal className="label text-terra-ink">
+              Ulasan
+            </p>
+            <h2
+              data-reveal
+              className="font-pixel mt-6 max-w-[18ch] text-[clamp(1.5rem,3.2vw,2.4rem)] leading-[1.25] text-ink"
+            >
+              Kata yang udah mampir
+            </h2>
+          </div>
           <p
             data-reveal
-            className="hand mt-4 rotate-[-1.5deg] text-[1.3rem] text-terra-ink"
+            className="self-end text-[0.98rem] leading-[1.8] text-ink/70 lg:col-span-5 lg:col-start-8"
           >
-            dicatat apa adanya
+            Dicatat apa adanya, tanpa dipilih-pilih. Tiga yang paling sering
+            disebut.
           </p>
         </div>
 
-        <div
-          data-reveal-group
-          className="mt-16 grid gap-7 md:grid-cols-3 lg:gap-9"
-        >
-          {reviews.map((r, i) => (
-            <figure key={r.quote} className="relative">
-              <Tape
-                className={`-top-3 left-1/2 ${tapeAngles[i % tapeAngles.length]}`}
-              />
-              <div
-                className={`sticky-note flex h-full flex-col justify-between px-7 py-7 lg:px-8 ${
-                  tilts[i % tilts.length]
-                }`}
-              >
-                <DoodleQuote className="h-7 w-7 text-terra" />
-                <blockquote className="mt-5 text-[1.22rem] leading-[1.55] font-light text-ink/90 italic">
-                  {r.quote}
-                </blockquote>
-                <figcaption className="hand mt-7 text-[1.15rem] text-ink/75">
-                  {r.meta}
-                </figcaption>
+        <ul data-reveal-group className="mt-14 grid gap-y-10 md:grid-cols-3">
+          {reviews.map((review, i) => (
+            <li
+              key={review.quote}
+              className={`border-t border-ink/25 pt-7 md:px-8 ${
+                i === 0 ? "md:pl-0" : "md:border-l md:border-ink/25"
+              } ${i === reviews.length - 1 ? "md:pr-0" : ""}`}
+            >
+              <div className="flex items-center justify-between gap-4">
+                <PixelIcon
+                  name="sparkle"
+                  className="h-4 w-4 text-terra-ink"
+                />
+                <span className="label text-ink/55">
+                  0{i + 1}
+                </span>
               </div>
-            </figure>
+
+              <blockquote className="mt-6 text-[1.05rem] leading-[1.65] text-ink">
+                {review.quote}
+              </blockquote>
+
+              <p className="label mt-6 text-ink/65">{review.meta}</p>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

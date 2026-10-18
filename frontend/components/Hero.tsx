@@ -1,182 +1,175 @@
 import Image from "next/image";
 
-import {
-  DoodleArrowCurve,
-  DoodleCup,
-  DoodleSpark,
-  HandDivider,
-  Tape,
-} from "@/components/Doodles";
+import { GlitchSprite } from "@/components/Ornaments";
+import { PixelIcon } from "@/components/PixelIcons";
 import { cafe } from "@/lib/menu";
+
+const strips = [
+  { title: "Signature kopi", body: "Es kopi susu base aren, diracik satu-satu." },
+  { title: "Makanan", body: "Pizza, pasta, nasi, dan snack gorengan." },
+  { title: "Fasilitas", body: "Indoor smoking area, colokan banyak." },
+  { title: "Suasana", body: "Ramah buat kerja sampai dini hari." },
+];
 
 export default function Hero() {
   return (
     <section
       id="top"
-      className="grain relative overflow-hidden bg-cream pt-[72px] text-ink"
+      className="col-lines relative overflow-hidden bg-ink text-cream"
     >
-      {/* cahaya hangat di latar */}
-      <div
+      {/* kata raksasa samar sebagai tekstur latar — sengaja terpotong tepi */}
+      <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-32 -left-32 h-[480px] w-[480px] rounded-full bg-terra/20 blur-[130px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-[-8%] bottom-[-16%] h-[420px] w-[420px] rounded-full bg-sage/30 blur-[120px]"
-      />
+        className="font-pixel dither-lg pointer-events-none absolute top-1/2 right-[-10vw] hidden -translate-y-1/2 text-[19vw] leading-none whitespace-nowrap text-cream/[0.06] lg:block"
+      >
+        SEASONS
+      </span>
 
-      <div className="mx-auto grid max-w-[1440px] items-center gap-16 px-5 pt-12 pb-24 sm:px-8 xl:grid-cols-12 xl:gap-12 xl:px-14 xl:pt-16 xl:pb-28">
-        {/* teks */}
-        <div className="relative xl:col-span-6 xl:pr-6">
-          <p
-            data-hero-fade
-            className="eyebrow flex flex-wrap items-center gap-x-3 gap-y-2 text-terra-ink"
-          >
-            <span>Ngopi di Klojen, Malang</span>
-            <DoodleSpark
-              aria-hidden="true"
-              className="h-3.5 w-3.5 text-terra-ink/70"
-            />
-            <span className="text-ink/70">Buka tiap hari</span>
-          </p>
+      <div className="relative z-10 mx-auto max-w-[1440px] px-5 pt-[100px] pb-16 sm:px-8 lg:px-14 lg:pt-[132px] lg:pb-20">
+        {/* baris meta atas */}
+        <div
+          data-hero-fade
+          className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-y border-cream/20 py-3"
+        >
+          <span className="label text-cream/70">
+            Coffee shop · Klojen, Malang
+          </span>
+          <span className="label flex items-center gap-3 text-cream/70">
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="live-dot absolute inset-0 bg-terra" />
+            </span>
+            Buka tiap hari · 10.00 – 01.00 WIB
+          </span>
+          <span className="label hidden normal-case text-cream/70 lg:block">
+            {cafe.instagramHandle}
+          </span>
+        </div>
 
-          <div className="relative">
+        <div className="mt-12 grid gap-14 lg:mt-16 lg:grid-cols-12 lg:gap-10">
+          {/* teks */}
+          <div className="lg:col-span-7 lg:pr-6">
             <h1
               id="hero-title"
-              className="display mt-6 text-[clamp(2.6rem,7.6vw,5rem)] text-ink"
+              className="font-pixel text-[clamp(1.6rem,5vw,3.6rem)] leading-[1.16]"
             >
-              Ngopi enak, cukup di{" "}
-              <span className="swoosh italic">dekatmu.</span>
-            </h1>
-            {/* cangkir kecil sebagai aksen di ruang kosong kanan judul */}
-            <DoodleCup
-              data-doodle
-              className="floaty pointer-events-none absolute right-4 bottom-2 hidden h-16 w-16 text-terra/50 xl:block"
-            />
-          </div>
-
-          <p
-            data-hero-fade
-            className="mt-7 max-w-[48ch] text-[1rem] leading-[1.85] text-ink/75"
-          >
-            Dari kopi susu sampai pizza, semua ada dan harganya bersahabat.
-            Mampir buat kerja, ngobrol, atau sekadar melepas penat — kami buka
-            dari jam 10 pagi sampai jam 1 pagi.
-          </p>
-
-          <div
-            data-hero-fade
-            className="relative mt-9 flex flex-wrap items-center gap-3"
-          >
-            <a
-              href="#menu"
-              data-magnetic
-              className="btn-solid pill-hand cursor-pointer bg-terra px-8 py-4 text-[0.76rem] font-semibold tracking-[0.14em] text-ink uppercase transition-colors duration-200 hover:bg-terra-deep"
-            >
-              Lihat menunya
-            </a>
-            <a
-              href={cafe.grabfood}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="pill-hand cursor-pointer border-[1.5px] border-ink/30 px-8 py-4 text-[0.76rem] font-medium tracking-[0.14em] text-ink uppercase transition-colors duration-200 hover:border-ink hover:bg-ink/5"
-            >
-              Pesan via GrabFood
-            </a>
-          </div>
-
-          <div
-            data-hero-fade
-            className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4"
-          >
-            <span className="relative inline-flex items-center gap-3 border-[1.5px] border-ink/15 bg-paper px-5 py-3 pill-hand">
-              <span className="relative flex h-2 w-2" aria-hidden="true">
-                <span className="live-dot absolute inset-0 rounded-full bg-terra-deep" />
-                <span className="absolute inset-0 rounded-full bg-terra/40" />
+              <span data-hero-line className="block whitespace-nowrap">
+                NGOPI ENAK,
               </span>
-              <p className="text-[0.8rem] font-medium text-ink/80">
-                10.00 – 01.00 WIB, setiap hari
-              </p>
-            </span>
-            <p className="hand rotate-[-1.5deg] text-[1.15rem] text-ink/70">
-              {cafe.tagline}
-            </p>
-          </div>
-        </div>
+              <span data-hero-line className="block whitespace-nowrap">
+                CUKUP DI
+              </span>
+              <span
+                data-hero-line
+                className="block whitespace-nowrap text-terra lg:-ml-[2vw]"
+              >
+                DEKATMU.
+              </span>
+            </h1>
 
-        {/* foto produk — ditempel seperti di buku kliping */}
-        <div className="relative xl:col-span-6">
-          <div className="relative mx-auto mt-6 w-full max-w-[520px] sm:mt-8">
-            {/* catatan tangan menunjuk foto utama */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-12 -left-2 z-20 hidden sm:block xl:-left-8"
+            <p
+              data-hero-fade
+              className="mt-8 max-w-[46ch] text-[0.98rem] leading-[1.85] text-cream/75"
             >
-              <p className="hand -rotate-[7deg] text-[1.4rem] text-terra-ink">
-                wajib coba!
-              </p>
-              <DoodleArrowCurve className="ml-7 h-9 w-9 text-terra-ink/80" />
+              Dari kopi susu sampai pizza, semua ada dan harganya bersahabat.
+              Mampir buat kerja, ngobrol, atau sekadar melepas penat — kami buka
+              dari jam 10 pagi sampai jam 1 pagi.
+            </p>
+
+            <div
+              data-hero-fade
+              className="mt-10 flex flex-wrap items-center gap-3"
+            >
+              <a
+                href="#menu"
+                data-magnetic
+                className="label inline-flex cursor-pointer items-center gap-2 bg-terra px-7 py-4 text-ink transition-colors duration-200 hover:bg-terra-deep"
+              >
+                Lihat menunya
+                <PixelIcon name="arrowRight" className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href={cafe.grabfood}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="label inline-flex cursor-pointer items-center gap-2 border border-cream/35 px-7 py-4 text-cream transition-colors duration-200 hover:border-cream hover:bg-cream/10"
+              >
+                Pesan via GrabFood
+                <PixelIcon name="arrowUpRight" className="h-3.5 w-3.5" />
+              </a>
             </div>
 
-            {/* selotip penempel */}
-            <Tape className="-top-3 left-7 -rotate-[7deg]" />
-            <Tape className="-top-2 right-10 rotate-[5deg]" />
-
-            {/* foto utama */}
-            <figure
-              data-hero-media
-              className="card-hand relative -rotate-[0.7deg] overflow-hidden bg-cream-deep shadow-[0_34px_80px_-45px_rgba(2,50,50,0.55)]"
+            <p
+              data-hero-fade
+              className="label mt-9 max-w-[38ch] text-cream/60"
             >
-              <div className="aspect-[4/5] w-full">
-                <Image
-                  src="/menu/kosu-og.jpg"
-                  alt="Kosu OG — es kopi susu base aren andalan Seasons, difoto di atas latar krem"
-                  width={1333}
-                  height={2000}
-                  loading="eager"
-                  fetchPriority="high"
-                  sizes="(max-width: 1024px) 88vw, 520px"
-                  className="h-full w-full object-cover"
-                  data-parallax="4"
-                />
-              </div>
-              <figcaption className="sticker absolute right-4 bottom-4 flex rotate-[-2deg] items-center gap-3 bg-paper px-4 py-2.5">
-                <span className="text-[0.8rem] font-semibold text-ink">
-                  Kosu OG
-                </span>
-                <span aria-hidden="true" className="h-3 w-px bg-ink/20" />
-                <span className="price text-[0.8rem] text-terra-ink">
-                  Rp 24.000
-                </span>
-              </figcaption>
-            </figure>
+              “{cafe.tagline}”
+            </p>
+          </div>
 
-            {/* foto kecil — gaya tempelan */}
-            <figure
-              data-hero-media
-              className="photo-hand absolute -bottom-9 left-0 w-[37%] max-w-[190px] -rotate-[4deg] p-1.5 sm:-left-6"
-            >
-              <Tape className="-top-3 left-1/2 w-16 -translate-x-1/2 rotate-[8deg]" />
-              <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[0.2rem] bg-cream-deep">
-                <Image
-                  src="/menu/gepecano.jpg"
-                  alt="Gepecano — es kopi hitam dengan sentuhan green apple"
-                  width={1000}
-                  height={1500}
-                  sizes="(max-width: 1024px) 33vw, 190px"
-                  className="h-full w-full object-cover"
+          {/* foto produk */}
+          <div className="lg:col-span-5">
+            <figure data-hero-media>
+              {/* bingkai garis rambut yang digeser — hanya membungkus foto */}
+              <div className="relative">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 translate-x-3 translate-y-3 border border-cream/30"
                 />
+
+                <div className="scanlines relative aspect-[4/5] overflow-hidden bg-cream-2">
+                  <Image
+                    src="/menu/kosu-og.jpg"
+                    alt="Kosu OG — es kopi susu base aren andalan Seasons, difoto di atas latar krem"
+                    width={1333}
+                    height={2000}
+                    loading="eager"
+                    fetchPriority="high"
+                    sizes="(max-width: 1024px) 90vw, 460px"
+                    className="h-full w-full object-cover"
+                    data-parallax="3"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-ink/8 mix-blend-multiply"
+                  />
+                  {/* sapuan scanline saat hero muncul */}
+                  <span
+                    data-scan
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 z-3 h-24 bg-gradient-to-b from-transparent via-paper/45 to-transparent"
+                  />
+
+                  <GlitchSprite className="absolute top-3 left-3 z-4 h-12 w-12 lg:h-14 lg:w-14" />
+                </div>
               </div>
-              <figcaption className="hand pt-1.5 pb-0.5 text-center text-[1rem] leading-tight text-ink/80">
-                Gepecano
+
+              <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-cream/20 pt-3">
+                <span className="label flex items-center gap-2 text-cream/80">
+                  <PixelIcon name="bean" className="h-3.5 w-3.5 text-terra" />
+                  Kosu OG · Signature
+                </span>
+                <span className="metric text-terra">Rp 24.000</span>
               </figcaption>
             </figure>
           </div>
         </div>
-      </div>
 
-      <div className="relative mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
-        <HandDivider className="mt-2" />
+        {/* strip fakta — pengganti marquee, garis atas per-kolom dengan jeda */}
+        <ul
+          data-hero-fade
+          className="mt-16 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:mt-20 lg:grid-cols-4"
+        >
+          {strips.map((strip) => (
+            <li key={strip.title} className="border-t border-cream/25 pt-5">
+              <h2 className="font-pixel text-[0.72rem] tracking-[0.06em] text-cream">
+                {strip.title}
+              </h2>
+              <p className="mt-3 text-[0.85rem] leading-[1.7] text-cream/70">
+                {strip.body}
+              </p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

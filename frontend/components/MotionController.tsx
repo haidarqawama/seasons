@@ -4,43 +4,41 @@ import { useEffect } from "react";
 
 /**
  * Satu kontroler animasi untuk seluruh halaman.
- * GSAP di-import secara dinamis di client (tidak ikut SSR),
- * semua plugin didaftarkan di dalam useEffect.
+ * GSAP di-import dinamis di client (tidak ikut SSR). Semua animasi baru
+ * dimulai setelah tirai preloader selesai, jadi tidak ada kedipan.
+ *
+ * Bahasa gerak yang dipakai: glitch/scanline reveal sekali di hero, lalu
+ * reveal halus berupa garis rambut yang digambar dan item yang muncul
+ * bertahap. Tidak ada marquee, tidak ada kartu miring.
  */
 export default function MotionController() {
   useEffect(() => {
     let ctx: { revert: () => void } | undefined;
     let cancelled = false;
 
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
 
     // Gerakan berat dilewati sepenuhnya bila pengguna memintanya.
     if (reduced) return;
 
     const boot = async () => {
-      // Tunggu preloader selesai (CSS) supaya reveal hero tidak tertutup.
-      await new Promise((r) => setTimeout(r, 1450));
+      // Tirai preloader turun pada ~1.55s; setup dijalankan sedikit lebih
+      // awal supaya start-state tween sudah terpasang saat tirai naik.
+      await new Promise((r) => setTimeout(r, 1050));
       if (cancelled) return;
 
       try {
-        const gsapMod = await import("gsap");
-        const stMod = await import("gsap/ScrollTrigger");
-        const splitMod = await import("gsap/SplitText");
-
+        const [gsapMod, stMod] = await Promise.all([
+          import("gsap"),
+          import("gsap/ScrollTrigger"),
+        ]);
         if (cancelled) return;
 
-        const gsap = gsapMod.gsap;
-        const ScrollTrigger = stMod.ScrollTrigger;
-        const SplitText = splitMod.SplitText;
-        gsap.registerPlugin(ScrollTrigger, SplitText);
-
-        // Pastikan font display siap sebelum teks dipecah per karakter.
-        if (document.fonts?.ready) {
-          await document.fonts.ready;
-        }
-        if (cancelled) return;
+        const { gsap } = gsapMod;
+        const { ScrollTrigger } = stMod;
+        gsap.registerPlugin(ScrollTrigger);
 
         document.documentElement.classList.add("motion");
 
@@ -49,51 +47,76 @@ export default function MotionController() {
             "(hover: hover) and (pointer: fine)",
           ).matches;
 
-          /* ---------- 1. reveal hero: split per karakter ---------- */
-          const heroTitle = document.querySelector<HTMLElement>("#hero-title");
-          if (heroTitle) {
-            const split = SplitText.create(heroTitle, {
-              type: "words,chars",
-              wordsClass: "overflow-hidden inline-block",
-              charsClass: "inline-block will-change-transform",
-            });
-            gsap.from(split.chars, {
-              yPercent: 108,
-              opacity: 0,
-              duration: 0.9,
-              ease: "power3.out",
-              stagger: 0.022,
-              delay: 0.05,
-            });
+          /* ---------- 1. hero: glitch + scanline reveal (sekali) ---------- */
+          const heroLines = gsap.utils.toArray<HTMLElement>(
+            "[data-hero-line]",
+          );
+          const heroTl = gsap.timeline({ delay: 0.42 });
+
+          heroTl.fromTo(
+            "[data-scan]",
+            { yPercent: -120, opacity: 0.9 },
+            { yPercent: 280, opacity: 0, duration: 1.15, ease: "none" },
+            0,
+          );
+
+          if (heroLines.length) {
+            heroTl.fromTo(
+              heroLines,
+              { clipPath: "inset(0% 0% 100% 0%)" },
+              {
+                clipPath: "inset(0% 0% 0% 0%)",
+                duration: 0.42,
+                ease: "steps(6)",
+                stagger: 0.1,
+              },
+              0,
+            );
+            // hentakan glitch singkat setelah baris terakhir tersingkap
+            heroTl.to(
+              heroLines,
+              {
+                keyframes: [{ x: 4 }, { x: -3 }, { x: 0 }],
+                duration: 0.2,
+                ease: "none",
+              },
+              0.46,
+            );
           }
 
-          gsap.from("[data-hero-fade]", {
-            y: 22,
-            opacity: 0,
-            duration: 0.85,
-            ease: "power2.out",
-            stagger: 0.09,
-            delay: 0.25,
-          });
+          heroTl.from(
+            "[data-hero-media]",
+            {
+              clipPath: "inset(0% 100% 0% 0%)",
+              duration: 0.75,
+              ease: "steps(8)",
+            },
+            0.14,
+          );
 
-          gsap.from("[data-hero-media]", {
-            clipPath: "inset(100% 0% 0% 0%)",
-            duration: 1.15,
-            ease: "power3.inOut",
-            delay: 0.15,
-          });
+          heroTl.from(
+            "[data-hero-fade]",
+            {
+              opacity: 0,
+              y: 16,
+              duration: 0.7,
+              stagger: 0.08,
+              ease: "power2.out",
+            },
+            0.34,
+          );
 
           /* ---------- 2. reveal saat masuk viewport ---------- */
           gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
             gsap.fromTo(
               el,
-              { y: 26, opacity: 0 },
+              { opacity: 0, y: 20 },
               {
-                y: 0,
                 opacity: 1,
-                duration: 0.78,
-                ease: "power3.out",
-                scrollTrigger: { trigger: el, start: "top 88%", once: true },
+                y: 0,
+                duration: 0.6,
+                ease: "power2.out",
+                scrollTrigger: { trigger: el, start: "top 90%", once: true },
               },
             );
           });
@@ -101,89 +124,62 @@ export default function MotionController() {
           gsap.utils
             .toArray<HTMLElement>("[data-reveal-group]")
             .forEach((group) => {
-              const items = Array.from(
-                group.children,
-              ) as unknown as HTMLElement[];
+              const items = Array.from(group.children) as HTMLElement[];
               if (!items.length) return;
               gsap.fromTo(
                 items,
-                { y: 26, opacity: 0 },
+                { opacity: 0, y: 20 },
                 {
+                  opacity: 1,
                   y: 0,
-                  opacity: 1,
-                  duration: 0.72,
-                  // Sedikit pantulan halus biar terasa ramah, bukan kaku.
-                  ease: "back.out(1.2)",
-                  stagger: 0.08,
-                  scrollTrigger: { trigger: group, start: "top 86%", once: true },
+                  duration: 0.55,
+                  ease: "power2.out",
+                  stagger: 0.06,
+                  scrollTrigger: {
+                    trigger: group,
+                    start: "top 88%",
+                    once: true,
+                  },
                 },
               );
             });
 
-          /* ---------- 2b. doodle seolah digambar tangan ---------- */
-          gsap.utils.toArray<HTMLElement>("[data-doodle]").forEach((el) => {
-            const shapes = Array.from(
-              el.querySelectorAll<SVGGeometryElement>(
-                "path, circle, line, ellipse, rect, polyline, polygon",
-              ),
-            ).filter((s) => typeof s.getTotalLength === "function");
-
-            if (!shapes.length) {
-              gsap.fromTo(
-                el,
-                { opacity: 0 },
-                {
-                  opacity: 1,
-                  duration: 0.5,
-                  scrollTrigger: { trigger: el, start: "top 92%", once: true },
-                },
-              );
-              return;
-            }
-
-            shapes.forEach((shape) => {
-              const len = shape.getTotalLength();
-              gsap.set(shape, { strokeDasharray: len, strokeDashoffset: len });
-            });
-
-            const trigger = {
-              trigger: el,
-              start: "top 94%",
-              once: true,
-            };
-
+          /* ---------- 3. garis rambut yang digambar ---------- */
+          gsap.utils.toArray<HTMLElement>("[data-rule]").forEach((el) => {
             gsap.fromTo(
               el,
-              { opacity: 0 },
-              { opacity: 1, duration: 0.3, scrollTrigger: trigger },
-            );
-            gsap.to(shapes, {
-              strokeDashoffset: 0,
-              duration: 1.15,
-              ease: "power2.inOut",
-              stagger: 0.1,
-              scrollTrigger: trigger,
-            });
-          });
-
-          /* ---------- 2c. stiker & catatan ditempel ---------- */
-          gsap.utils.toArray<HTMLElement>("[data-sticker]").forEach((el) => {
-            gsap.fromTo(
-              el,
-              { scale: 0.72, opacity: 0 },
+              { scaleX: 0 },
               {
-                scale: 1,
-                opacity: 1,
-                duration: 0.62,
-                ease: "back.out(2.1)",
-                scrollTrigger: { trigger: el, start: "top 92%", once: true },
+                scaleX: 1,
+                duration: 0.9,
+                ease: "power3.out",
+                scrollTrigger: { trigger: el, start: "top 95%", once: true },
               },
             );
           });
 
-          /* ---------- 3. parallax halus foto ---------- */
+          /* ---------- 4. sapuan scanline saat section masuk ---------- */
+          gsap.utils.toArray<HTMLElement>("[data-sweep]").forEach((el) => {
+            gsap.fromTo(
+              el,
+              { yPercent: -130, opacity: 0.75 },
+              {
+                yPercent: 280,
+                opacity: 0,
+                duration: 1.1,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: el.parentElement ?? el,
+                  start: "top 82%",
+                  once: true,
+                },
+              },
+            );
+          });
+
+          /* ---------- 5. parallax halus pada foto ---------- */
           gsap.utils.toArray<HTMLElement>("[data-parallax]").forEach((el) => {
-            const amount = Number(el.dataset.parallax) || 7;
+            const amount = Number(el.dataset.parallax) || 4;
             gsap.fromTo(
               el,
               { yPercent: -amount },
@@ -200,22 +196,7 @@ export default function MotionController() {
             );
           });
 
-          /* ---------- 4. marquee loop ---------- */
-          const track = document.querySelector<HTMLElement>("#marquee-track");
-          if (track) {
-            const total = track.scrollWidth / 2;
-            gsap.to(track, {
-              x: -total,
-              duration: Math.max(18, total / 70),
-              ease: "none",
-              repeat: -1,
-              modifiers: {
-                x: (x) => `${parseFloat(x) % -total}px`,
-              },
-            });
-          }
-
-          /* ---------- 5. sentuhan hover (hanya pointer presisi) ---------- */
+          /* ---------- 6. dorongan magnetik pada tombol utama ---------- */
           if (fine) {
             gsap.utils
               .toArray<HTMLElement>("[data-magnetic]")
@@ -228,44 +209,23 @@ export default function MotionController() {
                   duration: 0.4,
                   ease: "power3.out",
                 });
-                btn.addEventListener("mousemove", (e: MouseEvent) => {
-                  const r = btn.getBoundingClientRect();
-                  xTo((e.clientX - r.left - r.width / 2) * 0.32);
-                  yTo((e.clientY - r.top - r.height / 2) * 0.32);
+
+                btn.addEventListener("mousemove", (event: MouseEvent) => {
+                  const box = btn.getBoundingClientRect();
+                  xTo((event.clientX - box.left - box.width / 2) * 0.22);
+                  yTo((event.clientY - box.top - box.height / 2) * 0.22);
                 });
+
                 btn.addEventListener("mouseleave", () => {
                   xTo(0);
                   yTo(0);
                 });
               });
-
-            gsap.utils.toArray<HTMLElement>("[data-tilt]").forEach((card) => {
-              const rx = gsap.quickTo(card, "rotationX", {
-                duration: 0.5,
-                ease: "power3.out",
-              });
-              const ry = gsap.quickTo(card, "rotationY", {
-                duration: 0.5,
-                ease: "power3.out",
-              });
-              gsap.set(card, { transformPerspective: 900 });
-              card.addEventListener("mousemove", (e: MouseEvent) => {
-                const r = card.getBoundingClientRect();
-                const px = (e.clientX - r.left) / r.width - 0.5;
-                const py = (e.clientY - r.top) / r.height - 0.5;
-                ry(px * 7);
-                rx(-py * 7);
-              });
-              card.addEventListener("mouseleave", () => {
-                rx(0);
-                ry(0);
-              });
-            });
           }
         });
       } catch (err) {
-        // Bila GSAP gagal dimuat, halaman tetap terbaca penuh
-        // (kelas "motion" tidak pernah ditambahkan).
+        // Bila GSAP gagal dimuat, halaman tetap terbaca penuh karena kelas
+        // "motion" tidak pernah ditambahkan.
         console.warn("Animasi dimatikan:", err);
       }
     };
