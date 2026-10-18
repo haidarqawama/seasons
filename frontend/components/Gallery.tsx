@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-import { DoodleLeaf, DoodleSpark, HandDivider, Tape } from "@/components/Doodles";
+import { DoodleSpark, DoodleStar, HandDivider, Tape } from "@/components/Doodles";
 import { galleryShots } from "@/lib/menu";
 
 /** Sudut tempelan bergantian supaya terasa seperti album yang diisi manual. */
@@ -13,11 +13,6 @@ export default function Gallery() {
       id="galeri"
       className="grain relative overflow-hidden bg-paper py-24 lg:py-32"
     >
-      <DoodleLeaf
-        data-doodle
-        className="pointer-events-none absolute -right-20 bottom-16 hidden h-64 w-64 -scale-x-100 text-leaf/25 lg:block"
-      />
-
       <div className="relative mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>

@@ -2,7 +2,6 @@ import Image from "next/image";
 
 import {
   DoodleBag,
-  DoodleCup,
   DoodleInstagram,
   DoodlePin,
   DoodleStar,
@@ -22,11 +21,6 @@ const socials = [
 export default function Footer() {
   return (
     <footer className="grain relative overflow-hidden bg-ink pt-20 pb-10 text-cream">
-      <DoodleCup
-        data-doodle
-        className="pointer-events-none absolute -right-6 top-10 h-56 w-56 text-cream/10"
-      />
-
       <div className="relative mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
         <div className="flex flex-col gap-12 lg:flex-row lg:items-start lg:justify-between">
           <div>
@@ -45,6 +39,9 @@ export default function Footer() {
               <span className="hand rotate-[-1.5deg] text-[1.25rem] text-terra">
                 kami tunggu, ya!
               </span>
+            </p>
+            <p className="mt-2 max-w-[34ch] text-[0.92rem] leading-relaxed text-cream/75">
+              Kalau tidak sempat mampir, pesan aja dari rumah.
             </p>
           </div>
 

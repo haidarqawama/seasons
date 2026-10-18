@@ -16,7 +16,7 @@ export default function Reviews() {
       />
 
       <div className="relative mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
-        <div className="max-w-[34ch]">
+        <div className="max-w-[46ch]">
           <p data-reveal className="eyebrow text-terra-ink">
             Ulasan
           </p>
@@ -52,7 +52,7 @@ export default function Reviews() {
                 <blockquote className="mt-5 text-[1.22rem] leading-[1.55] font-light text-ink/90 italic">
                   {r.quote}
                 </blockquote>
-                <figcaption className="hand mt-7 text-[1.15rem] text-ink/65">
+                <figcaption className="hand mt-7 text-[1.15rem] text-ink/75">
                   {r.meta}
                 </figcaption>
               </div>

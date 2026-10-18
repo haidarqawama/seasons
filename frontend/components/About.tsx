@@ -5,6 +5,7 @@ import {
   DoodleLeaf,
   DoodleLaptop,
   DoodleMoon,
+  DoodleSquiggle,
   HandDivider,
   Tape,
 } from "@/components/Doodles";
@@ -34,12 +35,6 @@ const pillars = [
 export default function About() {
   return (
     <section id="tentang" className="grain relative overflow-hidden bg-paper py-24 lg:py-32">
-      {/* daun besar sebagai ornamen latar */}
-      <DoodleLeaf
-        data-doodle
-        className="pointer-events-none absolute -right-16 top-24 hidden h-72 w-72 text-leaf/25 lg:block"
-      />
-
       <div className="relative mx-auto grid max-w-[1440px] gap-16 px-5 sm:px-8 lg:grid-cols-12 lg:gap-14 lg:px-14">
         {/* kiri: cerita */}
         <div className="lg:col-span-6 lg:pr-10">
@@ -99,6 +94,10 @@ export default function About() {
         <div id="fasilitas" className="lg:col-span-6 lg:pt-16">
           <p data-reveal className="eyebrow text-ink/70">
             Kenapa orang betah
+            <DoodleLeaf
+              aria-hidden="true"
+              className="ml-2 inline-block h-4 w-4 -rotate-12 align-[-2px] text-leaf"
+            />
           </p>
           <p
             data-reveal
@@ -108,11 +107,17 @@ export default function About() {
           </p>
 
           <ul data-reveal-group className="mt-8">
-            {pillars.map((p) => (
+            {pillars.map((p, i) => (
               <li
                 key={p.n}
-                className="group grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 border-t border-ink/15 py-8 first:border-t-0 first:pt-0"
+                className="group grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 py-8 first:pt-0"
               >
+                {i > 0 && (
+                  <DoodleSquiggle
+                    aria-hidden="true"
+                    className="col-span-2 mb-6 h-3 w-full text-ink/20"
+                  />
+                )}
                 <span className="card-hand mt-1 flex h-14 w-14 items-center justify-center border-[1.5px] border-ink/25 text-ink transition-colors duration-300 group-hover:border-terra-ink group-hover:bg-terra/20">
                   {p.icon}
                 </span>

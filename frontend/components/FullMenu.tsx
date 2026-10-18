@@ -59,9 +59,15 @@ export default function FullMenu() {
             className="mx-auto mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[0.8rem] font-medium tracking-[0.06em] text-ink/75"
           >
             <span>{priceRange.drinks}</span>
-            <DoodleSpark aria-hidden="true" className="h-3 w-3 text-terra" />
+            <DoodleSpark
+              aria-hidden="true"
+              className="hidden h-3 w-3 text-terra sm:block"
+            />
             <span>{priceRange.food}</span>
-            <DoodleSpark aria-hidden="true" className="h-3 w-3 text-terra" />
+            <DoodleSpark
+              aria-hidden="true"
+              className="hidden h-3 w-3 text-terra sm:block"
+            />
             <span>{priceRange.breakfast}</span>
           </p>
         </div>

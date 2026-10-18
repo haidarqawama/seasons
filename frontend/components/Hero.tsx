@@ -25,15 +25,9 @@ export default function Hero() {
         className="pointer-events-none absolute right-[-8%] bottom-[-16%] h-[420px] w-[420px] rounded-full bg-sage/30 blur-[120px]"
       />
 
-      <div className="mx-auto grid max-w-[1440px] items-center gap-16 px-5 pt-12 pb-24 sm:px-8 lg:grid-cols-12 lg:gap-12 lg:px-14 lg:pt-16 lg:pb-28">
+      <div className="mx-auto grid max-w-[1440px] items-center gap-16 px-5 pt-12 pb-24 sm:px-8 xl:grid-cols-12 xl:gap-12 xl:px-14 xl:pt-16 xl:pb-28">
         {/* teks */}
-        <div className="relative lg:col-span-6 lg:pr-6">
-          {/* cangkir besar sebagai ornamen latar */}
-          <DoodleCup
-            data-doodle
-            className="floaty pointer-events-none absolute -top-6 -left-4 hidden h-32 w-32 text-ink/12 lg:block"
-          />
-
+        <div className="relative xl:col-span-6 xl:pr-6">
           <p
             data-hero-fade
             className="eyebrow flex flex-wrap items-center gap-x-3 gap-y-2 text-terra-ink"
@@ -41,18 +35,25 @@ export default function Hero() {
             <span>Ngopi di Klojen, Malang</span>
             <DoodleSpark
               aria-hidden="true"
-              className="h-3 w-3 text-terra-ink/70"
+              className="h-3.5 w-3.5 text-terra-ink/70"
             />
             <span className="text-ink/70">Buka tiap hari</span>
           </p>
 
-          <h1
-            id="hero-title"
-            className="display mt-6 text-[clamp(2.6rem,7.6vw,5rem)] text-ink"
-          >
-            Ngopi enak, cukup di{" "}
-            <span className="swoosh italic">dekatmu.</span>
-          </h1>
+          <div className="relative">
+            <h1
+              id="hero-title"
+              className="display mt-6 text-[clamp(2.6rem,7.6vw,5rem)] text-ink"
+            >
+              Ngopi enak, cukup di{" "}
+              <span className="swoosh italic">dekatmu.</span>
+            </h1>
+            {/* cangkir kecil sebagai aksen di ruang kosong kanan judul */}
+            <DoodleCup
+              data-doodle
+              className="floaty pointer-events-none absolute right-4 bottom-2 hidden h-16 w-16 text-terra/50 xl:block"
+            />
+          </div>
 
           <p
             data-hero-fade
@@ -97,19 +98,19 @@ export default function Hero() {
                 10.00 – 01.00 WIB, setiap hari
               </p>
             </span>
-            <p className="hand rotate-[-1.5deg] text-[1.15rem] text-ink/60">
+            <p className="hand rotate-[-1.5deg] text-[1.15rem] text-ink/70">
               {cafe.tagline}
             </p>
           </div>
         </div>
 
         {/* foto produk — ditempel seperti di buku kliping */}
-        <div className="relative lg:col-span-6">
+        <div className="relative xl:col-span-6">
           <div className="relative mx-auto mt-6 w-full max-w-[520px] sm:mt-8">
             {/* catatan tangan menunjuk foto utama */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-12 -left-2 z-20 hidden sm:block lg:-left-8"
+              className="pointer-events-none absolute -top-12 -left-2 z-20 hidden sm:block xl:-left-8"
             >
               <p className="hand -rotate-[7deg] text-[1.4rem] text-terra-ink">
                 wajib coba!

@@ -41,17 +41,16 @@ function MapCard() {
           <circle cx="190" cy="140" r="32" fill="#C58D7D" opacity="0.18" />
         </svg>
 
-        {/* tanda "di sini" bergaya tulisan tangan */}
-        <div className="pointer-events-none absolute top-[26%] left-[54%] hidden items-start gap-1 sm:flex">
-          <span className="hand rotate-[4deg] text-[1.2rem] text-terra-ink">
+        {/* tanda "di sini" bergaya tulisan tangan, di area peta yang kosong */}
+        <div className="pointer-events-none absolute top-[68%] right-[6%] hidden flex-col items-center sm:flex">
+          <span className="hand rotate-[-4deg] text-[1.2rem] text-terra-ink">
             di sini!
           </span>
-          <DoodlePin className="h-5 w-5 -scale-x-100 text-terra-ink" />
+          <DoodlePin
+            data-doodle
+            className="floaty mt-1 h-7 w-7 text-terra-ink"
+          />
         </div>
-        <DoodlePin
-          data-doodle
-          className="floaty pointer-events-none absolute top-[38%] left-[44%] h-8 w-8 text-terra-ink"
-        />
 
         <div className="relative">
           <span className="sticker inline-flex items-center gap-2 rotate-[-2deg] bg-terra px-4 py-2 text-[0.62rem] font-semibold tracking-[0.14em] text-ink uppercase">
@@ -59,7 +58,7 @@ function MapCard() {
             Klojen, Malang
           </span>
 
-          <p className="display mt-8 text-[2rem] text-ink not-italic">
+          <p className="display mt-8 text-[1.75rem] text-ink not-italic xl:text-[2rem]">
             {cafe.name}
           </p>
           <address className="mt-4 text-[0.95rem] leading-[1.9] text-ink/80 not-italic">

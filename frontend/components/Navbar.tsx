@@ -96,7 +96,7 @@ export default function Navbar() {
             aria-expanded={open}
             aria-controls="menu-mobile"
             aria-label={open ? "Tutup menu" : "Buka menu"}
-            className="cursor-pointer md:hidden"
+            className="-mr-2 cursor-pointer p-2 md:hidden"
           >
             <span className="relative block h-5 w-7">
               <span
