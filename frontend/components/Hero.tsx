@@ -1,175 +1,122 @@
 import Image from "next/image";
 
-import { GlitchSprite } from "@/components/Ornaments";
-import { PixelIcon } from "@/components/PixelIcons";
+import PhotoSlot from "@/components/PhotoSlot";
 import { cafe } from "@/lib/menu";
+import { photoSlotById } from "@/lib/photoSlots";
 
-const strips = [
-  { title: "Signature kopi", body: "Es kopi susu base aren, diracik satu-satu." },
-  { title: "Makanan", body: "Pizza, pasta, nasi, dan snack gorengan." },
-  { title: "Fasilitas", body: "Indoor smoking area, colokan banyak." },
-  { title: "Suasana", body: "Ramah buat kerja sampai dini hari." },
-];
-
+/**
+ * Seksi 1 · Pintu (fase paling terang).
+ *
+ * Sisa bahasa visual pixel/glitch sudah dibuang dari hero: tidak ada sprite
+ * glitch, kata hantu raksasa, maupun garis rambut piksel. Yang tersisa cuma
+ * nama brand, satu jam buka, satu foto, dan strip fakta sebagai label pintu.
+ *
+ * Semua tulisan duduk di lembar kertas. Permukaan di belakangnya digerakkan
+ * DayArc, jadi hero tidak punya warna latar sendiri — di situ pergeseran
+ * cahaya mulai terlihat.
+ */
 export default function Hero() {
+  const slotInterior = photoSlotById("interior-siang");
+
+  const fakta = [
+    { id: "01", label: "Alamat", value: cafe.addressLines[0] + ", Bareng, Klojen", href: cafe.maps },
+    { id: "02", label: "Jam", value: cafe.hours },
+    { id: "03", label: "Instagram", value: cafe.instagramHandle, href: cafe.instagram },
+  ];
+
   return (
-    <section
-      id="top"
-      className="col-lines relative overflow-hidden bg-ink text-cream"
-    >
-      {/* kata raksasa samar sebagai tekstur latar — sengaja terpotong tepi */}
-      <span
-        aria-hidden="true"
-        className="font-pixel dither-lg pointer-events-none absolute top-1/2 right-[-10vw] hidden -translate-y-1/2 text-[19vw] leading-none whitespace-nowrap text-cream/[0.06] lg:block"
-      >
-        SEASONS
-      </span>
+    <section id="top" className="relative">
+      <div className="shell pt-[104px] pb-16 sm:pt-[124px] lg:pt-[140px] lg:pb-24">
+        <p className="eyebrow masuk">
+          Coffee shop di Klojen, Malang · buka tiap hari
+        </p>
 
-      <div className="relative z-10 mx-auto max-w-[1440px] px-5 pt-[100px] pb-16 sm:px-8 lg:px-14 lg:pt-[132px] lg:pb-20">
-        {/* baris meta atas */}
-        <div
-          data-hero-fade
-          className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-y border-cream/20 py-3"
-        >
-          <span className="label text-cream/70">
-            Coffee shop · Klojen, Malang
-          </span>
-          <span className="label flex items-center gap-3 text-cream/70">
-            <span className="relative flex h-2 w-2" aria-hidden="true">
-              <span className="live-dot absolute inset-0 bg-terra" />
-            </span>
-            Buka tiap hari · 10.00 – 01.00 WIB
-          </span>
-          <span className="label hidden normal-case text-cream/70 lg:block">
-            {cafe.instagramHandle}
-          </span>
-        </div>
+        <div className="sheet masuk masuk--lambat mt-5">
+          <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
+            <div className="lg:col-span-7">
+              <h1 className="brand">
+                Seasons Coffee <em>Malang</em>
+              </h1>
 
-        <div className="mt-12 grid gap-14 lg:mt-16 lg:grid-cols-12 lg:gap-10">
-          {/* teks */}
-          <div className="lg:col-span-7 lg:pr-6">
-            <h1
-              id="hero-title"
-              className="font-pixel text-[clamp(1.6rem,5vw,3.6rem)] leading-[1.16]"
-            >
-              <span data-hero-line className="block whitespace-nowrap">
-                NGOPI ENAK,
-              </span>
-              <span data-hero-line className="block whitespace-nowrap">
-                CUKUP DI
-              </span>
-              <span
-                data-hero-line
-                className="block whitespace-nowrap text-terra lg:-ml-[2vw]"
-              >
-                DEKATMU.
-              </span>
-            </h1>
+              <p className="tagline">“{cafe.tagline}.”</p>
 
-            <p
-              data-hero-fade
-              className="mt-8 max-w-[46ch] text-[0.98rem] leading-[1.85] text-cream/75"
-            >
-              Dari kopi susu sampai pizza, semua ada dan harganya bersahabat.
-              Mampir buat kerja, ngobrol, atau sekadar melepas penat — kami buka
-              dari jam 10 pagi sampai jam 1 pagi.
-            </p>
+              <p className="jam">
+                <span className="jam__dot" aria-hidden="true" />
+                Buka tiap hari · 10.00 – 01.00 WIB
+              </p>
 
-            <div
-              data-hero-fade
-              className="mt-10 flex flex-wrap items-center gap-3"
-            >
-              <a
-                href="#menu"
-                data-magnetic
-                className="label inline-flex cursor-pointer items-center gap-2 bg-terra px-7 py-4 text-ink transition-colors duration-200 hover:bg-terra-deep"
-              >
-                Lihat menunya
-                <PixelIcon name="arrowRight" className="h-3.5 w-3.5" />
-              </a>
-              <a
-                href={cafe.grabfood}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="label inline-flex cursor-pointer items-center gap-2 border border-cream/35 px-7 py-4 text-cream transition-colors duration-200 hover:border-cream hover:bg-cream/10"
-              >
-                Pesan via GrabFood
-                <PixelIcon name="arrowUpRight" className="h-3.5 w-3.5" />
-              </a>
+              <p className="prose">
+                Kopi susu, makanan, dan colokan yang cukup buat kerja
+                sampai dini hari. Ada area merokok di dalam, jadi yang
+                datang berkelompok tidak perlu duduk terpisah. Alamatnya
+                di Bareng — patokan sehari-hari kami pertigaan Kepundung.
+              </p>
+
+              <dl className="pintu">
+                {fakta.map((item) => (
+                  <div key={item.id} className="pintu__row">
+                    <dt className="pintu__label">
+                      <span className="pintu__no">{item.id}</span>
+                      {item.label}
+                    </dt>
+                    <dd className="pintu__value">
+                      {item.href ? (
+                        <a
+                          className="pintu__link sweep"
+                          href={item.href}
+                          target={item.href.startsWith("http") ? "_blank" : undefined}
+                          rel={item.href.startsWith("http") ? "noopener noreferrer" : undefined}
+                        >
+                          {item.value}
+                        </a>
+                      ) : (
+                        item.value
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+
+              <div className="aksi">
+                <a className="tombol tombol--solid" href="#menu">
+                  Lihat halaman menu
+                </a>
+                <a
+                  className="tombol"
+                  href={cafe.grabfood}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Pesan via GrabFood
+                </a>
+              </div>
             </div>
 
-            <p
-              data-hero-fade
-              className="label mt-9 max-w-[38ch] text-cream/60"
-            >
-              “{cafe.tagline}”
-            </p>
-          </div>
+            <div className="lg:col-span-5">
+              <div className="grid gap-6 sm:grid-cols-2 lg:gap-7">
+                <PhotoSlot slot={slotInterior} />
 
-          {/* foto produk */}
-          <div className="lg:col-span-5">
-            <figure data-hero-media>
-              {/* bingkai garis rambut yang digeser — hanya membungkus foto */}
-              <div className="relative">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 translate-x-3 translate-y-3 border border-cream/30"
-                />
-
-                <div className="scanlines relative aspect-[4/5] overflow-hidden bg-cream-2">
-                  <Image
-                    src="/menu/kosu-og.jpg"
-                    alt="Kosu OG — es kopi susu base aren andalan Seasons, difoto di atas latar krem"
-                    width={1333}
-                    height={2000}
-                    loading="eager"
-                    fetchPriority="high"
-                    sizes="(max-width: 1024px) 90vw, 460px"
-                    className="h-full w-full object-cover"
-                    data-parallax="3"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-ink/8 mix-blend-multiply"
-                  />
-                  {/* sapuan scanline saat hero muncul */}
-                  <span
-                    data-scan
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 z-3 h-24 bg-gradient-to-b from-transparent via-paper/45 to-transparent"
-                  />
-
-                  <GlitchSprite className="absolute top-3 left-3 z-4 h-12 w-12 lg:h-14 lg:w-14" />
-                </div>
+                <figure className="packshot">
+                  <div className="packshot__frame">
+                    <Image
+                      src="/menu/kosu-og.jpg"
+                      alt="Segelas Kosu OG, es kopi susu base aren, dipotret di latar krem studio"
+                      width={1333}
+                      height={2000}
+                      priority
+                      sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 250px"
+                    />
+                  </div>
+                  <figcaption className="packshot__caption">
+                    Foto menu yang kami punya sekarang: Kosu OG, latar krem
+                    studio. Ini packshot produk, bukan dokumentasi ruangan —
+                    slot di sebelahnya yang akan mengisi cerita cahaya.
+                  </figcaption>
+                </figure>
               </div>
-
-              <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-cream/20 pt-3">
-                <span className="label flex items-center gap-2 text-cream/80">
-                  <PixelIcon name="bean" className="h-3.5 w-3.5 text-terra" />
-                  Kosu OG · Signature
-                </span>
-                <span className="metric text-terra">Rp 24.000</span>
-              </figcaption>
-            </figure>
+            </div>
           </div>
         </div>
-
-        {/* strip fakta — pengganti marquee, garis atas per-kolom dengan jeda */}
-        <ul
-          data-hero-fade
-          className="mt-16 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:mt-20 lg:grid-cols-4"
-        >
-          {strips.map((strip) => (
-            <li key={strip.title} className="border-t border-cream/25 pt-5">
-              <h2 className="font-pixel text-[0.72rem] tracking-[0.06em] text-cream">
-                {strip.title}
-              </h2>
-              <p className="mt-3 text-[0.85rem] leading-[1.7] text-cream/70">
-                {strip.body}
-              </p>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );

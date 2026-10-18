@@ -21,18 +21,59 @@
   --color-sage-soft: #e6dfcd;
 
   /* ---------- tipografi: 3 peran ---------- */
-  /* display bitmap/pixel — hanya untuk judul singkat, nama menu, CTA */
-  --font-pixel: var(--font-silkscreen), "Silkscreen", ui-monospace, monospace;
-  /* label mono — meta, kategori, nomor, tombol */
-  --font-mono: var(--font-space-mono), "Space Mono", ui-monospace, monospace;
-  /* body grotesque netral */
-  --font-body: var(--font-archivo), "Archivo", ui-sans-serif, system-ui, sans-serif;
+  /* display serif — nama brand dan judul seksi */
+  --font-display: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  /* teks isi dan label — grotesk tenang */
+  --font-text: var(--font-hanken), "Helvetica Neue", Arial, sans-serif;
+  /* mono — hanya nomor, harga, jam, kode nota, label uppercase kecil */
+  --font-mono: var(--font-plex-mono), "SFMono-Regular", Menlo, monospace;
+
+  /* Alias untuk seksi yang belum dimigrasi (seksi bawah masih memakai
+     .font-pixel dan .font-body dari bahasa visual sebelumnya). Ikut memakai
+     font baru supaya seluruh halaman tidak lagi memuat Silkscreen maupun
+     Archivo, tanpa menyentuh komponen seksi bawah di potongan ini. */
+  --font-pixel: var(--font-display);
+  --font-body: var(--font-text);
 }
 
 @layer base {
   /* Warna fokus: terracotta pekat, aman di latar terang maupun gelap (≥3:1). */
   :root {
     --focus: #8f4d38;
+
+    /* --------------------------------------------------------------
+       Sumbu cahaya. Nilai di bawah ini adalah fase SIANG — dipakai
+       sebelum JS jalan dan saat GSAP gagal dimuat, jadi halaman tetap
+       tampil utuh. DayArc yang menggeser nilainya lewat --progress.
+       Sumber angka: lib/lightPhases.ts.
+       -------------------------------------------------------------- */
+    --arc-progress: 0;
+
+    --arc-surface: #fbf7f0;
+    --arc-surface-2: #f1e7da;
+    --arc-rule: #dcd0be;
+    --arc-ink: #023232;
+    --arc-ink-muted: #4a6560;
+    --arc-accent: #94472a;
+    --arc-paper: #fbf7f0;
+    --arc-paper-rule: #dcd0be;
+    --arc-paper-accent: #94472a;
+    --arc-glow: #ffe9c9;
+    --arc-glow-x: 14%;
+    --arc-glow-y: 4%;
+    --arc-glow-alpha: 0.85;
+    --arc-lamp-alpha: 0;
+
+    --arc-layer-day: 1;
+    --arc-layer-dusk: 0;
+    --arc-layer-night: 0;
+
+    /* kertas selalu terang di ketiga fase: 13.0:1 · teks kecil 5.9:1 */
+    --arc-paper-ink: #023232;
+    --arc-paper-muted: #4a6560;
+
+    --arc-radius: 3px;
+    --shell-max: 1460px;
   }
 
   /* Di dalam section gelap, cincin fokus diganti sage agar tetap terlihat. */
@@ -51,8 +92,8 @@
   }
 
   body {
-    background-color: var(--color-cream);
-    color: var(--color-ink);
+    background-color: var(--arc-surface);
+    color: var(--arc-ink);
     font-family: var(--font-body);
     font-weight: 400;
     line-height: 1.6;
@@ -368,5 +409,502 @@ html.motion [data-scan] {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   SUMBU CAHAYA — halaman baru (seksi Pintu & Lampu dinyalakan)
+   ------------------------------------------------------------
+   Aturan yang tidak boleh dilanggar di bagian ini:
+   1. Permukaan boleh bergerak, teks tidak. Semua tulisan duduk di
+      `.sheet` (alas kertas) yang selalu terang di ketiga fase.
+      Label telanjang hanya dipakai di fase siang.
+   2. Hanya opacity dan transform yang dianimasikan.
+   3. Warna tidak pernah di-transition; nilainya di-set dari satu
+      nilai --arc-progress supaya tidak terlihat seperti cross-fade.
+   ============================================================ */
+
+@layer components {
+  /* ---------- kerangka ---------- */
+
+  .shell {
+    max-width: var(--shell-max);
+    margin: 0 auto;
+    padding-inline: clamp(18px, 4vw, 56px);
+  }
+
+  /* ---------- lapisan atmosfer ---------- */
+
+  .arc {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .arc__layer {
+    position: absolute;
+    inset: 0;
+    will-change: opacity;
+  }
+
+  /* pendar matahari: arahnya ikut pindah dari kiri-atas ke kanan-bawah */
+  .arc__layer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      58vw 46vw at var(--layer-glow-x) var(--layer-glow-y),
+      var(--layer-glow) 0%,
+      color-mix(in srgb, var(--layer-glow) 38%, transparent) 44%,
+      transparent 72%
+    );
+    opacity: var(--layer-glow-alpha);
+  }
+
+  /* pendar lampu dalam: titik yang sama, menyala di fase senja dan malam */
+  .arc__layer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      34vw 28vw at 50% 2%,
+      var(--layer-lamp) 0%,
+      transparent 68%
+    );
+    opacity: var(--layer-lamp-alpha);
+  }
+
+  /* ---------- label & judul ---------- */
+
+  .eyebrow {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+    color: var(--arc-ink-muted);
+  }
+
+  /* begitu masuk alas kertas, warnanya ikut kertas, bukan ikut permukaan */
+  .sheet .eyebrow,
+  .slot-frame .eyebrow {
+    color: var(--arc-paper-muted);
+  }
+
+  .judul {
+    margin: 0 0 12px;
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: clamp(25px, 2.3vw, 33px);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    color: var(--arc-paper-ink);
+    text-wrap: balance;
+  }
+
+  .judul em {
+    font-style: italic;
+  }
+
+  .brand {
+    margin: 0 0 10px;
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: clamp(30px, 3.1vw, 43px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    color: var(--arc-paper-ink);
+    text-wrap: balance;
+  }
+
+  .brand em {
+    font-style: italic;
+  }
+
+  .tagline {
+    margin: 0 0 16px;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--arc-paper-muted);
+  }
+
+  .body-copy {
+    margin: 0 0 14px;
+    max-width: 48ch;
+    font-size: 13.6px;
+    line-height: 1.62;
+    color: var(--arc-paper-muted);
+  }
+
+  .jam {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 18px;
+    padding: 7px 11px;
+    border: 1px solid var(--arc-paper-rule);
+    border-radius: var(--arc-radius);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    color: var(--arc-paper-ink);
+  }
+
+  .jam__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--arc-paper-accent);
+    flex: 0 0 auto;
+  }
+
+  /* ---------- lembar kertas (alas semua teks) ---------- */
+
+  .sheet {
+    position: relative;
+    background-color: var(--arc-paper);
+    color: var(--arc-paper-ink);
+    border: 1px solid var(--arc-paper-rule);
+    border-radius: var(--arc-radius);
+    padding: clamp(20px, 3.2vw, 44px);
+    box-shadow: 0 30px 56px -44px rgba(2, 50, 50, 0.6);
+  }
+
+  /* ---------- label pintu ---------- */
+
+  .pintu {
+    margin: 4px 0 0;
+    border-top: 1px solid var(--arc-paper-rule);
+  }
+
+  .pintu__row {
+    display: grid;
+    grid-template-columns: minmax(0, 132px) minmax(0, 1fr);
+    gap: 14px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--arc-paper-rule);
+  }
+
+  .pintu__label {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--arc-paper-muted);
+  }
+
+  .pintu__no {
+    color: var(--arc-paper-accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pintu__value {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--arc-paper-ink);
+  }
+
+  .pintu__link {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px solid var(--arc-paper-rule);
+  }
+
+  /* ---------- tombol ---------- */
+
+  .aksi {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 22px;
+  }
+
+  .tombol {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 15px;
+    border: 1px solid var(--arc-paper-ink);
+    border-radius: var(--arc-radius);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--arc-paper-ink);
+    background: transparent;
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .tombol:hover {
+    background: color-mix(in srgb, var(--arc-paper-ink) 8%, transparent);
+  }
+
+  .tombol--solid {
+    background: var(--arc-paper-ink);
+    color: var(--arc-paper);
+  }
+
+  .tombol--solid:hover {
+    background: color-mix(in srgb, var(--arc-paper-ink) 82%, var(--arc-paper));
+  }
+
+  /* ---------- foto yang sudah ada ---------- */
+
+  .packshot {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .packshot__frame {
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border: 1px solid var(--arc-paper-rule);
+    border-radius: var(--arc-radius);
+    background: var(--arc-surface-2);
+  }
+
+  /* Tinggi ikut frame, bukan ikut atribut height dari <Image>: rasio yang
+     dipegang frame, foto hanya mengisi (object-fit). Ini yang bikin foto
+     tidak melar seperti di mockup versi pertama. */
+  .packshot__frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .packshot__caption {
+    margin: 9px 0 0;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+    color: var(--arc-paper-muted);
+  }
+
+  /* ---------- rangka slot foto ---------- */
+
+  .slot-frame {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: var(--arc-paper-ink);
+  }
+
+  .slot-frame__window {
+    position: relative;
+    display: block;
+    border: 1px dashed var(--arc-paper-accent);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--arc-surface-2) 30%, transparent);
+  }
+
+  .slot-frame__no {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: clamp(26px, 3vw, 38px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--arc-paper-accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .slot-frame__direction {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 9px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    line-height: 1.4;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--arc-paper-muted);
+  }
+
+  .slot-frame__direction-mark {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 1px;
+    background: var(--arc-paper-accent);
+  }
+
+  .slot-frame__caption {
+    padding: 11px 0 0;
+  }
+
+  .slot-frame__tag {
+    display: block;
+    margin-bottom: 5px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--arc-paper-accent);
+  }
+
+  .slot-frame__title {
+    margin: 0 0 4px;
+    font-family: var(--font-display);
+    font-size: 15px;
+    line-height: 1.25;
+    color: var(--arc-paper-ink);
+  }
+
+  .slot-frame__line {
+    margin: 0 0 6px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    line-height: 1.5;
+    letter-spacing: 0.06em;
+    color: var(--arc-paper-muted);
+  }
+
+  .slot-frame__note {
+    margin: 0;
+    font-size: 12.4px;
+    line-height: 1.5;
+    color: var(--arc-paper-muted);
+  }
+
+  /* ---------- kartu fakta seksi senja ---------- */
+
+  .kartu {
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--arc-paper-rule);
+  }
+
+  .kartu li {
+    display: grid;
+    grid-template-columns: minmax(0, 86px) minmax(0, 1fr);
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--arc-paper-rule);
+  }
+
+  .kartu__jam {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    font-variant-numeric: tabular-nums;
+    color: var(--arc-paper-accent);
+    padding-top: 2px;
+  }
+
+  .kartu__judul {
+    margin: 0 0 3px;
+    font-family: var(--font-text);
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--arc-paper-ink);
+  }
+
+  .kartu__teks {
+    margin: 0;
+    font-size: 12.6px;
+    line-height: 1.5;
+    color: var(--arc-paper-muted);
+  }
+
+  /* ---------- tiga titik lampu, menyala bertahap ---------- */
+
+  .lampu {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .lampu i {
+    display: block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--arc-paper-accent);
+  }
+
+  .lampu i:nth-child(1) {
+    opacity: clamp(0, calc((var(--arc-lamp-alpha) - 0.06) * 2.4), 1);
+  }
+
+  .lampu i:nth-child(2) {
+    opacity: clamp(0, calc((var(--arc-lamp-alpha) - 0.3) * 3), 1);
+  }
+
+  .lampu i:nth-child(3) {
+    opacity: clamp(0, calc((var(--arc-lamp-alpha) - 0.55) * 3), 1);
+  }
+
+  .kepala-seksi {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+}
+
+/* ---------- gerak: hero masuk sekali, seksi senja muncul saat masuk ---------- */
+
+@keyframes arcMasuk {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes arcReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .masuk {
+    animation: arcMasuk 0.7s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  }
+
+  .masuk--lambat {
+    animation-delay: 0.1s;
+  }
+
+  /* reveal dekoratif: tanpa dukungan atau dengan reduced motion,
+     konten tetap tampil biasa karena tidak ada start-state di CSS */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: arcReveal 0.7s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+      animation-timeline: view();
+      animation-range: entry 8% cover 34%;
+    }
   }
 }

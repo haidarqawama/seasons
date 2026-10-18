@@ -1,30 +1,33 @@
 import type { Metadata } from "next";
-import { Archivo, Silkscreen, Space_Mono } from "next/font/google";
+import { Hanken_Grotesk, IBM_Plex_Mono, Newsreader } from "next/font/google";
 
 import "./globals.css";
 
-// Silkscreen: pixel/bitmap. Dipakai HANYA untuk judul singkat, nama menu,
-// nomor section, dan tombol — tidak untuk paragraf.
-const silkscreen = Silkscreen({
+// Newsreader: serif humanis dengan optical size. Dipakai untuk nama brand,
+// judul seksi, nama item menu, dan kutipan buku tamu. Italic-nya sanggup
+// membawa suara pemilik tanpa jatuh ke font script.
+const newsreader = Newsreader({
   subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-silkscreen",
-  display: "swap",
-});
-
-// Space Mono: label monospace untuk meta, kategori, nomor, dan tombol.
-const spaceMono = Space_Mono({
-  subsets: ["latin"],
-  weight: ["400", "700"],
   style: ["normal", "italic"],
-  variable: "--font-space-mono",
+  axes: ["opsz"],
+  variable: "--font-newsreader",
   display: "swap",
 });
 
-// Archivo: grotesque netral untuk seluruh isi bacaan.
-const archivo = Archivo({
+// Hanken Grotesk: teks isi dan label. Grotesk tenang, tidak sekeras Inter.
+const hanken = Hanken_Grotesk({
   subsets: ["latin"],
-  variable: "--font-archivo",
+  weight: ["300", "400", "500", "600"],
+  variable: "--font-hanken",
+  display: "swap",
+});
+
+// IBM Plex Mono: hanya nomor item, harga, jam, kode nota, dan label
+// uppercase kecil. Tidak dipakai sebagai display.
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-plex-mono",
   display: "swap",
 });
 
@@ -48,7 +51,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${silkscreen.variable} ${spaceMono.variable} ${archivo.variable}`}
+      className={`${newsreader.variable} ${hanken.variable} ${plexMono.variable}`}
     >
       <body className="antialiased">{children}</body>
     </html>

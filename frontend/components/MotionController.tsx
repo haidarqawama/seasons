@@ -5,11 +5,13 @@ import { useEffect } from "react";
 /**
  * Satu kontroler animasi untuk seluruh halaman.
  * GSAP di-import dinamis di client (tidak ikut SSR). Semua animasi baru
- * dimulai setelah tirai preloader selesai, jadi tidak ada kedipan.
+ * dimulai setelah paint pertama selesai, jadi tidak ada kedipan.
  *
- * Bahasa gerak yang dipakai: glitch/scanline reveal sekali di hero, lalu
- * reveal halus berupa garis rambut yang digambar dan item yang muncul
- * bertahap. Tidak ada marquee, tidak ada kartu miring.
+ * Bahasa gerak yang dipakai di sini: reveal halus berupa garis rambut yang
+ * digambar, item yang muncul bertahap, dan dorongan magnetik kecil pada
+ * tombol. Hero dan pergeseran cahaya tidak lagi memakai bahasa visual
+ * pixel/glitch: hero punya animasi masuknya sendiri (CSS di globals.css),
+ * dan sumbu cahaya digerakkan components/DayArc.tsx.
  */
 export default function MotionController() {
   useEffect(() => {
@@ -24,9 +26,9 @@ export default function MotionController() {
     if (reduced) return;
 
     const boot = async () => {
-      // Tirai preloader turun pada ~1.55s; setup dijalankan sedikit lebih
-      // awal supaya start-state tween sudah terpasang saat tirai naik.
-      await new Promise((r) => setTimeout(r, 1050));
+      // Tanpa preloader, animasi boleh mulai hampir langsung. Delay kecil
+      // ini hanya memberi ruang satu frame supaya paint pertama selesai.
+      await new Promise((r) => setTimeout(r, 120));
       if (cancelled) return;
 
       try {
@@ -47,66 +49,7 @@ export default function MotionController() {
             "(hover: hover) and (pointer: fine)",
           ).matches;
 
-          /* ---------- 1. hero: glitch + scanline reveal (sekali) ---------- */
-          const heroLines = gsap.utils.toArray<HTMLElement>(
-            "[data-hero-line]",
-          );
-          const heroTl = gsap.timeline({ delay: 0.42 });
-
-          heroTl.fromTo(
-            "[data-scan]",
-            { yPercent: -120, opacity: 0.9 },
-            { yPercent: 280, opacity: 0, duration: 1.15, ease: "none" },
-            0,
-          );
-
-          if (heroLines.length) {
-            heroTl.fromTo(
-              heroLines,
-              { clipPath: "inset(0% 0% 100% 0%)" },
-              {
-                clipPath: "inset(0% 0% 0% 0%)",
-                duration: 0.42,
-                ease: "steps(6)",
-                stagger: 0.1,
-              },
-              0,
-            );
-            // hentakan glitch singkat setelah baris terakhir tersingkap
-            heroTl.to(
-              heroLines,
-              {
-                keyframes: [{ x: 4 }, { x: -3 }, { x: 0 }],
-                duration: 0.2,
-                ease: "none",
-              },
-              0.46,
-            );
-          }
-
-          heroTl.from(
-            "[data-hero-media]",
-            {
-              clipPath: "inset(0% 100% 0% 0%)",
-              duration: 0.75,
-              ease: "steps(8)",
-            },
-            0.14,
-          );
-
-          heroTl.from(
-            "[data-hero-fade]",
-            {
-              opacity: 0,
-              y: 16,
-              duration: 0.7,
-              stagger: 0.08,
-              ease: "power2.out",
-            },
-            0.34,
-          );
-
-          /* ---------- 2. reveal saat masuk viewport ---------- */
+          /* ---------- 1. reveal saat masuk viewport ---------- */
           gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
             gsap.fromTo(
               el,

@@ -16,15 +16,7 @@ const navLinks = [
 ];
 
 export default function Navbar() {
-  const [solid, setSolid] = useState(false);
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setSolid(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -34,13 +26,7 @@ export default function Navbar() {
   }, [open]);
 
   return (
-    <header
-      className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300 ${
-        solid
-          ? "border-ink/15 bg-paper/95 text-ink backdrop-blur-md"
-          : "border-cream/20 text-cream"
-      }`}
-    >
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-ink/15 bg-paper text-ink">
       <nav
         aria-label="Navigasi utama"
         className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-5 px-5 sm:px-8 lg:px-14"
@@ -51,7 +37,7 @@ export default function Navbar() {
           className="flex items-center gap-3"
         >
           <Image
-            src={solid ? "/logo/hijau.png" : "/logo/putih.png"}
+            src="/logo/hijau.png"
             alt="Logo Seasons Coffee Malang"
             width={160}
             height={160}
