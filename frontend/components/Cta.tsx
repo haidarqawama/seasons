@@ -1,85 +1,77 @@
-import Image from "next/image";
-
-import { PixelIcon } from "@/components/PixelIcons";
 import { cafe } from "@/lib/menu";
 
+/**
+ * Seksi 12 · 01.00 · mampir.
+ *
+ * Versi lama seksi ini foto layar penuh dengan tumpukan overlay gelap,
+ * garis scanline, sapuan cahaya, dan type besar yang dipecah dua baris.
+ * Semua itu bahasa visual yang berbeda dari seksi lain. Sekarang penutupnya
+ * satu lembar kertas: ajakan, jam, dan tiga tautan yang memang kami punya —
+ * GrabFood, Instagram DM, dan Google Maps.
+ */
 export default function Cta() {
   return (
-    <section className="on-ink relative overflow-hidden bg-ink text-cream">
-      <div className="relative flex min-h-[560px] flex-col justify-end lg:min-h-[680px]">
-        <Image
-          src="/gallery/coffee-flatlay.jpg"
-          alt=""
-          fill
-          sizes="100vw"
-          className="object-cover"
-        />
-        <span aria-hidden="true" className="absolute inset-0 bg-ink/55" />
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-ink via-ink/45 to-ink/10"
-        />
-        <div
-          aria-hidden="true"
-          className="scanlines-light scanlines absolute inset-0 overflow-hidden"
-        />
-
-        {/* sapuan scanline sekali saat section ini masuk layar */}
-        <span
-          data-sweep
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-2 h-32 bg-gradient-to-b from-transparent via-paper/15 to-transparent"
-        />
-
-        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-5 py-16 sm:px-8 lg:px-14 lg:py-20">
-          <div
-            data-reveal
-            aria-hidden="true"
-            className="grid grid-cols-2 gap-x-8 lg:grid-cols-4"
-          >
-            <span className="rule block opacity-60" />
-            <span className="rule block opacity-60" />
-            <span className="rule block opacity-60" />
-            <span className="rule block opacity-60" />
+    <section id="mampir" className="seksi relative">
+      <div className="shell">
+        <div className="sheet reveal">
+          <div className="kepala-seksi">
+            <p className="eyebrow">Seksi 12 · 01.00 · mampir</p>
+            <span className="jam-sisi">01.00</span>
           </div>
 
-          <div className="mt-10 grid gap-x-10 gap-y-9 lg:mt-12 lg:grid-cols-12 lg:items-end">
-            <div className="lg:col-span-6">
-              <h2 className="font-pixel text-[clamp(2.2rem,5.4vw,6.5rem)] leading-[1.04] text-cream">
-                <span className="block whitespace-nowrap">MAMPIR,</span>
-                <span className="block whitespace-nowrap text-terra">YA.</span>
+          <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-7">
+              <h2 className="ajakan">
+                Mampir, <em>ya</em>.
               </h2>
+
+              <p className="jam mt-7">
+                <span className="jam__dot" aria-hidden="true" />
+                Buka tiap hari · 10.00 – 01.00 WIB
+              </p>
             </div>
 
-            <div className="lg:col-span-5 lg:col-start-8">
-              <p className="text-[0.98rem] leading-[1.8] text-cream/80">
-                Kami buka setiap hari dari jam 10 pagi sampai 1 malam. Mau
-                ngobrol, kerja, atau sekadar lewat — pintunya selalu kebuka.
+            <div className="lg:col-span-4 lg:col-start-9">
+              <p className="body-copy">
+                Mau ngobrol, kerja, atau sekadar lewat — pintunya kebuka dari
+                pagi sampai lewat tengah malam. Kalau jauh, pesannya bisa
+                lewat GrabFood.
               </p>
 
-              <div className="mt-8 flex flex-wrap gap-3">
+              <div className="aksi">
                 <a
+                  className="tombol tombol--solid"
                   href={cafe.grabfood}
                   target="_blank"
                   rel="noopener noreferrer"
-                  data-magnetic
-                  className="label inline-flex cursor-pointer items-center gap-2 bg-terra px-7 py-4 text-ink transition-colors duration-200 hover:bg-terra-deep"
                 >
                   Pesan via GrabFood
-                  <PixelIcon name="arrowUpRight" className="h-3.5 w-3.5" />
+                  <span className="tanda-panah" aria-hidden="true" />
                 </a>
                 <a
+                  className="tombol"
                   href={cafe.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="label inline-flex cursor-pointer items-center gap-2 border border-cream/40 px-7 py-4 text-cream transition-colors duration-200 hover:border-cream hover:bg-cream/10"
                 >
-                  <PixelIcon name="instagram" className="h-4 w-4" />
-                  <span className="normal-case">{cafe.instagramHandle}</span>
+                  DM <span className="normal-case">{cafe.instagramHandle}</span>
+                </a>
+                <a
+                  className="tombol"
+                  href={cafe.maps}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Google Maps
                 </a>
               </div>
             </div>
           </div>
+
+          <p className="catatan catatan-bergaris">
+            Halaman ini berhenti di jam 01.00 — jam kami tutup. Alamat, jam,
+            dan harga di atas semuanya masih berlaku besok.
+          </p>
         </div>
       </div>
     </section>

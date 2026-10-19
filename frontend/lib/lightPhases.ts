@@ -144,14 +144,20 @@ export const ARC_BOUNDS: Record<PhaseId, number> = {
 };
 
 /**
- * Sejauh mana busur ditempuh di potongan halaman ini.
+ * Sejauh mana busur ditempuh di halaman ini.
  *
- * Potongan pertama baru punya dua seksi (Pintu + Lampu dinyalakan), jadi
- * perjalanan berhenti di senja. Saat seksi malam dibangun, cukup naikkan
- * nilai ini ke ARC_BOUNDS.night — komponen, bobot lapisan, dan interpolasi
- * warna tidak perlu diubah.
+ * Halaman memuat seluruh busur: Pintu (siang) → Lampu dinyalakan (senja) →
+ * Malam. Karena itu perjalanan berakhir di ARC_BOUNDS.night (1.0).
+ *
+ * Sejak busur disusun tiga ruas (lihat `hitungBusur` di DayArc), seksi malam
+ * bukan lagi tempat busur berakhir — ia jadi jangkar tengah: malam mulai
+ * masuk layar saat progress 0.64, penuh di 88% scroll, lalu bertahan. Jangkar
+ * lainnya adalah seksi senja: busur mencapai 0.5 tepat saat seksi "Lampu
+ * dinyalakan" selesai mengisi layar.
+ * Kalau seksi malam dihapus dari halaman, turunkan nilai ini kembali ke
+ * ARC_BOUNDS.dusk supaya busur tidak berhenti di tengah fase gelap.
  */
-export const ARC_REACH: number = ARC_BOUNDS.dusk;
+export const ARC_REACH: number = ARC_BOUNDS.night;
 
 /** Urutan lapisan latar dari yang paling atas (paling terang) ke bawah. */
 export const LAYER_ORDER: PhaseId[] = [...lightPhases]

@@ -1,82 +1,83 @@
-import { PixelIcon, type IconName } from "@/components/PixelIcons";
 import { cafe } from "@/lib/menu";
 
-const pillars: Array<{
-  n: string;
-  title: string;
-  body: string;
-  icon: IconName;
-}> = [
+/**
+ * Seksi 03 · 14.30 · nugas.
+ *
+ * Seksi gelap lama (bg-ink + ikon pixel + label terracotta) diganti satu
+ * lembar kertas. Isinya tetap tiga alasan yang sama; yang berubah cuma
+ * tempatnya di busur cahaya — seksi ini duduk di jam 14.30, dan teksnya
+ * di kertas supaya tetap terbaca di seluruh fase.
+ *
+ * Daftar alasan memakai `.kartu` dari globals.css: kolom kiri dipakai untuk
+ * nomor urut, bukan jam.
+ */
+const alasan = [
   {
     n: "01",
     title: "Indoor smoking area",
-    body: "Rokok boleh dinikmati di dalam ruangan. Fitur ini jarang ada di coffee shop Malang, dan sudah ada sejak awal buka.",
-    icon: "smoke",
+    body: "Rokok boleh dinikmati di dalam ruangan, jadi yang datang berkelompok tidak perlu duduk terpisah.",
   },
   {
     n: "02",
     title: "Nyaman buat kerja",
     body: "Colokan banyak, cahaya pas buat layar, dan suasananya tidak ribut. Bawa laptop, duduk berjam-jam juga dipersilakan.",
-    icon: "laptop",
   },
   {
     n: "03",
     title: "Buka sampai dini hari",
     body: "Setiap hari dari jam 10 pagi sampai jam 1 malam. Kapan pun mau mampir, kami pasti buka.",
-    icon: "moon",
   },
 ];
 
 export default function About() {
   return (
-    <section
-      id="fasilitas"
-      className="on-ink col-lines relative overflow-hidden bg-ink py-20 text-cream lg:py-28"
-    >
-      <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
-        <div className="grid gap-x-10 gap-y-10 lg:grid-cols-12">
-          <p data-reveal className="label text-terra lg:col-span-3">
-            Kenapa orang betah
-          </p>
+    <section id="fasilitas" className="seksi relative">
+      <div className="shell">
+        <div className="sheet reveal">
+          <div className="kepala-seksi">
+            <p className="eyebrow">Seksi 03 · 14.30 · nugas</p>
+            <span className="jam-sisi">14.30</span>
+          </div>
 
-          <p
-            data-reveal
-            className="text-[clamp(1.25rem,2.6vw,1.9rem)] leading-[1.45] text-cream/90 lg:col-span-8 lg:col-start-5"
-          >
-            Mampir kapan aja, duduk seenaknya. Tempatnya tenang, kopinya enak,
-            dan makanannya mengenyangkan — buat kerja, ngobrol, atau sekadar
-            pulang lebih lambat dari biasanya.
-          </p>
-        </div>
+          <div className="lembar-isi">
+            <div>
+              <h2 className="judul">
+                Kenapa orang <em>betah</em>.
+              </h2>
 
-        <p
-          data-reveal
-          className="label mt-10 flex items-center gap-3 text-cream/70 lg:mt-14"
-        >
-          <PixelIcon name="leaf" className="h-4 w-4 text-sage" />
-          “{cafe.tagline}”
-        </p>
-
-        <ul
-          data-reveal-group
-          className="mt-14 grid gap-x-10 gap-y-12 md:grid-cols-3 lg:mt-20"
-        >
-          {pillars.map((pillar) => (
-            <li key={pillar.n} className="border-t border-cream/25 pt-7">
-              <PixelIcon
-                name={pillar.icon}
-                className="h-8 w-8 text-terra"
-              />
-              <p className="label mt-7 text-cream/60">{pillar.n}</p>
-              <h3 className="font-pixel mt-3 text-[1.05rem] leading-[1.4] text-cream">
-                {pillar.title}
-              </h3>
-              <p className="mt-4 max-w-[42ch] text-[0.9rem] leading-[1.8] text-cream/70">
-                {pillar.body}
+              <p className="body-copy">
+                Mampir kapan aja, duduk seenaknya. Tempatnya tenang, kopinya
+                enak, dan makanannya mengenyangkan — buat kerja, ngobrol, atau
+                sekadar pulang lebih lambat dari biasanya.
               </p>
-            </li>
-          ))}
-        </ul>
+
+              <p className="jam">
+                <span className="jam__dot" aria-hidden="true" />
+                Buka tiap hari · 10.00 – 01.00 WIB
+              </p>
+            </div>
+
+            <div className="lembar-isi__kanan">
+              <p className="label">Tiga yang paling sering disebut</p>
+
+              <ul className="kartu">
+                {alasan.map((item) => (
+                  <li key={item.n}>
+                    <span className="kartu__jam">{item.n}</span>
+                    <span>
+                      <h3 className="kartu__judul">{item.title}</h3>
+                      <p className="kartu__teks">{item.body}</p>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              <p className="catatan catatan-bergaris">
+                Alamat kami {cafe.addressLines[0]}, Bareng, Klojen.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

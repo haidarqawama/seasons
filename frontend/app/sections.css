@@ -1,0 +1,546 @@
+/* ============================================================
+   SEASONS — seksi bawah halaman (jam 19.00 → 01.00)
+   ------------------------------------------------------------
+   Berkas ini menyusul globals.css supaya aturan di sini menang
+   tanpa `!important`. Isinya menyelaraskan seksi bawah ke bahasa
+   visual baru: kertas, busur cahaya, Newsreader / Hanken Grotesk /
+   IBM Plex Mono.
+
+   Tiga aturan yang dipegang di sini:
+
+   1. Warna hanya dari token runtime (`--arc-*`). Tidak ada nilai
+      hex baru di berkas ini, dan tidak ada palet yang digeser.
+   2. Semua tulisan duduk di alas kertas (`.sheet`). Di zona
+      transisi 17.43–19.04 tidak ada warna teks yang aman di
+      permukaan telanjang, jadi seksi bawah tidak memakai label
+      telanjang sama sekali.
+   3. Hanya warna kertas/ink/aksen yang dipakai; permukaan di
+      belakang kertas dibiarkan digerakkan DayArc.
+   ============================================================ */
+
+@layer components {
+  /* ---------- ritme antar seksi ---------- */
+
+  .seksi {
+    position: relative;
+    padding-block: clamp(46px, 6.4vw, 88px);
+  }
+
+  /* Jarak lebih rapat kalau seksi sebelumnya sudah ditutup seksi
+     yang punya bobot ruang sendiri (mis. seksi senja yang di-pin). */
+  .seksi--rapat {
+    padding-block: clamp(30px, 4.2vw, 58px);
+  }
+
+  /* ---------- isi lembar: dua kolom dengan garis kertas ---------- */
+
+  .lembar-isi {
+    display: grid;
+    gap: 26px;
+  }
+
+  @media (min-width: 768px) {
+    .lembar-isi {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 40px;
+    }
+
+    .lembar-isi__kanan {
+      border-left: 1px solid var(--arc-paper-rule);
+      padding-left: clamp(22px, 3vw, 40px);
+    }
+  }
+
+  /* ---------- jam di sisi kepala seksi ---------- */
+
+  .jam-sisi {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    font-variant-numeric: tabular-nums;
+    color: var(--arc-paper-muted);
+    white-space: nowrap;
+  }
+
+  /* ---------- huruf ---------- */
+
+  .nama {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: 17px;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--arc-paper-ink);
+  }
+
+  .nama--kecil {
+    font-size: 15px;
+  }
+
+  .catatan {
+    margin: 0;
+    font-size: 12.6px;
+    line-height: 1.6;
+    color: var(--arc-paper-muted);
+  }
+
+  .catatan-bergaris {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--arc-paper-rule);
+  }
+
+  .harga {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--arc-paper-ink);
+    white-space: nowrap;
+  }
+
+  .nomor {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    font-variant-numeric: tabular-nums;
+    color: var(--arc-paper-accent);
+  }
+
+  /* label mikro pengganti ikon pixel (mis. penanda best seller) */
+  .tanda {
+    display: inline-block;
+    margin-left: 8px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--arc-paper-accent);
+    vertical-align: 0.08em;
+    white-space: nowrap;
+  }
+
+  /* ajakan penutup halaman (seksi 12) */
+  .ajakan {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: clamp(32px, 4.6vw, 58px);
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+    color: var(--arc-paper-ink);
+  }
+
+  .ajakan em {
+    font-style: italic;
+  }
+
+  /* ---------- tanda panah 1px pengganti ikon ---------- */
+
+  .tanda-panah {
+    position: relative;
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    flex: 0 0 auto;
+  }
+
+  .tanda-panah::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 2.5px;
+    width: 12px;
+    height: 1px;
+    background: currentColor;
+    transform: rotate(-45deg);
+    transform-origin: left center;
+  }
+
+  .tanda-panah::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 1px;
+    width: 5px;
+    height: 5px;
+    border-top: 1px solid currentColor;
+    border-right: 1px solid currentColor;
+  }
+
+  /* ---------- daftar isi halaman (seksi 04) ---------- */
+
+  .isi {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--arc-paper-rule);
+  }
+
+  .isi li {
+    border-bottom: 1px solid var(--arc-paper-rule);
+  }
+
+  .isi__tautan {
+    display: grid;
+    grid-template-columns: 3.6em minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: center;
+    padding: 9px 0;
+    color: var(--arc-paper-ink);
+    text-decoration: none;
+  }
+
+  .isi__jam {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    font-variant-numeric: tabular-nums;
+    color: var(--arc-paper-accent);
+  }
+
+  .isi__nama {
+    font-size: 13.4px;
+    line-height: 1.4;
+  }
+
+  /* nama sub-bab ikut menguat saat disorot, jamnya tetap aksen */
+  .isi__tautan:hover .isi__nama,
+  .isi__tautan:focus-visible .isi__nama {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* ---------- buku pesanan: tab kategori ---------- */
+
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 14px;
+    border: 1px solid var(--arc-paper-rule);
+    border-radius: var(--arc-radius);
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--arc-paper-muted);
+    cursor: pointer;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .tab:hover {
+    color: var(--arc-paper-ink);
+    border-color: color-mix(
+      in srgb,
+      var(--arc-paper-rule) 45%,
+      var(--arc-paper-ink)
+    );
+  }
+
+  .tab[aria-selected="true"] {
+    background: var(--arc-paper-ink);
+    border-color: var(--arc-paper-ink);
+    color: var(--arc-paper);
+  }
+
+  .tab__titik {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.6;
+  }
+
+  .tab[aria-selected="true"] .tab__titik {
+    opacity: 1;
+  }
+
+  /* ---------- buku pesanan: daftar item ---------- */
+
+  .buku {
+    margin-top: 22px;
+    padding-top: 22px;
+    border-top: 1px solid var(--arc-paper-rule);
+  }
+
+  .buku__masuk {
+    animation: lembarMasuk 0.32s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  }
+
+  .grup-label {
+    margin: 0 0 4px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--arc-paper-rule);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--arc-paper-accent);
+  }
+
+  .daftar {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .daftar__baris {
+    display: grid;
+    grid-template-columns: 2.4em minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: baseline;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--arc-paper-rule);
+  }
+
+  .daftar__no {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    font-variant-numeric: tabular-nums;
+    color: var(--arc-paper-accent);
+  }
+
+  .daftar__nama {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: 17px;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--arc-paper-ink);
+  }
+
+  .daftar__harga {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--arc-paper-ink);
+    white-space: nowrap;
+  }
+
+  .daftar__catatan {
+    grid-column: 2 / -1;
+    font-size: 11.6px;
+    line-height: 1.5;
+    color: var(--arc-paper-muted);
+  }
+
+  /* ---------- dinding produk (andalan & galeri) ---------- */
+
+  /* Melanjutkan keluarga .packshot dari globals.css: bingkainya tetap
+     dipegang .packshot__frame, di sini hanya blok teksnya. */
+  .packshot__teks {
+    padding: 10px 0 0;
+  }
+
+  /* ---------- buku tamu (seksi 10) ---------- */
+
+  .tamu {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--arc-paper-rule);
+  }
+
+  .tamu__baris {
+    display: grid;
+    grid-template-columns: 2.2em minmax(0, 1fr);
+    column-gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--arc-paper-rule);
+  }
+
+  .tamu__no {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    font-variant-numeric: tabular-nums;
+    color: var(--arc-paper-accent);
+    padding-top: 5px;
+  }
+
+  .tamu__kutip {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: 17.5px;
+    line-height: 1.45;
+    letter-spacing: -0.008em;
+    color: var(--arc-paper-ink);
+  }
+
+  .tamu__meta {
+    margin: 8px 0 0;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--arc-paper-muted);
+  }
+
+  /* ---------- rangka slot foto di seksi bawah ---------- */
+
+  /*
+   * Slot 08 dan 09 duduk sendiri di kolomnya, bukan berbaris dengan bingkai
+   * lain, jadi tingginya harus ikut isi. Tanpa ini `height: 100%` dari
+   * globals.css membacanya sebagai tinggi kolom grid yang ikut melar:
+   * figure-nya menggelembung setinggi kolom, lalu catatan dan tombol di
+   * bawahnya terdorong keluar dari lembar kertas — teksnya jatuh ke
+   * permukaan tanpa alas dan praktis hilang.
+   */
+  #ulasan .slot-frame,
+  #lokasi .slot-frame {
+    height: auto;
+  }
+
+  /*
+   * Label arah di dalam jendela slot (teks 9px) sengaja TIDAK ditambal di
+   * sini. Jendela slot ikut menghangat pada fase senja, dan pasangan
+   * `--arc-paper-muted` di atasnya cuma 4.31:1 — di bawah ambang 4.5:1.
+   * Warna penggantinya (campuran ink 55% + muted, 7.71:1 siang/malam dan
+   * 6.78:1 senja) sekarang dipasang globals.css pada satu aturan
+   * `.slot-frame__direction` yang menutup semua slot.
+   *
+   * Berkas ini pernah memuat salinan scoped untuk #ulasan dan #lokasi.
+   * Salinan itu dihapus: nilainya identik dengan globals, jadi ia hanya
+   * jadi lapisan kedua yang tak berpengaruh. Jangan ditambahkan lagi.
+   */
+
+  /* strip jam di dalam sel tabel alamat/format `pintu` tidak butuh jarak
+     bawah sendiri; jaraknya diatur barisnya */
+  .pintu__value .jam {
+    margin-bottom: 0;
+  }
+
+  /*
+   * Di layar sempit, kolom label 132px membuat alamat dan chip jam terjepit:
+   * alamat pecah jadi empat baris dan "Setiap hari, 10.00 – 01.00 WIB" turun
+   * dua baris di dalam bingkainya. Untuk tabel lokasi, labelnya ditumpuk di
+   * atas nilainya supaya nilai dapat lebar penuh. Tabel harga di seksi buku
+   * pesanan tetap dua kolom karena isinya pendek.
+   */
+  @media (max-width: 639px) {
+    #lokasi .pintu__row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+  }
+
+  /* ---------- kaki halaman (lanjutan seksi 12) ---------- */
+
+  .kaki__merek {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: clamp(20px, 2vw, 26px);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    color: var(--arc-paper-ink);
+  }
+
+  .kaki__kutip {
+    margin: 14px 0 0;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: var(--arc-paper-muted);
+  }
+
+  .kaki__judul {
+    margin: 0 0 14px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--arc-paper-rule);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--arc-paper-muted);
+  }
+
+  /* tautan di atas kertas: garis rambut, bukan warna terra lama */
+  .tautan-kertas {
+    color: var(--arc-paper-ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--arc-paper-rule);
+  }
+
+  .tautan-kertas:hover,
+  .tautan-kertas:focus-visible {
+    border-bottom-color: var(--arc-paper-accent);
+  }
+
+  .kaki__kaki {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 22px;
+    margin-top: 26px;
+    padding-top: 16px;
+    border-top: 1px solid var(--arc-paper-rule);
+  }
+
+  /*
+   * Tempat saklar suasana. Sengaja dikosongkan: yang mengisi kontrol
+   * manual "matikan efek suasana" adalah tahap akhir. Ruangnya sudah
+   * dipesan di sini supaya tidak perlu menggeser tata letak nanti.
+   */
+  .kaki__slot {
+    flex: 1 1 240px;
+    min-width: 200px;
+    min-height: 44px;
+    align-self: center;
+  }
+
+  /* ---------- kepala halaman tetap ---------- */
+
+  .nav-merek {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: 16px;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+
+  .nav-masuk {
+    animation: navTurun 0.26s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  }
+}
+
+/* ---------- gerak ---------- */
+
+@keyframes lembarMasuk {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes navTurun {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buku__masuk,
+  .nav-masuk {
+    animation: none;
+  }
+}

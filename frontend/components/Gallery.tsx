@@ -1,70 +1,75 @@
 import Image from "next/image";
 
-import { PixelIcon } from "@/components/PixelIcons";
 import { galleryShots } from "@/lib/menu";
 
+/**
+ * Seksi 08 · 21.30 · galeri produk.
+ *
+ * Isinya sembilan foto yang memang ada di folder proyek: packshot studio
+ * berlatar krem, semua tanpa suasana ruangan. Bahasa lama seksi ini (bingkai
+ * bergaris + ikon pixel + label "Fig.") diganti bingkai kertas, dan kalimat
+ * pembukanya diperbaiki supaya tidak mengaku sebagai dokumentasi ruangan.
+ */
 export default function Gallery() {
   return (
-    <section
-      id="galeri"
-      className="relative overflow-hidden bg-paper py-20 lg:py-28"
-    >
-      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
-        <div className="grid gap-x-10 gap-y-6 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <p data-reveal className="label text-terra-ink">
-              Galeri
-            </p>
-            <h2
-              data-reveal
-              className="font-pixel mt-6 max-w-[18ch] text-[clamp(1.5rem,3.2vw,2.4rem)] leading-[1.25] text-ink"
-            >
-              Sekilas dari dapur kami
-            </h2>
+    <section id="galeri" className="seksi relative">
+      <div className="shell">
+        <div className="sheet reveal">
+          <div className="kepala-seksi">
+            <p className="eyebrow">Seksi 08 · 21.30 · galeri produk</p>
+            <span className="jam-sisi">21.30</span>
           </div>
-          <p
-            data-reveal
-            className="self-end text-[0.98rem] leading-[1.8] text-ink/70 lg:col-span-5 lg:col-start-8"
-          >
-            Foto apa adanya, bukan hasil styling berlebihan. Semuanya diambil di
-            Seasons.
-          </p>
-        </div>
 
-        <ul
-          data-reveal-group
-          className="mt-14 grid grid-cols-2 gap-4 sm:gap-5 lg:mt-16 lg:grid-cols-3 lg:gap-6"
-        >
-          {galleryShots.map((shot, i) => (
-            <li
-              key={shot.image}
-              className="group flex flex-col border border-ink/20 bg-paper transition-colors duration-300 hover:border-terra"
-            >
-              <div className="relative aspect-[4/5] overflow-hidden bg-cream-2">
-                <Image
-                  src={shot.image}
-                  alt={shot.alt}
-                  width={1200}
-                  height={1500}
-                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 30vw"
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                />
-              </div>
-              <div className="flex items-center justify-between gap-3 border-t border-ink/20 px-3 py-3 lg:px-4">
-                <span className="label text-ink/60">
-                  Fig. {String(i + 1).padStart(2, "0")}
-                </span>
-                <span className="label flex items-center gap-2 text-ink">
-                  <PixelIcon
-                    name="plus"
-                    className="hidden h-2.5 w-2.5 text-terra-ink sm:block"
-                  />
-                  {shot.badge}
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
+          <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-5">
+              <h2 className="judul">
+                Sekilas dari <em>bar kami</em>.
+              </h2>
+            </div>
+
+            <div className="lg:col-span-6 lg:col-start-7">
+              <p className="body-copy">
+                Sembilan packshot produk: latar krem studio, cahaya rata, tanpa
+                orang dan tanpa suasana ruangan. Ini foto menu, bukan
+                dokumentasi tempat.
+              </p>
+
+              <p className="catatan">
+                Foto ruangan yang sesungguhnya — jendela sore, meja malam,
+                orang bekerja — masih menunggu sesi jepret pemilik. Selama
+                belum ada, kami tidak menambalnya dengan foto stok.
+              </p>
+            </div>
+          </div>
+
+          <ul className="mt-12 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:gap-x-6">
+            {galleryShots.map((shot, i) => (
+              <li key={shot.image}>
+                <figure className="packshot">
+                  <div className="packshot__frame">
+                    <span className="packshot__wait" aria-hidden="true">
+                      Packshot menu · menunggu gambar
+                    </span>
+                    <Image
+                      src={shot.image}
+                      alt={shot.alt}
+                      width={1200}
+                      height={1500}
+                      sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 28vw"
+                    />
+                  </div>
+
+                  <figcaption className="packshot__teks">
+                    <p className="nomor">
+                      Fig. {String(i + 1).padStart(2, "0")}
+                    </p>
+                    <h3 className="nama nama--kecil mt-2">{shot.badge}</h3>
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

@@ -2,7 +2,7 @@ import PhotoSlot from "@/components/PhotoSlot";
 import { photoSlotById } from "@/lib/photoSlots";
 
 /**
- * Seksi 4 · Lampu dinyalakan (fase senja, 17.30 – 18.30).
+ * Seksi 04 · Lampu dinyalakan (fase senja, 17.30 – 18.30).
  *
  * Ini satu-satunya seksi yang di-pin di halaman. Pin-nya dipasang DayArc,
  * dan hanya kalau isi seksi muat dalam satu layar — kalau tidak, seksi
@@ -26,7 +26,7 @@ const faktaSenja = [
   {
     jam: "18.30",
     judul: "Belum ramai",
-    teks: "Biasanya masih longgar sebelum puncak malam. Meja dua orang di sisi jendela paling enak di jam ini.",
+    teks: "Lampu menyala satu per satu, dan ruangan berubah hangat.",
   },
 ];
 
@@ -45,7 +45,7 @@ export default function LampuDinyalakan() {
           <div className="lg:col-span-7">
             <div className="sheet">
               <div className="kepala-seksi">
-                <p className="eyebrow">Seksi 02 · 17.30 – 18.30 · sore</p>
+                <p className="eyebrow">Seksi 04 · 17.30 – 18.30 · sore</p>
                 <span className="lampu" aria-hidden="true">
                   <i />
                   <i />

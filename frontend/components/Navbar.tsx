@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { PixelIcon } from "@/components/PixelIcons";
 import { cafe } from "@/lib/menu";
 
 const navLinks = [
@@ -15,6 +14,14 @@ const navLinks = [
   { href: "#lokasi", label: "Lokasi" },
 ];
 
+/**
+ * Kepala halaman tetap.
+ *
+ * Sisa bahasa pixel dibuang dari sini: nama brand tidak lagi memakai
+ * `--font-pixel`, panel menu ponsel tidak lagi bertekstur scanline dan garis
+ * kolom, ikon pixel diganti tanda panah 1px, dan tombol "Pesan" memakai kelas
+ * tombol kertas (`.tombol--solid`) — bukan warna terra hardcode.
+ */
 export default function Navbar() {
   const [open, setOpen] = useState(false);
 
@@ -45,10 +52,8 @@ export default function Navbar() {
             className="h-9 w-9 object-contain lg:h-10 lg:w-10"
           />
           <span className="hidden leading-tight sm:block">
-            <span className="font-pixel block text-[0.72rem] tracking-[0.08em]">
-              SEASONS
-            </span>
-            <span className="label block text-[0.55rem] opacity-70">
+            <span className="nav-merek block">Seasons</span>
+            <span className="label block text-[0.55rem] opacity-75">
               Malang · Klojen
             </span>
           </span>
@@ -69,14 +74,13 @@ export default function Navbar() {
 
         <div className="flex items-center gap-3">
           <a
+            className="tombol tombol--nav tombol--solid hidden md:inline-flex"
             href={cafe.grabfood}
             target="_blank"
             rel="noopener noreferrer"
-            data-magnetic
-            className="label hidden items-center gap-2 bg-terra px-5 py-3 text-ink transition-colors duration-200 hover:bg-terra-deep md:inline-flex"
           >
             Pesan
-            <PixelIcon name="arrowUpRight" className="h-3.5 w-3.5" />
+            <span className="tanda-panah" aria-hidden="true" />
           </a>
 
           <button
@@ -106,55 +110,53 @@ export default function Navbar() {
       {open && (
         <div
           id="menu-mobile"
-          className="nav-panel-in scanlines col-lines fixed inset-x-0 top-[72px] bottom-0 z-40 overflow-y-auto bg-ink px-5 pt-8 pb-12 text-cream md:hidden"
+          className="nav-masuk fixed inset-x-0 top-[72px] bottom-0 z-40 overflow-y-auto bg-paper px-5 pt-8 pb-12 text-ink md:hidden"
         >
-          <ul className="relative">
+          <ul>
             {navLinks.map((link, i) => (
               <li
                 key={link.href}
                 style={{ animationDelay: `${i * 45}ms` }}
-                className="nav-panel-in border-b border-cream/20"
+                className="nav-masuk border-b border-ink/15"
               >
                 <a
                   href={link.href}
                   onClick={() => setOpen(false)}
                   className="flex cursor-pointer items-baseline justify-between gap-4 py-4"
                 >
-                  <span className="font-pixel text-[1.35rem] leading-none">
+                  <span className="font-display text-[1.35rem] leading-none">
                     {link.label}
                   </span>
-                  <span className="label text-terra">
-                    0{i + 1}
-                  </span>
+                  <span className="nomor">0{i + 1}</span>
                 </a>
               </li>
             ))}
           </ul>
 
-          <div className="relative mt-9 flex flex-col gap-3">
+          <div className="mt-9 flex flex-col gap-3">
             <a
+              className="tombol tombol--solid w-full justify-center"
               href={cafe.grabfood}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}
-              className="label flex items-center justify-center gap-2 bg-terra py-4 text-ink"
             >
               Pesan via GrabFood
-              <PixelIcon name="arrowUpRight" className="h-3.5 w-3.5" />
+              <span className="tanda-panah" aria-hidden="true" />
             </a>
+
             <a
+              className="tombol w-full justify-center"
               href={cafe.instagram}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}
-              className="label flex items-center justify-center gap-2 border border-cream/35 py-4 text-cream transition-colors duration-200 hover:border-cream"
             >
-              <PixelIcon name="instagram" className="h-4 w-4" />
-              <span className="normal-case">{cafe.instagramHandle}</span>
+              DM <span className="normal-case">{cafe.instagramHandle}</span>
             </a>
           </div>
 
-          <p className="label relative mt-9 text-cream/70">
+          <p className="label mt-9 opacity-75">
             Buka tiap hari · 10.00 – 01.00 WIB
           </p>
         </div>

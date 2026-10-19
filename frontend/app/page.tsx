@@ -7,6 +7,7 @@ import Gallery from "@/components/Gallery";
 import Hero from "@/components/Hero";
 import LampuDinyalakan from "@/components/LampuDinyalakan";
 import Location from "@/components/Location";
+import Malam from "@/components/Malam";
 import MotionController from "@/components/MotionController";
 import Navbar from "@/components/Navbar";
 import Process from "@/components/Process";
@@ -24,13 +25,14 @@ export default function Home() {
       <Navbar />
       <main className="relative z-10">
         <Hero />
-        <LampuDinyalakan />
         <Statement />
         <About />
+        <LampuDinyalakan />
         <Signature />
         <Process />
         <FullMenu />
         <Gallery />
+        <Malam />
         <Reviews />
         <Location />
         <Cta />

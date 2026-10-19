@@ -2,155 +2,178 @@
 
 import { useState } from "react";
 
-import { PixelIcon } from "@/components/PixelIcons";
 import { menuTabs, priceRange, rupiah, type MenuItem } from "@/lib/menu";
 
 // Buang kata pengulang di depan (label sudah dicetak terpisah) supaya
 // nilai tetap satu baris: "Minuman Rp 20.000 – 28.000" -> "Rp 20.000 – 28.000".
 const priceOnly = (value: string) => value.slice(Math.max(0, value.indexOf("Rp")));
 
-const rangeStrip = [
-  { label: "Minuman", value: priceOnly(priceRange.drinks) },
-  { label: "Makanan", value: priceOnly(priceRange.food) },
-  { label: "Breakfast", value: priceOnly(priceRange.breakfast) },
+const rentangHarga = [
+  { no: "01", label: "Minuman", value: priceOnly(priceRange.drinks) },
+  { no: "02", label: "Makanan", value: priceOnly(priceRange.food) },
+  { no: "03", label: "Breakfast", value: priceOnly(priceRange.breakfast) },
 ];
 
-function Row({ item }: { item: MenuItem }) {
+/**
+ * Nomor item per tab.
+ *
+ * Nomornya mengikuti urutan item di dalam tab yang sedang dibaca, sama seperti
+ * halaman buku pesanan: 01 sampai habis, lalu tab berikutnya mulai lagi.
+ * Nomornya tetap untuk item yang sama, jadi tidak ada yang bergeser saat
+ * pengunjung berpindah tab.
+ */
+const nomorItem = new Map<string, Map<string, string>>(
+  menuTabs.map((tab) => {
+    const perNama = new Map<string, string>();
+    let urut = 0;
+    for (const group of tab.groups) {
+      for (const item of group.items) {
+        urut += 1;
+        perNama.set(item.name, String(urut).padStart(2, "0"));
+      }
+    }
+    return [tab.id, perNama];
+  }),
+);
+
+function Baris({ item, no }: { item: MenuItem; no?: string }) {
   return (
-    <li className="flex flex-wrap items-baseline py-3.5">
-      <span className="flex items-center gap-2">
-        <span className="text-[0.95rem] font-medium text-ink">
-          {item.name}
-        </span>
-        {item.best && (
-          <span className="flex items-center gap-1" title="Best seller">
-            <PixelIcon
-              name="best"
-              className="h-3 w-3 shrink-0 text-terra-ink"
-            />
-            <span className="sr-only">(best seller)</span>
-          </span>
-        )}
+    <li className="daftar__baris">
+      <span className="daftar__no" aria-hidden="true">
+        {no ?? "—"}
       </span>
-      <span aria-hidden="true" className="leader" />
-      <span className="metric shrink-0 text-ink/80">{rupiah(item.price)}</span>
-      {item.note && (
-        <span className="basis-full pt-0.5 text-[0.8rem] text-ink/65 italic">
-          {item.note}
-        </span>
-      )}
+
+      <span className="daftar__nama">
+        {item.name}
+        {item.best && <span className="tanda">Sering dipesan</span>}
+      </span>
+
+      <span className="daftar__harga">{rupiah(item.price)}</span>
+
+      {item.note && <span className="daftar__catatan">{item.note}</span>}
     </li>
   );
 }
 
+/**
+ * Seksi 07 · 21.00 · buku pesanan.
+ *
+ * Seksi ini paling banyak berubah. Dulu: latar krem telanjang, tab bergaya
+ * tombol keras, dan panel putih dengan ikon pixel. Sekarang seluruh daftar
+ * duduk di satu lembar kertas; nomor item, harga, dan label teknis memakai
+ * IBM Plex Mono; nama item memakai Newsreader.
+ */
 export default function FullMenu() {
   const [active, setActive] = useState(menuTabs[0].id);
   const current = menuTabs.find((tab) => tab.id === active) ?? menuTabs[0];
+  const nomor = nomorItem.get(current.id);
 
   return (
-    <section
-      id="menu"
-      className="relative overflow-hidden bg-cream py-20 lg:py-28"
-    >
-      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
-        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <p data-reveal className="label text-terra-ink">
-              Daftar lengkap
-            </p>
-            <h2
-              data-reveal
-              className="font-pixel mt-6 max-w-[22ch] text-[clamp(1.5rem,3.2vw,2.4rem)] leading-[1.25] text-ink"
+    <section id="menu" className="seksi relative">
+      <div className="shell">
+        <div className="sheet reveal">
+          <div className="kepala-seksi">
+            <p className="eyebrow">Seksi 07 · 21.00 · buku pesanan</p>
+            <span className="jam-sisi">21.00</span>
+          </div>
+
+          <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-7">
+              <h2 className="judul">
+                Semua ada, <em>tinggal pilih</em>.
+              </h2>
+
+              <p className="body-copy">
+                Urut nomor, harga rata kanan, persis halaman buku pesanan yang
+                kami pakai di bar. Kalau ada yang tidak tertulis di sini,
+                tanyakan langsung saat datang.
+              </p>
+            </div>
+
+            <div className="lg:col-span-4 lg:col-start-9">
+              <dl className="pintu">
+                {rentangHarga.map((rentang) => (
+                  <div key={rentang.no} className="pintu__row">
+                    <dt className="pintu__label">
+                      <span className="pintu__no">{rentang.no}</span>
+                      {rentang.label}
+                    </dt>
+                    <dd className="pintu__value harga">{rentang.value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              <p className="catatan mt-4">
+                Harga tiap item ada di daftar bawah, lengkap dengan catatan
+                bahannya.
+              </p>
+            </div>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Kategori menu"
+            className="mt-10 flex flex-wrap gap-2.5"
+          >
+            {menuTabs.map((tab) => {
+              const isActive = tab.id === active;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  id={`tab-${tab.id}`}
+                  aria-selected={isActive}
+                  aria-controls={`panel-${tab.id}`}
+                  onClick={() => setActive(tab.id)}
+                  className="tab"
+                >
+                  <span className="tab__titik" aria-hidden="true" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            key={current.id}
+            role="tabpanel"
+            id={`panel-${current.id}`}
+            aria-labelledby={`tab-${current.id}`}
+            className="buku buku__masuk"
+          >
+            <div className="grid gap-x-16 gap-y-10 md:grid-cols-2">
+              {current.groups.map((group) => (
+                <div key={group.label}>
+                  <h3 className="grup-label">{group.label}</h3>
+
+                  <ul className="daftar">
+                    {group.items.map((item) => (
+                      <Baris
+                        key={item.name}
+                        item={item}
+                        no={nomor?.get(item.name)}
+                      />
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <p className="catatan catatan-bergaris">
+            Bingung pilih? Buku menu lengkap dan update harian ada di Instagram{" "}
+            <a
+              className="tautan-kertas"
+              href="https://www.instagram.com/seasonsmalang"
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              Semua ada, tinggal pilih
-            </h2>
-          </div>
-
-          <ul
-            data-reveal
-            className="grid gap-x-8 gap-y-6 sm:grid-cols-3 lg:col-span-5 lg:col-start-8 lg:self-end"
-          >
-            {rangeStrip.map((range) => (
-              <li key={range.label} className="border-t border-ink/25 pt-4">
-                <p className="label text-ink/60">{range.label}</p>
-                <p className="metric mt-2 text-ink/85">{range.value}</p>
-              </li>
-            ))}
-          </ul>
+              @seasonsmalang
+            </a>
+            .
+          </p>
         </div>
-
-        <div
-          data-reveal
-          role="tablist"
-          aria-label="Kategori menu"
-          className="mt-14 flex flex-wrap gap-2.5"
-        >
-          {menuTabs.map((tab) => {
-            const isActive = tab.id === active;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                id={`tab-${tab.id}`}
-                aria-selected={isActive}
-                aria-controls={`panel-${tab.id}`}
-                onClick={() => setActive(tab.id)}
-                className={`label flex cursor-pointer items-center gap-3 border px-5 py-4 transition-colors duration-200 ${
-                  isActive
-                    ? "border-ink bg-ink text-cream"
-                    : "border-ink/25 text-ink/75 hover:border-ink/60 hover:text-ink"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`h-2 w-2 ${isActive ? "bg-terra" : "bg-ink/25"}`}
-                />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div
-          key={current.id}
-          role="tabpanel"
-          id={`panel-${current.id}`}
-          aria-labelledby={`tab-${current.id}`}
-          className="panel-in relative mt-10 border border-ink/20 bg-paper p-6 sm:p-10 lg:p-12"
-        >
-          <div className="grid gap-x-16 gap-y-10 md:grid-cols-2">
-            {current.groups.map((group) => (
-              <div key={group.label}>
-                <h3 className="label border-b border-ink/20 pb-3 text-terra-ink">
-                  {group.label}
-                </h3>
-                <ul className="divide-y divide-ink/10">
-                  {group.items.map((item) => (
-                    <Row key={item.name} item={item} />
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <p
-          data-reveal
-          className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.88rem] text-ink/70"
-        >
-          <PixelIcon name="bean" className="h-4 w-4 text-terra-ink" />
-          Bingung pilih? Buku menu lengkap dan update harian ada di Instagram{" "}
-          <a
-            href="https://www.instagram.com/seasonsmalang"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="sweep cursor-pointer font-semibold text-ink"
-          >
-            @seasonsmalang
-          </a>
-          .
-        </p>
       </div>
     </section>
   );

@@ -1,60 +1,66 @@
-import { PixelIcon } from "@/components/PixelIcons";
+import PhotoSlot from "@/components/PhotoSlot";
 import { reviews } from "@/lib/menu";
+import { photoSlotById } from "@/lib/photoSlots";
 
+/**
+ * Seksi 10 · 23.30 · buku tamu.
+ *
+ * Tiga ulasan yang sudah ada disusun sebagai catatan buku tamu: nomor mono,
+ * kutipan Newsreader, meta mono. Di sebelahnya duduk slot foto 08 — ephemera
+ * asli. Slot itu memakai `PhotoSlot` yang sama dengan seksi lain, bukan
+ * komponen paralel.
+ */
 export default function Reviews() {
+  const slotEphemera = photoSlotById("ephemera");
+
   return (
-    <section
-      id="ulasan"
-      className="relative overflow-hidden bg-sage-soft py-20 lg:py-28"
-    >
-      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
-        <div className="grid gap-x-10 gap-y-6 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <p data-reveal className="label text-terra-ink">
-              Ulasan
-            </p>
-            <h2
-              data-reveal
-              className="font-pixel mt-6 max-w-[18ch] text-[clamp(1.5rem,3.2vw,2.4rem)] leading-[1.25] text-ink"
-            >
-              Kata yang udah mampir
-            </h2>
+    <section id="ulasan" className="seksi relative">
+      <div className="shell">
+        <div className="sheet reveal">
+          <div className="kepala-seksi">
+            <p className="eyebrow">Seksi 10 · 23.30 · buku tamu</p>
+            <span className="jam-sisi">23.30</span>
           </div>
-          <p
-            data-reveal
-            className="self-end text-[0.98rem] leading-[1.8] text-ink/70 lg:col-span-5 lg:col-start-8"
-          >
-            Dicatat apa adanya, tanpa dipilih-pilih. Tiga yang paling sering
-            disebut.
-          </p>
+
+          <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-6">
+              <h2 className="judul">
+                Kata yang udah <em>mampir</em>.
+              </h2>
+
+              <p className="body-copy">
+                Dicatat apa adanya, tanpa dipilih-pilih. Tiga yang paling
+                sering disebut.
+              </p>
+
+              <ul className="tamu mt-2">
+                {reviews.map((review, i) => (
+                  <li key={review.quote} className="tamu__baris">
+                    <span className="tamu__no" aria-hidden="true">
+                      0{i + 1}
+                    </span>
+                    <span>
+                      <blockquote className="tamu__kutip">
+                        {review.quote}
+                      </blockquote>
+                      <p className="tamu__meta">{review.meta}</p>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="lg:col-span-5 lg:col-start-8">
+              <PhotoSlot slot={slotEphemera} />
+
+              <p className="catatan catatan-bergaris">
+                Kalau nota pelanggan atau tiket pesanan belum tersedia, foto
+                papan tulis menu di lokasi sudah cukup. Foto itu tidak butuh
+                izin siapa pun, termasuk pelanggan yang duduk di ruangan.
+              </p>
+            </div>
+          </div>
         </div>
-
-        <ul data-reveal-group className="mt-14 grid gap-y-10 md:grid-cols-3">
-          {reviews.map((review, i) => (
-            <li
-              key={review.quote}
-              className={`border-t border-ink/25 pt-7 md:px-8 ${
-                i === 0 ? "md:pl-0" : "md:border-l md:border-ink/25"
-              } ${i === reviews.length - 1 ? "md:pr-0" : ""}`}
-            >
-              <div className="flex items-center justify-between gap-4">
-                <PixelIcon
-                  name="sparkle"
-                  className="h-4 w-4 text-terra-ink"
-                />
-                <span className="label text-ink/55">
-                  0{i + 1}
-                </span>
-              </div>
-
-              <blockquote className="mt-6 text-[1.05rem] leading-[1.65] text-ink">
-                {review.quote}
-              </blockquote>
-
-              <p className="label mt-6 text-ink/65">{review.meta}</p>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );

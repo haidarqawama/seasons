@@ -5,7 +5,7 @@ import { cafe } from "@/lib/menu";
 import { photoSlotById } from "@/lib/photoSlots";
 
 /**
- * Seksi 1 · Pintu (fase paling terang).
+ * Seksi 01 · Pintu (fase paling terang).
  *
  * Sisa bahasa visual pixel/glitch sudah dibuang dari hero: tidak ada sprite
  * glitch, kata hantu raksasa, maupun garis rambut piksel. Yang tersisa cuma

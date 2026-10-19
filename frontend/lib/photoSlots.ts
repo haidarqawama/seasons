@@ -99,9 +99,9 @@ export const photoSlots: PhotoSlotSpec[] = [
     direction: "lampu meja saja",
     when: "23.00 – 00.00",
     light: "lampu langit-langit mati, hanya lampu meja yang menyala",
-    ratio: "4:5",
+    ratio: "3:2",
     tool: "kamera",
-    note: "Tripod atau ISO tinggi. Keramaian justru bagus di frame ini.",
+    note: "Foto lebar untuk blok cerita malam. Tripod atau ISO tinggi; keramaian justru bagus di frame ini.",
   },
   {
     id: "meja-malam",

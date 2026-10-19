@@ -63,6 +63,8 @@
     --arc-glow-y: 4%;
     --arc-glow-alpha: 0.85;
     --arc-lamp-alpha: 0;
+    /* nyala tiga titik lampu di seksi senja & malam; 0 sebelum lampu dinyalakan */
+    --lampu-nyala: 0;
 
     --arc-layer-day: 1;
     --arc-layer-dusk: 0;
@@ -72,8 +74,54 @@
     --arc-paper-ink: #023232;
     --arc-paper-muted: #4a6560;
 
+    /*
+     * Garis tepi luar alas kertas (.sheet). Warnanya TETAP, tidak ikut
+     * bergerak bersama palet.
+     *
+     * Sebelumnya tepi ini campuran --arc-paper-rule + --arc-paper-ink. Kedua
+     * token itu bergerak bersama busur, dan di sekitar progress 0.55–0.70
+     * campurannya kebetulan bertemu warna permukaan transisi: tepi kertas
+     * hilang (terukur 1.52:1 terhadap permukaan).
+     *
+     * Warna tetapnya diambil dari palet yang sudah ada — permukaan malam,
+     * karena itulah warna paling gelap yang bisa menempel di sisi kertas.
+     * Dengan begitu tepi selalu ≥3.5:1 terhadap permukaan dan ≥15:1 terhadap
+     * kertas di seluruh busur. Garis di dalam kertas (kotak jam tutup, bingkai
+     * foto) tetap memakai campuran lama, jadi hierarkinya jelas: tepi lembar
+     * tegas, elemen di dalamnya lebih halus.
+     */
+    --arc-paper-edge: #07211f;
+
     --arc-radius: 3px;
     --shell-max: 1460px;
+  }
+
+  /*
+   * Mode tenang: keadaan awal alternatif untuk halaman yang penggunanya
+   * memilih "efek suasana mati".
+   *
+   * Bedanya dengan :root di atas cuma titik awalnya — :root mulai dari fase
+   * siang, blok ini mulai dari fase senja. Yang ditulis di sini hanya bobot
+   * tiga lapisan latar dan nyala lampu; bobot lapisan itulah yang menentukan
+   * warna permukaan terlihat, karena tiap lapisan sudah membawa warna dan
+   * pendar fasenya sendiri (lihat .arc__layer di DayArc).
+   *
+   * Penanda `data-suasana="tenang"` dipasang lebih dulu oleh skrip inline di
+   * <head> (app/layout.tsx), jadi halaman sudah senja pada paint pertama —
+   * tidak ada kedipan terang untuk pengguna yang justru minta lebih sedikit
+   * cahaya. DayArc menulis inline style pada <html> setelah halaman hidup;
+   * inline style menang atas aturan ini, dan nilainya sama.
+   *
+   * Token sisanya (kertas, teks, aksen) menyusul dari DayArc setelah halaman
+   * hidup. Selisih siang ke senja untuk token itu sangat kecil — misalnya
+   * kertas #fbf7f0 → #fff6e8 — dan halaman surut ke fase siang kalau
+   * JS dimatikan, jadi tidak perlu diduplikasi di sini.
+   */
+  html[data-suasana="tenang"] {
+    --arc-layer-day: 0;
+    --arc-layer-dusk: 1;
+    --arc-layer-night: 0;
+    --lampu-nyala: 1;
   }
 
   /* Di dalam section gelap, cincin fokus diganti sage agar tetap terlihat. */
@@ -584,7 +632,12 @@ html.motion [data-scan] {
     position: relative;
     background-color: var(--arc-paper);
     color: var(--arc-paper-ink);
-    border: 1px solid var(--arc-paper-rule);
+    /* Garis tepi kertas selalu lebih gelap dari garis dalam, dan warnanya
+       tetap (--arc-paper-edge): semua tepi (atas, bawah, samping) harus
+       terbaca sebelum bayangan bekerja. Sengaja tidak ikut bergerak bersama
+       palet, supaya di titik mana pun busur ia tidak pernah bertemu warna
+       permukaan yang sedang lewat di belakangnya. */
+    border: 1px solid var(--arc-paper-edge);
     border-radius: var(--arc-radius);
     padding: clamp(20px, 3.2vw, 44px);
     box-shadow:
@@ -705,6 +758,84 @@ html.motion [data-scan] {
     background: color-mix(in srgb, var(--arc-paper-ink) 82%, var(--arc-paper));
   }
 
+  /* versi kecil untuk navbar: tinggi mengikuti bar 72 px */
+  .tombol--nav {
+    padding: 9px 14px;
+    font-size: 10px;
+    gap: 7px;
+  }
+
+  /* ---------- saklar efek suasana (footer) ---------- */
+
+  /*
+   * Selalu duduk di kertas (.sheet), jadi seluruh warnanya memakai token
+   * kertas yang tidak ikut bergerak bersama busur: label 13.0:1, nilai 5.9:1,
+   * dan trek bertulang 1px ink — jauh di atas ambang 3:1 untuk elemen
+   * non-teks. Tinggi 44px untuk target sentuh.
+   */
+  .saklar {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 4px 2px;
+    border: 0;
+    border-radius: var(--arc-radius);
+    background: none;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--arc-paper-ink);
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .saklar__trek {
+    position: relative;
+    display: block;
+    flex: none;
+    width: 38px;
+    height: 20px;
+    border: 1px solid var(--arc-paper-ink);
+    border-radius: var(--arc-radius);
+    background: color-mix(in srgb, var(--arc-paper-ink) 8%, transparent);
+    transition: background-color 0.2s ease;
+  }
+
+  .saklar__kenop {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 1px;
+    background: var(--arc-paper-ink);
+    transition: transform 0.2s ease;
+  }
+
+  .saklar[aria-checked="true"] .saklar__trek {
+    background: color-mix(in srgb, var(--arc-paper-accent) 20%, transparent);
+  }
+
+  .saklar[aria-checked="true"] .saklar__kenop {
+    transform: translateX(18px);
+  }
+
+  .saklar__nilai {
+    min-width: 4.5em;
+    text-transform: none;
+    letter-spacing: 0.04em;
+    color: var(--arc-paper-muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .saklar__trek,
+    .saklar__kenop {
+      transition: none;
+    }
+  }
+
   /* ---------- foto yang sudah ada ---------- */
 
   .packshot {
@@ -786,13 +917,20 @@ html.motion [data-scan] {
     color: var(--arc-paper-ink);
   }
 
+  /*
+   * Bidang jendela foto memakai turunan dari dua warna kertas, bukan dari
+   * permukaan. Alasannya dua: label di dalam jendela memakai warna kertas
+   * (aman di seluruh busur, sesuai aturan "semua teks beralas kertas"), dan
+   * di fase gelap turunan kertas tetap krem hangat — turunan permukaan
+   * berubah jadi abu kehijauan yang tidak ada di palet fase mana pun.
+   */
   .slot-frame__window {
     position: relative;
     display: grid;
     place-items: center;
     border: 1px dashed var(--arc-paper-accent);
     border-radius: 2px;
-    background: color-mix(in srgb, var(--arc-surface-2) 42%, var(--arc-paper));
+    background: color-mix(in srgb, var(--arc-paper-rule) 55%, var(--arc-paper));
   }
 
   /* Kalau nanti slot ini diisi foto, rasionya tetap dipegang jendela dan
@@ -831,7 +969,16 @@ html.motion [data-scan] {
     line-height: 1.4;
     letter-spacing: 0.13em;
     text-transform: uppercase;
-    color: var(--arc-paper-muted);
+    /*
+     * Label 9px ini duduk di dalam jendela slot, dan jendela itu ikut
+     * menghangat pada fase senja (campuran garis kertas + kertas). Warna
+     * --arc-paper-muted pasangan itu cuma 4.31:1 di senja — di bawah ambang
+     * 4.5:1 untuk teks kecil. Digelapkan dengan campuran yang sistem ini
+     * sudah pakai untuk teks sekunder di atas kertas bergaris
+     * (lihat .packshot__caption): ink 55% + muted → 7.7:1 siang & malam,
+     * 6.8:1 senja.
+     */
+    color: color-mix(in srgb, var(--arc-paper-ink) 55%, var(--arc-paper-muted));
   }
 
   .slot-frame__direction-mark {
@@ -937,16 +1084,22 @@ html.motion [data-scan] {
     background: var(--arc-paper-accent);
   }
 
+  /*
+   * Nyala lampu tidak lagi ikut --arc-progress. Sejak busur disebar merata,
+   * progress di seksi "Lampu dinyalakan" masih rendah, jadi tiga titik ini
+   * dikendalikan masa tampil seksi senja sendiri (--lampu-nyala, di-set
+   * DayArc) supaya momen "dinyalakan satu per satu" tetap terjadi.
+   */
   .lampu i:nth-child(1) {
-    opacity: clamp(0, calc((var(--arc-lamp-alpha) - 0.06) * 2.4), 1);
+    opacity: clamp(0, calc((var(--lampu-nyala) - 0.06) * 2.4), 1);
   }
 
   .lampu i:nth-child(2) {
-    opacity: clamp(0, calc((var(--arc-lamp-alpha) - 0.3) * 3), 1);
+    opacity: clamp(0, calc((var(--lampu-nyala) - 0.3) * 3), 1);
   }
 
   .lampu i:nth-child(3) {
-    opacity: clamp(0, calc((var(--arc-lamp-alpha) - 0.55) * 3), 1);
+    opacity: clamp(0, calc((var(--lampu-nyala) - 0.55) * 3), 1);
   }
 
   .kepala-seksi {
@@ -955,6 +1108,137 @@ html.motion [data-scan] {
     justify-content: space-between;
     gap: 14px;
     margin-bottom: 14px;
+  }
+
+  /* ---------- seksi malam (19.00 – 23.00) ---------- */
+
+  /*
+   * Penanda mode dari spec bagian 4: nugas, nongkrong, ngedate. Bentuknya
+   * mengikuti daftar `kartu` di seksi senja supaya dua seksi terakhir busur
+   * terbaca sebagai satu keluarga, bukan dua gaya berbeda.
+   */
+  .modus {
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--arc-paper-rule);
+  }
+
+  .modus li {
+    display: grid;
+    grid-template-columns: minmax(0, 88px) minmax(0, 1fr);
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--arc-paper-rule);
+  }
+
+  .modus__label {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--arc-paper-accent);
+    padding-top: 2px;
+  }
+
+  .modus__judul {
+    margin: 0 0 3px;
+    font-family: var(--font-text);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--arc-paper-ink);
+  }
+
+  .modus__teks {
+    margin: 0;
+    font-size: 12.6px;
+    line-height: 1.5;
+    color: var(--arc-paper-muted);
+  }
+
+  /* foto meja malam berdampingan dengan blok jam tutup */
+  .malam__kaki {
+    display: grid;
+    gap: 20px;
+  }
+
+  @media (min-width: 640px) {
+    .malam__kaki {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+      align-items: start;
+      gap: 24px;
+    }
+  }
+
+  /*
+   * Blok jam tutup: satu-satunya angka besar di halaman baru. Datanya dari
+   * lib/menu.ts (buka tiap hari 10.00 – 01.00 WIB) — tidak ada klaim jam
+   * dapur terakhir di sini karena pemilik belum mengonfirmasinya.
+   */
+  .malam__tutup {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 18px 20px 20px;
+    border: 1px solid
+      color-mix(in srgb, var(--arc-paper-rule) 58%, var(--arc-paper-ink));
+    border-radius: var(--arc-radius);
+    /* alas kertas juga, jadi angka 01.00 tetap aman di fase gelap */
+    background: color-mix(in srgb, var(--arc-paper-rule) 62%, var(--arc-paper));
+  }
+
+  .malam__tutup-label {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--arc-paper-accent);
+  }
+
+  .malam__tutup-angka {
+    margin: 2px 0 6px;
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: clamp(46px, 5.2vw, 66px);
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: var(--arc-paper-ink);
+  }
+
+  .malam__tutup-catatan {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1.6;
+    letter-spacing: 0.08em;
+    color: var(--arc-paper-muted);
+  }
+
+  /* ---------- kertas di viewport pendek ---------- */
+
+  /* Aturan untuk viewport pendek sengaja ditaruh di luar @layer components:
+     jarak vertikal seksi senja diatur utility Tailwind (pt-16 pb-28), dan
+     utilities berada di layer yang menang atas components. Tanpa ini,
+     `padding-block` di bawah tidak akan berpengaruh sama sekali. */
+}
+
+@media (min-width: 1024px) and (max-height: 860px) {
+  /*
+   * Seksi senja adalah satu-satunya seksi yang di-pin, dan pin hanya masuk
+   * akal kalau isinya muat dalam satu layar. Di laptop 1024x768, 1280x720,
+   * dan 1440x700 isinya kelebihan beberapa puluh piksel, jadi jarak
+   * vertikalnya yang dipadatkan — bukan isinya yang dipotong.
+   *
+   * Sisanya asimetris dengan sengaja: saat di-pin, seksi menempel di tepi
+   * atas viewport dan navbar (72 px, berlatar kertas) ikut menutupinya.
+   * Jarak atas 56 px menjaga label pertama tetap punya napas di bawah navbar,
+   * sementara jarak bawah cukup 20 px karena kertas memang sedang menempel
+   * di layar.
+   */
+  #lampu-dinyalakan > .shell {
+    padding-block: 56px 20px;
   }
 }
 
