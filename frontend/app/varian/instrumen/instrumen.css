@@ -1,0 +1,1029 @@
+/* ============================================================
+   VARIAN "INSTRUMEN" — busur waktu sebagai benda, bukan latar
+   ------------------------------------------------------------
+   Halaman ini gelap sejak frame pertama: instrumen presisi paling
+   terbaca di ruang gelap, bukan di kertas krem. Paletnya tetap
+   keluarga Seasons (ink hijau tua, krem, amber lampu) — hanya
+   permukaannya dibalik.
+
+   Aturan yang dipegang di berkas ini:
+
+   1. SATU nilai tulang punggung: `--ins-p` (0 → 1) dari
+      InstrumenRig. Isi busur, sudut jarum, nyala tick, penanda
+      fase, langit, dan angka bacaan semuanya turunan dari nilai
+      itu — tidak ada animasi kedua yang berjalan sendiri.
+   2. Tepat satu hal yang di-transition di halaman ini: tombol.
+      Sisanya dihitung ulang tiap frame dari `--ins-p`, jadi tidak
+      ada cross-fade warna yang bisa bertabrakan.
+   3. Tidak ada `filter: blur()`, tidak ada kursor kustom, tidak
+      ada gambar. Pendar memakai gradient + `mix-blend-mode:
+      plus-lighter`, yang jauh lebih murah di ponsel.
+   4. Semua teks duduk di atas warna yang tetap (pelat gelap atau
+      langit dasar), sehingga kontrasnya bisa dihitung, bukan
+      ditebak. Angka rasio ada di komentar tiap blok.
+   ============================================================ */
+
+@property --ins-p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/*
+ * Sudut jarum. Didaftarkan sebagai <angle> supaya interpolasinya
+ * mulus dan nilainya bisa diturunkan langsung dari `--ins-p` tanpa
+ * perhitungan JavaScript kedua.
+ */
+@property --ins-needle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: -90deg;
+}
+
+.ins {
+  /* ---- palet instrumen ---- */
+  --ins-void: #02100f;
+  --ins-panel: #06201e; /* 13.4:1 dengan krem, 7.5:1 dengan muted */
+  --ins-panel-2: #0a2a26;
+  --ins-line: #23423c;
+  --ins-line-soft: #16302c;
+  --ins-cream: #ece4db;
+  --ins-muted: #b3ada1;
+  --ins-amber: #e9b378;
+  --ins-day: #ffe9c9;
+  --ins-dusk: #ffc98a;
+  --ins-terra: #c58d7d; /* dekoratif saja: 2.1:1, jangan untuk teks */
+
+  --ins-jarum: calc(-90deg + var(--ins-p) * 180deg);
+
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  background: var(--ins-void);
+  color: var(--ins-cream);
+  font-family: var(--font-text);
+  overflow-x: clip;
+}
+
+.ins ::selection {
+  background: var(--ins-amber);
+  color: var(--ins-void);
+}
+
+/* ============================================================
+   LANGIT — satu lapisan tetap di belakang seluruh halaman
+   ------------------------------------------------------------
+   Dasar gelap dengan tiga pendar yang saling menumpuk secara
+   aditif. Pendar-pendar itu sengaja ditaruh di tepi bawah dan tepi
+   atas viewport: di situlah bidang paling terang, dan di situlah
+   tidak ada tulisan besar yang duduk.
+   ============================================================ */
+
+.ins-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ins-sky__dasar {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #051d1c 0%, transparent 60%),
+    linear-gradient(180deg, #031817 0%, #041b1a 46%, #06211f 100%);
+}
+
+.ins-sky__pendar {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: plus-lighter;
+}
+
+/* Matahari rendah: pendar paling kuat di detik-detik pertama halaman. */
+.ins-sky__pendar--siang {
+  background: radial-gradient(
+    78vw 40vw at 50% 122%,
+    rgba(255, 233, 201, 0.13) 0%,
+    rgba(255, 233, 201, 0.04) 44%,
+    transparent 70%
+  );
+  opacity: clamp(0, calc(1 - var(--ins-p) * 3), 1);
+}
+
+/* Senja: pendar melebar dan bergeser jingga, puncaknya sekitar 17.30. */
+.ins-sky__pendar--senja {
+  background: radial-gradient(
+    95vw 46vw at 50% 124%,
+    rgba(255, 201, 138, 0.17) 0%,
+    rgba(156, 66, 29, 0.09) 40%,
+    transparent 72%
+  );
+  opacity: min(
+    clamp(0, calc((var(--ins-p) - 0.14) * 3.4), 1),
+    clamp(0, calc((0.96 - var(--ins-p)) * 3.4), 1)
+  );
+}
+
+/* Malam: cahaya tinggal pantulan lampu di langit-langit ruangan. */
+.ins-sky__pendar--malam {
+  background: radial-gradient(
+    80vw 42vw at 50% -14%,
+    rgba(233, 179, 120, 0.1) 0%,
+    transparent 64%
+  );
+  opacity: clamp(0, calc((var(--ins-p) - 0.48) * 2.4), 1);
+}
+
+/* Tekstur layar instrumen + vinyet. Dua gradient murah, bukan gambar. */
+.ins-sky__kasa {
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(236, 228, 219, 0.028) 0 1px,
+      transparent 1px 3px
+    ),
+    radial-gradient(
+      130% 100% at 50% 42%,
+      transparent 42%,
+      rgba(0, 0, 0, 0.34) 100%
+    );
+}
+
+/* ============================================================
+   KERANGKA
+   ============================================================ */
+
+.ins-shell {
+  width: 100%;
+  max-width: 1460px;
+  margin: 0 auto;
+  padding-inline: clamp(18px, 4vw, 56px);
+}
+
+/* ============================================================
+   HERO — dial yang di-pin oleh scroll
+   ============================================================ */
+
+/*
+ * Tinggi 210svh + panggung setinggi satu layar yang menempel di atas.
+ * Selisih keduanya (110svh) adalah "masa putar" dial: selama itu
+ * scroll menggerakkan jarum, bukan menggulir isi. Ini bukan
+ * scroll-jacking — scroll pengguna tidak pernah diubah kecepatannya,
+ * halaman hanya berhenti menggulir isinya selagi dial berputar.
+ */
+.ins-hero {
+  position: relative;
+  height: 210svh;
+}
+
+.ins-hero__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ins-hero__stage > .ins-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.6vh, 22px);
+  padding-block: clamp(20px, 4.2vh, 46px) clamp(16px, 3.4vh, 40px);
+}
+
+/* ---------- kepala hero ---------- */
+
+.ins-hero__head {
+  display: grid;
+  gap: 10px;
+}
+
+.ins-hero__brand {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(22px, 2.4vw, 34px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--ins-cream);
+}
+
+.ins-hero__brand em {
+  font-style: italic;
+}
+
+.ins-hero__tagline {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(13px, 1.1vw, 16px);
+  line-height: 1.4;
+  color: var(--ins-muted); /* 7.5:1 di atas pelat gelap */
+}
+
+.ins-hero__kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.7;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ins-muted);
+}
+
+.ins-hero__kicker b {
+  color: var(--ins-amber);
+  font-weight: 500;
+}
+
+/* ---------- panggung dial ---------- */
+
+.ins-hero__dial {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.ins-dial {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- kaki hero: legend fase + bacaan ---------- */
+
+.ins-hero__foot {
+  display: grid;
+  gap: 12px;
+  align-items: end;
+}
+
+.ins-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * Satu penanda fase. Nyala-tidaknya datang dari selisih satu nilai:
+ * begitu `--ins-p` melewati `--u` miliknya, titiknya menyala.
+ */
+.ins-legend__item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  border-top: 1px solid var(--ins-line);
+  padding-top: 6px;
+
+  /* Seberapa jauh jarum sudah melewati penanda ini: 0 → belum, 1 → sudah. */
+  --nyala: clamp(0, calc((var(--ins-p) - var(--u)) / 0.02), 1);
+  color: color-mix(
+    in oklab,
+    var(--ins-muted) calc((1 - var(--nyala)) * 100%),
+    var(--ins-amber)
+  );
+}
+
+.ins-legend__dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(
+    in oklab,
+    var(--ins-muted) calc((1 - var(--nyala)) * 100%),
+    var(--ins-amber)
+  );
+  opacity: calc(0.3 + 0.7 * var(--nyala));
+}
+
+.ins-legend__jam {
+  color: inherit;
+  opacity: calc(0.62 + 0.38 * clamp(0, calc((var(--ins-p) - var(--u)) / 0.02), 1));
+}
+
+.ins-legend__nama {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 9.5px;
+  opacity: calc(0.6 + 0.4 * var(--nyala));
+}
+
+.ins-readout {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ins-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ins-readout b {
+  color: var(--ins-cream);
+  font-weight: 500;
+}
+
+.ins-readout__arc {
+  color: var(--ins-amber);
+}
+
+/* ---------- aksi ---------- */
+
+.ins-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ins-tombol {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid var(--ins-line);
+  background: transparent;
+  color: var(--ins-cream);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.ins-tombol:hover,
+.ins-tombol:focus-visible {
+  background: var(--ins-panel-2);
+  border-color: var(--ins-amber);
+}
+
+.ins-tombol--isi {
+  background: var(--ins-amber);
+  border-color: var(--ins-amber);
+  color: #14251f; /* 9.6:1 di atas amber */
+  font-weight: 500;
+}
+
+.ins-tombol--isi:hover,
+.ins-tombol--isi:focus-visible {
+  background: var(--ins-cream);
+  border-color: var(--ins-cream);
+}
+
+/* Hanya petunjuk gerak yang berubah menurut preferensi pengguna. */
+.ins-hanya-gerak {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ins-hanya-gerak {
+    display: inline;
+  }
+
+  .ins-hanya-diam {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .ins-hero__head {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: end;
+  }
+
+  .ins-hero__kicker {
+    text-align: right;
+  }
+
+  .ins-hero__foot {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .ins-legend {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .ins-readout {
+    text-align: right;
+  }
+}
+
+/* Layar rendah: rapikan jarak supaya dial tetap dapat ruang. */
+@media (max-height: 720px) {
+  .ins-hero__tagline {
+    display: none;
+  }
+}
+
+/* ============================================================
+   DIAL — bagian dalam SVG
+   ------------------------------------------------------------
+   Haus, presisi, tanpa glow berlebihan: garis instrumen selalu
+   1–3 satuan, dan yang berwarna hanya yang sudah dilewati jarum.
+   Sudut jarum datang dari `--ins-jarum` (turunan `--ins-p`), isi
+   busur dari `stroke-dashoffset` — dua-duanya properti terdaftar,
+   jadi tidak ada animasi terpisah yang bisa bertabrakan.
+   ============================================================ */
+
+.ins-dial__inner,
+.ins-dial__base,
+.ins-dial__halo,
+.ins-dial__isi {
+  fill: none;
+}
+
+.ins-dial__inner {
+  stroke: var(--ins-line-soft);
+  stroke-width: 1;
+  stroke-dasharray: 1.5 8;
+}
+
+.ins-dial__chord {
+  stroke: var(--ins-line-soft);
+  stroke-width: 1;
+}
+
+.ins-dial__base {
+  stroke: var(--ins-line);
+  stroke-width: 2;
+}
+
+/* Jalur busur yang sudah ditempuh: satu garis tebal redup + satu garis tipis
+   tajam. Dua-duanya memakai dash yang sama, jadi selalu berimpit — inilah
+   pengganti `filter: blur()` untuk pendar, dan jalannya di GPU. */
+.ins-dial__halo {
+  stroke: var(--ins-amber);
+  stroke-width: 13;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - var(--ins-p));
+  opacity: 0.16;
+}
+
+.ins-dial__isi {
+  stroke: url(#ins-dial-isi);
+  stroke-width: 3;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - var(--ins-p));
+}
+
+.ins-dial__tick {
+  stroke: var(--ins-line);
+  stroke-width: 1.4;
+}
+
+/* Tick jam penuh panjang, jadi punya bobot lebih walau warnanya sama. */
+.ins-dial__tick--major {
+  stroke-width: 2;
+  --nyala: clamp(0, calc((var(--ins-p) - var(--u)) / 0.03), 1);
+  stroke: color-mix(
+    in oklab,
+    var(--ins-line) calc((1 - var(--nyala)) * 100%),
+    var(--ins-amber)
+  );
+  opacity: calc(0.55 + 0.45 * var(--nyala));
+}
+
+.ins-dial__angka-teks {
+  font-family: var(--font-mono);
+  font-size: 27px;
+  text-anchor: middle;
+  --nyala: clamp(0, calc((var(--ins-p) - var(--u)) / 0.03), 1);
+  fill: color-mix(
+    in oklab,
+    var(--ins-muted) calc((1 - var(--nyala)) * 100%),
+    var(--ins-cream)
+  );
+  opacity: calc(0.6 + 0.4 * var(--nyala));
+}
+
+/* Angka jam di layar sempit disembunyikan: pada lebar itu ia tinggal 9 px,
+   dan keempat jam fase sudah tercetak sebagai teks di legend. */
+@media (max-width: 560px) {
+  .ins-dial__angka {
+    display: none;
+  }
+}
+
+/* ---------- penanda fase di busur ---------- */
+
+.ins-dial__mark {
+  --nyala: clamp(0, calc((var(--ins-p) - var(--u)) / 0.02), 1);
+}
+
+.ins-dial__mark-line {
+  stroke: var(--ins-line);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+}
+
+.ins-dial__mark-halo {
+  fill: var(--ins-amber);
+  opacity: calc(0.22 * var(--nyala));
+}
+
+.ins-dial__mark-ring {
+  fill: none;
+  stroke: var(--ins-amber);
+  stroke-width: 2;
+  opacity: calc(0.28 + 0.72 * var(--nyala));
+}
+
+.ins-dial__mark-core {
+  fill: var(--ins-amber);
+  opacity: calc(0.3 + 0.7 * var(--nyala));
+}
+
+/* ---------- angka jam besar ---------- */
+
+.ins-dial__jam {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 150px;
+  text-anchor: middle;
+  letter-spacing: -0.04em;
+  fill: var(--ins-cream);
+}
+
+.ins-dial__jam-rule {
+  stroke: var(--ins-line);
+  stroke-width: 2;
+}
+
+.ins-dial__fase {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 46px;
+  text-anchor: middle;
+  fill: var(--ins-amber);
+}
+
+/* ---------- jarum ---------- */
+
+.ins-dial__jarum {
+  transform-box: view-box;
+  /* Poros busur: 500,500 di viewBox "0 0 1000 560" (lihat arc.ts). */
+  transform-origin: 500px 500px;
+  transform: rotate(var(--ins-jarum));
+}
+
+.ins-dial__batang {
+  stroke: var(--ins-cream);
+  stroke-width: 2.6;
+}
+
+.ins-dial__ekor {
+  stroke: var(--ins-line);
+  stroke-width: 4;
+}
+
+.ins-dial__orb {
+  fill: url(#ins-dial-orb);
+}
+
+.ins-dial__orb-halo {
+  fill: url(#ins-dial-orb);
+  opacity: 0.4;
+}
+
+.ins-dial__poros {
+  fill: var(--ins-panel);
+  stroke: var(--ins-amber);
+  stroke-width: 1.6;
+}
+
+.ins-dial__poros-pin {
+  fill: var(--ins-amber);
+}
+
+/* ============================================================
+   BUSUR KECIL — jam buka di seksi 01
+   ============================================================ */
+
+.ins-arc-kecil {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin: 4px 0 0;
+}
+
+.ins-arc-kecil__base {
+  fill: none;
+  stroke: var(--ins-line);
+  stroke-width: 2;
+}
+
+.ins-arc-kecil__isi {
+  fill: none;
+  stroke: var(--ins-amber);
+  stroke-width: 3;
+}
+
+.ins-arc-kecil__tick {
+  stroke: var(--ins-line);
+  stroke-width: 1.5;
+}
+
+.ins-arc-kecil__poros {
+  fill: var(--ins-amber);
+}
+
+.ins-arc-kecil__label {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  fill: var(--ins-muted);
+  letter-spacing: 0.04em;
+}
+
+.ins-arc-kecil__tanda {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  fill: var(--ins-amber);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   SEKSI PENDUKUNG
+   ------------------------------------------------------------
+   Setelah dial selesai berputar, halaman tinggal melanjutkan
+   bacaan busur: jam buka (01), skala harga menu (02), lalu tutup
+   (03). Motif pengukurnya sama di ketiganya — garis rambut dengan
+   tick dan nomor seksi — supaya terbaca sebagai satu instrumen.
+   ============================================================ */
+
+.ins-sec {
+  position: relative;
+  z-index: 1;
+  padding-block: clamp(56px, 8vw, 112px);
+}
+
+.ins-sec--rapat {
+  padding-block: clamp(32px, 5vw, 64px);
+}
+
+.ins-ruler {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: clamp(18px, 2.6vw, 30px);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ins-muted);
+}
+
+.ins-ruler__no {
+  color: var(--ins-amber);
+  font-variant-numeric: tabular-nums;
+}
+
+.ins-ruler__garis {
+  flex: 1 1 auto;
+  height: 9px;
+  border-bottom: 1px solid var(--ins-line);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--ins-line) 0 1px,
+    transparent 1px 9px
+  );
+  background-repeat: repeat-x;
+  background-position: 0 bottom;
+  background-size: 9px 8px;
+}
+
+/* ---------- pelat gelap: alas semua tulisan di seksi bawah ---------- */
+
+.ins-panel {
+  position: relative;
+  background: var(--ins-panel);
+  border: 1px solid var(--ins-line);
+  padding: clamp(20px, 3.4vw, 46px);
+}
+
+.ins-panel--dua {
+  display: grid;
+  gap: clamp(24px, 3.4vw, 52px);
+}
+
+@media (min-width: 900px) {
+  .ins-panel--dua {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .ins-panel--miring {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+.ins-h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(25px, 3.2vw, 42px);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: var(--ins-cream);
+  text-wrap: balance;
+}
+
+.ins-h2 em {
+  font-style: italic;
+  color: var(--ins-amber);
+}
+
+.ins-copy {
+  margin: 0 0 12px;
+  max-width: 52ch;
+  font-size: 14px;
+  line-height: 1.68;
+  color: var(--ins-muted); /* 7.5:1 di pelat */
+}
+
+.ins-copy--krem {
+  color: var(--ins-cream);
+}
+
+/* ---------- daftar data: label mono di kiri, nilai di kanan ---------- */
+
+.ins-data {
+  margin: 0;
+  border-top: 1px solid var(--ins-line);
+}
+
+.ins-data__baris {
+  display: grid;
+  grid-template-columns: minmax(0, 96px) minmax(0, 1fr);
+  gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--ins-line);
+}
+
+.ins-data__label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ins-amber); /* 9.0:1 */
+  padding-top: 3px;
+}
+
+.ins-data__nilai {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.62;
+  color: var(--ins-cream);
+}
+
+.ins-data__nilai a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid var(--ins-line);
+}
+
+.ins-data__nilai a:hover,
+.ins-data__nilai a:focus-visible {
+  border-bottom-color: var(--ins-amber);
+}
+
+/* ---------- skala harga menu ---------- */
+
+.ins-menu {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ins-line);
+}
+
+/* Satu item: nama + catatan, penggaris harga, lalu harga. */
+.ins-menu__item {
+  display: grid;
+  gap: 6px 18px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--ins-line);
+}
+
+@media (min-width: 720px) {
+  .ins-menu__item {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 2fr);
+    align-items: center;
+  }
+}
+
+.ins-menu__nama {
+  font-family: var(--font-text);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ins-cream);
+}
+
+.ins-menu__catatan {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ins-muted);
+  margin-top: 3px;
+}
+
+.ins-menu__harga {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ins-cream);
+}
+
+@media (min-width: 720px) {
+  .ins-menu__harga {
+    text-align: right;
+  }
+}
+
+/* Penggaris harga: trek 20rb → 50rb, tick tiap 5rb, takik di harga item.
+   `--at` diisi 0..1 dari kode, jadi posisinya eksak tanpa perhitungan
+   lebar piksel di JavaScript. */
+.ins-gauge {
+  position: relative;
+  flex: 1 1 auto;
+  height: 18px;
+  min-width: 80px;
+}
+
+.ins-gauge::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 4px 0;
+  height: 8px;
+  border-bottom: 1px solid var(--ins-line);
+  background-image: linear-gradient(90deg, var(--ins-line) 0 1px, transparent 1px);
+  background-size: 16.6667% 100%;
+  background-repeat: repeat-x;
+  background-position: 0 bottom;
+}
+
+.ins-gauge i {
+  position: absolute;
+  bottom: 4px;
+  left: calc(var(--at) * 100%);
+  width: 2px;
+  height: 15px;
+  background: var(--ins-amber);
+  transform: translateX(-1px);
+}
+
+.ins-gauge__skala {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--ins-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Skala acuan: satu baris angka di bawah daftar, sejajar kolom penggaris. */
+.ins-menu__skala {
+  display: grid;
+  padding-top: 10px;
+}
+
+@media (min-width: 720px) {
+  .ins-menu__skala {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 2fr);
+    gap: 0 18px;
+  }
+
+  .ins-menu__skala .ins-gauge__skala {
+    grid-column: 2;
+  }
+}
+
+.ins-aksi--jauh {
+  margin-top: clamp(22px, 3vw, 36px);
+}
+
+/* ---------- penutup ---------- */
+
+.ins-tutup {
+  display: grid;
+  gap: clamp(22px, 3vw, 42px);
+}
+
+@media (min-width: 900px) {
+  .ins-tutup {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    align-items: end;
+  }
+}
+
+.ins-tutup__angka {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: clamp(52px, 9vw, 124px);
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ins-cream);
+}
+
+.ins-tutup__catatan {
+  margin: 10px 0 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.7;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ins-muted);
+}
+
+.ins-kaki-wrap {
+  position: relative;
+  z-index: 1;
+  border-top: 1px solid var(--ins-line);
+  margin-top: clamp(30px, 5vw, 64px);
+}
+
+.ins-kaki {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 22px 34px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ins-muted);
+}
+
+.ins-kaki a {
+  color: var(--ins-cream);
+  text-decoration: none;
+  border-bottom: 1px solid var(--ins-line);
+}
+
+.ins-kaki a:hover,
+.ins-kaki a:focus-visible {
+  border-bottom-color: var(--ins-amber);
+}
+
+/* ============================================================
+   MODE TENANG — prefers-reduced-motion: reduce
+   ------------------------------------------------------------
+   Tidak ada yang bergerak, tapi halaman tidak boleh kosong. Busur
+   dipaku penuh (jarum di 01.00, semua penanda fase menyala) dan
+   konten yang tadinya ditumpuk di panggung sticky dibiarkan
+   mengalir biasa supaya tidak ada layar kosong sedalam 110svh.
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .ins {
+    --ins-p: 1;
+  }
+
+  .ins-hero {
+    height: auto;
+  }
+
+  .ins-hero__stage {
+    position: relative;
+    height: auto;
+    min-height: 0;
+    padding-block: clamp(56px, 9vw, 96px);
+  }
+
+  .ins-hero__stage > .ins-shell {
+    padding-block: 0;
+  }
+
+  .ins-hero__dial {
+    min-height: min(46svh, 360px);
+  }
+
+  .ins-tombol {
+    transition: none;
+  }
+}

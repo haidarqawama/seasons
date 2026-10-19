@@ -1,0 +1,1632 @@
+/* ============================================================
+   VARIAN "MEJA" — benda nyata tersusun di satu meja
+   ------------------------------------------------------------
+   Bahasa visual: satu meja kayu dengan dinding di belakangnya,
+   benda-benda (lembar menu, nota, tatakan gelas, papan tulis,
+   jam dinding, lampu meja) diletakkan miring di atasnya. Cahaya
+   bergerak dari 10.00 sampai 01.00 mengikuti gulir.
+
+   Tiga aturan yang dipegang:
+   1. Satu nilai gulir jadi tulang punggung: --meja-prog (0..1),
+      dibaca semua benda lewat calc(). Nilai itu ditulis
+      MejaMotion.tsx dari ScrollTrigger scrub.
+   2. Semua tulisan duduk di atas kertas atau papan tulis. Itu
+      yang menjaga harga, jam, dan alamat tetap terbaca saat
+      meja berubah dari terang ke gelap.
+   3. Warna diambil dari token runtime --m2-* yang ditulis
+      MejaMotion dari sampleArc() — palet yang sama dengan
+      halaman utama, jadi busur cahayanya satu bahasa.
+   ============================================================ */
+
+/* Progres gulir didaftarkan sebagai <number> supaya bisa dipakai
+   di dalam calc() (rotasi jarum jam, geser lapisan) dan tetap
+   halus saat nilainya bergerak. */
+@property --meja-prog {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* Seberapa nyala lampu meja, 0 → 1. Datang dari sampleArc().lamp:
+   0 di fase siang, 1 sejak senja. Dipakai opacity pendar lampu. */
+@property --m2-lamp {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* Geser bayangan mengikuti arah cahaya: +22px saat matahari masih
+   di kiri, -6px saat lampu jadi sumber utama. */
+@property --m2-bayang-x {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 22px;
+}
+
+.m2 {
+  /* ---- permukaan & teks (ditulis ulang MejaMotion) ---- */
+  --m2-surface: #fbf7f0;
+  --m2-surface-2: #f1e7da;
+  --m2-rule: #dcd0be;
+  --m2-ink: #023232;
+  --m2-ink-muted: #4a6560;
+  --m2-accent: #94472a;
+  --m2-paper: #fbf7f0;
+  --m2-paper-rule: #dcd0be;
+  --m2-paper-accent: #94472a;
+  --m2-glow: #ffe9c9;
+
+  /* kertas selalu terang di semua fase: ink 13:1, teks kecil 5.9:1 */
+  --m2-paper-ink: #023232;
+  --m2-paper-muted: #4a6560;
+  --m2-paper-edge: #07211f;
+
+  /* ---- kayu meja & dinding (palet sendiri, dicampur di OKLab) ---- */
+  --m2-kayu: #e3c79e;
+  --m2-kayu-2: #c2a076;
+  --m2-ruang: #fdf7ec;
+  --m2-ruang-2: #f0e4d2;
+  --m2-jendela: #fff3d8;
+  --m2-tepi: 0.3;
+
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  background-color: var(--m2-surface);
+  color: var(--m2-ink);
+  font-family: var(--font-text);
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+/* ------------------------------------------------------------
+   LATAR: dinding, cahaya jendela, meja, pendar lampu, tepi.
+   Semuanya position: fixed supaya halaman terasa satu ruangan
+   yang sama; kedalaman datang dari laju geser yang berbeda.
+   ------------------------------------------------------------ */
+
+.m2-latar {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* isolasi: pendar di dalam sini hanya bercampur dengan dinding
+     dan meja, tidak pernah mencerahkan teks di atas kertas */
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* dinding ruangan, di belakang segalanya */
+.m2-ruang {
+  position: absolute;
+  inset: -12vh -6vw 22vh -6vw;
+  transform: translate3d(0, calc(var(--meja-prog) * -22px), 0);
+  background:
+    radial-gradient(
+      66% 88% at 16% 4%,
+      color-mix(in oklab, var(--m2-ruang) 78%, var(--m2-glow)) 0%,
+      transparent 64%
+    ),
+    linear-gradient(178deg, var(--m2-ruang) 0%, var(--m2-ruang-2) 100%);
+}
+
+/* berkas cahaya dari jendela: paling kuat saat siang, habis di senja */
+.m2-jendela {
+  position: absolute;
+  left: -12vw;
+  top: -14vh;
+  width: 74vw;
+  height: 122vh;
+  transform-origin: 0 0;
+  transform: rotate(-13deg)
+    translate3d(calc(var(--meja-prog) * 9vw), calc(var(--meja-prog) * -54px), 0);
+  background: linear-gradient(
+    96deg,
+    transparent 0%,
+    color-mix(in srgb, var(--m2-jendela) 62%, transparent) 24%,
+    color-mix(in srgb, var(--m2-jendela) 34%, transparent) 50%,
+    transparent 76%
+  );
+  mix-blend-mode: screen;
+  opacity: clamp(0, calc(1 - var(--meja-prog) * 2.2), 1);
+}
+
+/* permukaan meja: mendekat di bawah, menjauh ke arah dinding */
+.m2-kayu {
+  position: absolute;
+  left: -16vw;
+  right: -16vw;
+  top: 34vh;
+  bottom: -26vh;
+  transform-origin: 50% 100%;
+  transform: perspective(1500px) rotateX(19deg)
+    translate3d(0, calc(var(--meja-prog) * -74px), 0);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--m2-kayu) 90%, #fff) 0%,
+    var(--m2-kayu) 24%,
+    var(--m2-kayu-2) 86%,
+    color-mix(in oklab, var(--m2-kayu-2) 74%, #000) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in oklab, var(--m2-kayu) 62%, #fff),
+    inset 0 26px 40px -30px rgb(30 14 2 / 0.5);
+}
+
+/* urat kayu + kilau yang bergeser dari jendela ke lampu */
+.m2-kayu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      92deg,
+      rgb(70 38 10 / 0.1) 0 1.5px,
+      transparent 1.5px 11px
+    ),
+    repeating-linear-gradient(
+      89deg,
+      rgb(255 240 214 / 0.08) 0 1px,
+      transparent 1px 27px
+    );
+  mix-blend-mode: multiply;
+  transform: translate3d(calc(var(--meja-prog) * 24px), 0, 0);
+}
+
+.m2-kayu::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    102deg,
+    transparent 4%,
+    rgb(255 246 226 / 0.24) 32%,
+    transparent 62%
+  );
+  mix-blend-mode: screen;
+  transform: translate3d(calc(var(--meja-prog) * -64px), 0, 0);
+  opacity: clamp(0, calc(0.95 - var(--meja-prog) * 0.7), 1);
+}
+
+/* genangan cahaya lampu di atas meja — inti pendar, bukan blur */
+.m2-pendar {
+  position: absolute;
+  left: 26vw;
+  right: -10vw;
+  top: 34vh;
+  bottom: -20vh;
+  transform: translate3d(0, calc(var(--meja-prog) * 46px), 0);
+  background: radial-gradient(
+    52% 46% at 62% 30%,
+    color-mix(in srgb, var(--m2-glow) 82%, transparent) 0%,
+    color-mix(in srgb, var(--m2-glow) 34%, transparent) 40%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+  opacity: clamp(0, calc(var(--m2-lamp) * 0.72), 1);
+}
+
+/* butir film: tekstur halus supaya kertas dan kayu tidak rata digital.
+   Duduk di bawah teks, jadi kontras tulisan tidak tersentuh. */
+.m2-buih {
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* tepi gelap ruangan; menguat saat malam */
+.m2-tepi {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    118% 92% at 48% 40%,
+    transparent 48%,
+    rgb(3 18 16 / 0.5) 100%
+  );
+  opacity: var(--m2-tepi);
+}
+
+/* ------------------------------------------------------------
+   ISI HALAMAN + KERANGKA BENDA
+   ------------------------------------------------------------ */
+
+.m2-isi {
+  position: relative;
+  z-index: 1;
+}
+
+.m2-seksi {
+  position: relative;
+}
+
+/* Satu benda punya empat lapis supaya transform tidak berebut:
+   .m2-objek   → parallax (GSAP, y)          tergantung gulir
+   .m2-bayang  → geser bayangan (var --m2-bayang-x)
+   .m2-angkat  → reveal terangkat (GSAP)
+   .m2-pose    → kemiringan diam + kertas/kayu
+   Bayangan sengaja di luar .m2-angkat: saat badan terangkat,
+   bayangannya tertinggal di meja — itu yang bikin terasa benda. */
+.m2-objek {
+  position: relative;
+  margin: 0;
+}
+
+.m2-angkat {
+  position: relative;
+  will-change: transform;
+}
+
+.m2-pose {
+  position: relative;
+  rotate: var(--m2-rot, 0deg);
+}
+
+/* bayangan kontak: elips di bawah benda, satu-satunya yang di atas meja */
+.m2-bayang {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 26px;
+  pointer-events: none;
+  z-index: -1;
+  transform: translate3d(var(--m2-bayang-x), 0, 0);
+}
+
+.m2-bayang i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 74%;
+  height: 100%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(28 14 2 / 0.42) 0%,
+    rgb(28 14 2 / 0.22) 52%,
+    transparent 100%
+  );
+}
+
+.m2-bayang--bulat i {
+  width: 58%;
+}
+
+/* ------------------------------------------------------------
+   HURUF
+   ------------------------------------------------------------ */
+
+.m2-label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--m2-paper-muted);
+}
+
+.m2-label--aksen {
+  color: var(--m2-paper-accent);
+}
+
+.m2-judul {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(38px, 7.6vw, 82px);
+  line-height: 0.98;
+  letter-spacing: -0.032em;
+  color: var(--m2-paper-ink);
+}
+
+.m2-judul em {
+  font-style: italic;
+}
+
+.m2-judul--dua {
+  font-size: clamp(30px, 4.4vw, 52px);
+  line-height: 1.04;
+  letter-spacing: -0.026em;
+}
+
+.m2-kutip {
+  margin: 12px 0 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(15px, 1.5vw, 19px);
+  line-height: 1.42;
+  color: var(--m2-paper-muted);
+}
+
+.m2-teks {
+  margin: 0;
+  font-size: 14.8px;
+  line-height: 1.62;
+  color: var(--m2-paper-muted);
+}
+
+.m2-teks + .m2-teks {
+  margin-top: 11px;
+}
+
+.m2-catatan {
+  margin: 0;
+  font-size: 12.4px;
+  line-height: 1.6;
+  color: var(--m2-paper-muted);
+}
+
+.m2-angka {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* ------------------------------------------------------------
+   KERTAS — alas semua tulisan
+   ------------------------------------------------------------ */
+
+.m2-kertas {
+  position: relative;
+  padding: clamp(20px, 2.5vw, 38px);
+  background: linear-gradient(
+    178deg,
+    #fffdf8 0%,
+    var(--m2-paper) 24%,
+    color-mix(in oklab, var(--m2-paper) 92%, #b9a583) 100%
+  );
+  border: 1px solid var(--m2-paper-edge);
+  border-radius: 2px;
+  color: var(--m2-paper-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 26px 42px -28px rgb(14 8 2 / 0.55),
+    0 3px 0 -1px rgb(14 8 2 / 0.1);
+}
+
+/* serat kertas; dilukis sebelum teks karena ::before mendahului isi */
+.m2-kertas::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.45;
+  background: repeating-linear-gradient(
+    0deg,
+    rgb(120 100 70 / 0.05) 0 1px,
+    transparent 1px 4px
+  );
+}
+
+/* sudut kanan bawah yang agak terangkat */
+.m2-kertas::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 54px;
+  height: 54px;
+  pointer-events: none;
+  border-bottom-right-radius: 2px;
+  background: linear-gradient(
+    315deg,
+    transparent 44%,
+    rgb(255 255 255 / 0.6) 49%,
+    rgb(122 98 62 / 0.18) 52%,
+    transparent 76%
+  );
+}
+
+/* selotip kertas di tepi lembar */
+.m2-selotip {
+  position: absolute;
+  top: -12px;
+  left: 8%;
+  width: clamp(74px, 9vw, 108px);
+  height: 25px;
+  rotate: -3.4deg;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgb(255 255 255 / 0.16) 0 3px,
+      transparent 3px 6px
+    ),
+    linear-gradient(180deg, rgb(233 215 178 / 0.74), rgb(214 193 152 / 0.62));
+  box-shadow: 0 2px 7px -4px rgb(20 12 4 / 0.5);
+}
+
+.m2-selotip--kanan {
+  left: auto;
+  right: 9%;
+  rotate: 2.6deg;
+}
+
+/* baris data di kertas: label mono | nilai */
+.m2-baris {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--m2-paper-rule);
+}
+
+.m2-baris > div {
+  display: grid;
+  grid-template-columns: 5.6em minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--m2-paper-rule);
+}
+
+@media (max-width: 480px) {
+  .m2-baris > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
+.m2-baris dt {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--m2-paper-muted);
+  padding-top: 3px;
+}
+
+.m2-baris dd {
+  margin: 0;
+  font-size: 13.8px;
+  line-height: 1.5;
+  color: var(--m2-paper-ink);
+}
+
+/* daftar menu singkat: garis putus-putus, bukan garis rambut penuh */
+.m2-menu {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m2-menu li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 9px 0;
+  border-bottom: 1px dashed
+    color-mix(in oklab, var(--m2-paper-rule) 82%, var(--m2-paper-ink));
+}
+
+.m2-menu__nama {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 17px;
+  line-height: 1.24;
+  letter-spacing: -0.012em;
+  color: var(--m2-paper-ink);
+}
+
+.m2-menu__harga {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--m2-paper-ink);
+  white-space: nowrap;
+  padding-top: 3px;
+}
+
+.m2-menu__note {
+  grid-column: 1 / -1;
+  font-size: 12.2px;
+  line-height: 1.45;
+  color: var(--m2-paper-muted);
+}
+
+.m2-tanda {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 1px 5px 2px;
+  border: 1px solid var(--m2-paper-accent);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--m2-paper-accent);
+  vertical-align: 0.12em;
+}
+
+/* tombol: pil kertas, terasa seperti stiker yang ditempel */
+.m2-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.m2-aksi a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border: 1px solid var(--m2-paper-ink);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--m2-paper-ink);
+  text-decoration: none;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.m2-aksi a:hover,
+.m2-aksi a:focus-visible {
+  background: var(--m2-paper-ink);
+  color: var(--m2-paper);
+}
+
+.m2-aksi a.m2-aksi--utama {
+  background: var(--m2-paper-ink);
+  color: var(--m2-paper);
+}
+
+/* ------------------------------------------------------------
+   BENDA: nota yang terselip
+   ------------------------------------------------------------ */
+
+.m2-nota {
+  width: 182px;
+  padding: 15px 14px 26px;
+  background: linear-gradient(180deg, #faf5e9, #f2ebdb);
+  color: #26261f;
+  font-family: var(--font-mono);
+  font-size: 10.4px;
+  line-height: 1.75;
+  letter-spacing: 0.02em;
+  box-shadow: 0 16px 28px -18px rgb(14 8 2 / 0.55);
+  /* tepi bawah bergerigi seperti nota sobekan */
+  -webkit-mask-image: radial-gradient(
+    circle 5px at 5px 100%,
+    #0000 4.6px,
+    #000 5px
+  );
+  mask-image: radial-gradient(circle 5px at 5px 100%, #0000 4.6px, #000 5px);
+  -webkit-mask-size: 10px 100%;
+  mask-size: 10px 100%;
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+  -webkit-mask-position: 0 100%;
+  mask-position: 0 100%;
+}
+
+.m2-nota p {
+  margin: 0;
+}
+
+.m2-nota__pisah {
+  margin: 9px 0;
+  border-top: 1px dashed #8d8a7c;
+}
+
+.m2-nota__kode {
+  display: flex;
+  gap: 3px;
+  height: 30px;
+  margin-top: 4px;
+}
+
+.m2-nota__kode i {
+  flex: 1 1 auto;
+  background: #26261f;
+}
+
+.m2-nota__kode i:nth-child(2n) {
+  flex: 0 0 1px;
+}
+
+.m2-nota__kode i:nth-child(3n) {
+  flex: 0 0 3px;
+}
+
+/* ------------------------------------------------------------
+   BENDA: papan tulis kecil (kayu + papan tulis kapur)
+   ------------------------------------------------------------ */
+
+.m2-papan {
+  padding: 11px;
+  border-radius: 4px;
+  background: linear-gradient(148deg, #cba36c, #a67e49 42%, #8b6535);
+  box-shadow:
+    0 28px 46px -28px rgb(10 6 2 / 0.62),
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+
+.m2-papan__lembar {
+  position: relative;
+  padding: clamp(18px, 2vw, 30px);
+  background: radial-gradient(
+    122% 100% at 32% 8%,
+    #234a3f 0%,
+    #16302a 56%,
+    #0f241e 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(238 246 238 / 0.08),
+    inset 0 -20px 32px -24px rgb(0 0 0 / 0.65);
+}
+
+.m2-papan__kata {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(19px, 2vw, 28px);
+  line-height: 1.26;
+  letter-spacing: -0.01em;
+  /* kapur: warna terang + garis kapur tipis, bukan blur */
+  color: #f2ece0;
+  text-shadow: 0 0 1px rgb(242 236 224 / 0.5);
+}
+
+.m2-papan__label {
+  margin: 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  /* 8.9:1 di atas papan */
+  color: #cfc4ad;
+}
+
+.m2-papan__busur {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin: 14px auto 0;
+  overflow: visible;
+}
+
+.m2-papan__busur text {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  fill: #d8cdb6;
+}
+
+.m2-papan__busur line,
+.m2-papan__busur path {
+  stroke: #e8dfc9;
+  stroke-width: 1.4;
+  fill: none;
+}
+
+.m2-papan__busur circle {
+  fill: #f2ece0;
+  stroke: none;
+}
+
+/* ------------------------------------------------------------
+   BENDA: tatakan gelas + es kopi susu
+   ------------------------------------------------------------ */
+
+.m2-tatakan {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 158px;
+  height: 100px;
+  translate: -50% 0;
+  scale: 1 0.6;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    #6f5d46 0 20%,
+    #816d51 20% 42%,
+    #6b5941 42% 64%,
+    #7c6950 64% 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 240 210 / 0.22),
+    0 10px 18px -12px rgb(10 6 2 / 0.6);
+}
+
+.m2-gelas {
+  position: relative;
+  width: 106px;
+  height: 166px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 8px 8px 44px 44px / 6px 6px 52px 52px;
+  background: linear-gradient(
+      96deg,
+      rgb(255 255 255 / 0.32) 0 7%,
+      transparent 7% 92%,
+      rgb(255 255 255 / 0.18) 92% 100%
+    ),
+    linear-gradient(
+      180deg,
+      #c98f5a 0%,
+      #9b6032 24%,
+      #6c3d1d 62%,
+      #46240f 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.34),
+    0 22px 32px -20px rgb(20 10 2 / 0.7);
+}
+
+/* lapisan susu/aren di dasar gelas */
+.m2-gelas__aren {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30%;
+  background: linear-gradient(180deg, rgb(198 150 96 / 0), #b07c46 40%, #8a5a2c);
+}
+
+/* foam tebal di permukaan */
+.m2-gelas__awan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 30%;
+  background: linear-gradient(
+    180deg,
+    #f9eddc 0%,
+    #eddcc2 62%,
+    rgb(237 220 194 / 0)
+  );
+}
+
+.m2-gelas__es {
+  position: absolute;
+  inset: 18% 8% 22%;
+}
+
+.m2-gelas__es i {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.2);
+}
+
+.m2-gelas__es i:nth-child(1) {
+  left: 6%;
+  top: 8%;
+  rotate: 14deg;
+}
+
+.m2-gelas__es i:nth-child(2) {
+  right: 8%;
+  top: 28%;
+  rotate: -22deg;
+}
+
+.m2-gelas__es i:nth-child(3) {
+  left: 26%;
+  bottom: 6%;
+  rotate: 32deg;
+}
+
+.m2-gelas__sedotan {
+  position: absolute;
+  left: 58%;
+  top: -12%;
+  width: 9px;
+  height: 56%;
+  rotate: 13deg;
+  background: repeating-linear-gradient(
+    -58deg,
+    #f4ede0 0 6px,
+    #b8573a 6px 12px
+  );
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+.m2-gelas__kilap {
+  position: absolute;
+  left: 14%;
+  top: 10%;
+  width: 10px;
+  height: 62%;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.55),
+    rgb(255 255 255 / 0.08)
+  );
+}
+
+/* ------------------------------------------------------------
+   BENDA: toples biji kopi
+   ------------------------------------------------------------ */
+
+.m2-toples {
+  position: relative;
+  width: 96px;
+  padding: 24px 12px 14px;
+  border-radius: 10px 10px 14px 14px;
+  background: linear-gradient(
+    100deg,
+    rgb(255 255 255 / 0.34) 0 10%,
+    rgb(252 246 232 / 0.22) 10% 88%,
+    rgb(255 255 255 / 0.3) 88% 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.4),
+    0 18px 26px -18px rgb(20 10 2 / 0.6);
+}
+
+.m2-toples__tutup {
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: -10px;
+  height: 24px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #6f5940, #4a3a28);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+
+.m2-toples__biji {
+  position: relative;
+  height: 74px;
+  border-radius: 4px 4px 9px 9px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #4a2c15 0%, #6b4220 40%, #3d2411 100%);
+}
+
+.m2-toples__biji i {
+  position: absolute;
+  width: 9px;
+  height: 12px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: linear-gradient(160deg, #8a5a2c, #5a3418);
+  box-shadow: inset 0 0 0 1px rgb(255 226 190 / 0.14);
+}
+
+/* ------------------------------------------------------------
+   BENDA: sendok + serbet di lapisan terdekat
+   ------------------------------------------------------------ */
+
+.m2-serbet {
+  position: relative;
+  width: 170px;
+  height: 108px;
+  rotate: -8deg;
+  background: linear-gradient(
+    168deg,
+    #fdf8ee 0%,
+    #f4ece0 62%,
+    #e4d9c8 100%
+  );
+  border: 1px solid rgb(7 33 31 / 0.5);
+  border-radius: 3px;
+  box-shadow: 0 22px 34px -22px rgb(14 8 2 / 0.6);
+}
+
+.m2-serbet::after {
+  content: "";
+  position: absolute;
+  inset: 16px 20px;
+  border-top: 1px solid rgb(7 33 31 / 0.22);
+  border-bottom: 1px solid rgb(7 33 31 / 0.22);
+}
+
+.m2-sendok {
+  position: absolute;
+  right: -18px;
+  bottom: 8px;
+  width: 152px;
+  height: 15px;
+  rotate: -26deg;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    #f3f4f2 0%,
+    #b9bfbc 42%,
+    #7d8481 62%,
+    #d9dcda 100%
+  );
+  box-shadow: 0 8px 14px -8px rgb(10 6 2 / 0.75);
+}
+
+.m2-sendok::after {
+  content: "";
+  position: absolute;
+  left: -26px;
+  top: -6px;
+  width: 36px;
+  height: 27px;
+  border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
+  background: linear-gradient(
+    160deg,
+    #fbfcfa 0%,
+    #c3c8c5 46%,
+    #8d9491 100%
+  );
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6);
+}
+
+/* ------------------------------------------------------------
+   BENDA: lampu meja (menyala mengikuti --m2-lamp)
+   ------------------------------------------------------------ */
+
+.m2-lampu {
+  position: relative;
+  width: 236px;
+  height: 306px;
+}
+
+/* pendar + kerucut cahaya dilukis lebih dulu supaya badan lampu
+   menutupinya. Keduanya gradien, bukan filter blur. */
+.m2-lampu__bara {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  width: 340px;
+  height: 340px;
+  margin-left: -116px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 250 238 / 0.92) 0%,
+    color-mix(in srgb, var(--m2-glow) 72%, transparent) 32%,
+    transparent 72%
+  );
+  opacity: clamp(0, var(--m2-lamp), 1);
+}
+
+.m2-lampu__kerucut {
+  position: absolute;
+  left: 50%;
+  top: 74px;
+  width: 260px;
+  height: 230px;
+  margin-left: -122px;
+  clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--m2-glow) 60%, transparent),
+    transparent 82%
+  );
+  opacity: clamp(0, calc(var(--m2-lamp) * 0.62), 1);
+}
+
+.m2-lampu__kaki {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 120px;
+  height: 34px;
+  margin-left: -60px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #4b4238, #29231d 82%, #211c17);
+  box-shadow: 0 16px 22px -14px rgb(0 0 0 / 0.7);
+}
+
+.m2-lampu__tiang {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  width: 11px;
+  height: 158px;
+  margin-left: -5px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #262119, #5d5449 44%, #1f1a15);
+}
+
+.m2-lampu__lengan {
+  position: absolute;
+  left: 50%;
+  top: 104px;
+  width: 108px;
+  height: 11px;
+  margin-left: -4px;
+  transform-origin: 0 50%;
+  rotate: -31deg;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #4d4439, #241f1a);
+}
+
+.m2-lampu__kap {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  width: 134px;
+  height: 92px;
+  margin-left: -26px;
+  clip-path: polygon(15% 0, 85% 0, 100% 100%, 0 100%);
+  background: linear-gradient(
+    162deg,
+    #94805f 0%,
+    #5b4d3d 44%,
+    #2b2420 100%
+  );
+  box-shadow: inset 0 -12px 18px -14px rgb(0 0 0 / 0.7);
+}
+
+.m2-lampu__pijar {
+  position: absolute;
+  left: 50%;
+  top: 96px;
+  width: 66px;
+  height: 18px;
+  margin-left: -10px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 252 244 / 0.95),
+    color-mix(in srgb, var(--m2-glow) 70%, transparent)
+  );
+  opacity: clamp(0, var(--m2-lamp), 1);
+}
+
+.m2-lampu__kabel {
+  position: absolute;
+  right: 6px;
+  top: 148px;
+  width: 44px;
+  height: 58px;
+  border-right: 2px solid #2b2420;
+  border-bottom: 2px solid #2b2420;
+  border-bottom-right-radius: 34px;
+  opacity: 0.75;
+}
+
+/* ------------------------------------------------------------
+   BENDA: jam dinding
+   ------------------------------------------------------------ */
+
+.m2-jam {
+  position: relative;
+  width: clamp(212px, 26vh, 292px);
+}
+
+.m2-jam svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* paku + bayangan jam di dinding */
+.m2-jam__paku {
+  position: absolute;
+  left: 50%;
+  top: -13px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #cfd2cd, #7c827e);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+
+.m2-jam__lingkar {
+  fill: url(#m2-jam-kulit);
+  stroke: color-mix(in oklab, var(--m2-ink) 30%, #7c6a4a);
+  stroke-width: 2;
+}
+
+.m2-jam__cincin {
+  fill: none;
+  stroke: color-mix(in oklab, var(--m2-ink) 44%, #8b7a58);
+  stroke-width: 1;
+}
+
+.m2-jam__wajah {
+  fill: #f7f2e6;
+}
+
+/* kaca: menggelap sedikit saat malam, angka tetap 9:1 ke atas */
+.m2-jam__kaca {
+  fill: rgb(6 26 23 / 0.24);
+  opacity: var(--meja-prog);
+}
+
+.m2-jam__angka {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 500;
+  fill: #16261f;
+  text-anchor: middle;
+}
+
+.m2-jam__jam-titik {
+  fill: #16261f;
+}
+
+.m2-jam__jarum {
+  transform-box: view-box;
+  transform-origin: 120px 120px;
+}
+
+.m2-jam__jarum--jam {
+  transform: rotate(calc(300deg + var(--meja-prog) * 450deg));
+}
+
+.m2-jam__jarum--menit {
+  transform: rotate(calc(var(--meja-prog) * 5400deg));
+}
+
+.m2-jam__jarum rect,
+.m2-jam__jarum path {
+  fill: #10231d;
+}
+
+.m2-jam__poros {
+  fill: #10231d;
+}
+
+/* ------------------------------------------------------------
+   PLAT JAM: label jam besar yang berjalan 10.00 → 01.00
+   ------------------------------------------------------------ */
+
+.m2-plat {
+  position: relative;
+  z-index: 2;
+  width: max-content;
+  max-width: 100%;
+  padding: 12px 20px 14px;
+  background: linear-gradient(178deg, #fffdf8, var(--m2-paper));
+  border: 1px solid var(--m2-paper-edge);
+  border-radius: 2px;
+  box-shadow:
+    0 20px 32px -22px rgb(14 8 2 / 0.6),
+    inset 0 1px 0 rgb(255 255 255 / 0.7);
+}
+
+.m2-plat__angka {
+  margin: 4px 0 0;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: clamp(38px, 5.4vw, 66px);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--m2-paper-ink);
+}
+
+.m2-plat__jejak {
+  display: block;
+  margin-top: 9px;
+}
+
+/* kartu jam kecil di hero: jam halaman yang sama, ikut gulir */
+.m2-jam-chip {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 8px 14px;
+  background: var(--m2-paper);
+  border: 1px solid var(--m2-paper-edge);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--m2-paper-muted);
+  box-shadow: 0 10px 18px -14px rgb(14 8 2 / 0.6);
+}
+
+.m2-jam-chip b {
+  font-weight: 500;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--m2-paper-ink);
+}
+
+.m2-jam-chip__titik {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--m2-paper-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--m2-paper-accent) 22%, transparent);
+}
+
+/* ------------------------------------------------------------
+   FAKTA: baris bertitik waktu
+   ------------------------------------------------------------ */
+
+.m2-fakta {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--m2-paper-rule);
+}
+
+.m2-fakta li {
+  display: grid;
+  grid-template-columns: 4.4em minmax(0, 1fr);
+  gap: 3px 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--m2-paper-rule);
+}
+
+@media (max-width: 480px) {
+  .m2-fakta li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+}
+
+.m2-fakta__jam {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--m2-paper-accent);
+  padding-top: 3px;
+}
+
+.m2-fakta__judul {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 17.5px;
+  line-height: 1.24;
+  letter-spacing: -0.012em;
+  color: var(--m2-paper-ink);
+}
+
+.m2-fakta__teks {
+  grid-column: 2 / -1;
+  margin: 3px 0 0;
+  font-size: 13.4px;
+  line-height: 1.55;
+  color: var(--m2-paper-muted);
+}
+
+@media (max-width: 480px) {
+  .m2-fakta__teks {
+    grid-column: 1 / -1;
+  }
+}
+
+.m2-gulir {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--m2-paper-muted);
+}
+
+.m2-gulir__garis {
+  display: block;
+  width: 1px;
+  height: 46px;
+  margin-top: 10px;
+  background: linear-gradient(
+    180deg,
+    var(--m2-paper-ink),
+    color-mix(in srgb, var(--m2-paper-ink) 10%, transparent)
+  );
+  transform-origin: 50% 0;
+  scale: 1 clamp(0.18, calc(0.2 + var(--meja-prog) * 5), 1);
+}
+
+/* ------------------------------------------------------------
+   SUSUNAN — ponsel lebih dulu (benda mengalir, tetap miring)
+   ------------------------------------------------------------ */
+
+.m2-seksi--hero {
+  position: relative;
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  padding: 76px 20px 92px;
+}
+
+.m2-seksi--hero .m2-jam-chip {
+  justify-self: start;
+}
+
+/* ponsel: lembar kedua hanya bergeser sedikit dari lembar pertama */
+.m2-favorit-ponsel {
+  margin: 0 0 0 12px;
+}
+
+.m2-seksi--malam {
+  position: relative;
+  padding: 24px 20px 40px;
+}
+
+.m2-malam__atas {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+}
+
+.m2-malam__bawah {
+  display: grid;
+  gap: 26px;
+  margin-top: 26px;
+}
+
+.m2-lampu-obj {
+  justify-self: center;
+  margin-bottom: 6px;
+}
+
+.m2-seksi--tutup {
+  position: relative;
+  padding: 40px 20px 96px;
+}
+
+.m2-tutup__kertas {
+  max-width: 660px;
+  margin: 0 auto;
+}
+
+.m2-kaki {
+  position: relative;
+  padding: 0 20px 44px;
+}
+
+.m2-kaki__slip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 13px 18px;
+  background: var(--m2-paper);
+  border: 1px solid var(--m2-paper-edge);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--m2-paper-muted);
+  box-shadow: 0 18px 26px -22px rgb(14 8 2 / 0.6);
+}
+
+.m2-kaki__slip a {
+  color: var(--m2-paper-ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--m2-paper-rule);
+}
+
+.m2-kaki__slip a:hover,
+.m2-kaki__slip a:focus-visible {
+  border-bottom-color: var(--m2-paper-accent);
+}
+
+/* benda yang disembunyikan di layar sempit supaya tidak berdesakan */
+.m2-hanya-besar {
+  display: none;
+}
+
+/* ------------------------------------------------------------
+   SUSUNAN — desktop: benda ditempatkan seperti di atas meja
+   ------------------------------------------------------------ */
+
+@media (min-width: 768px) {
+  .m2-seksi--hero {
+    padding: 84px 26px 108px;
+  }
+
+  .m2-hanya-besar {
+    display: block;
+  }
+
+  .m2-lampu-obj {
+    justify-self: end;
+  }
+}
+
+@media (min-width: 1024px) {
+  .m2-seksi--hero {
+    display: block;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 96px 3vw 104px;
+  }
+
+  .m2-seksi--hero .m2-jam-chip {
+    position: absolute;
+    left: 3vw;
+    top: 30px;
+  }
+
+  .m2-hero__kertas {
+    position: absolute;
+    left: 3vw;
+    top: 94px;
+    width: min(44%, 576px);
+    z-index: 3;
+  }
+
+  .m2-hero__favorit {
+    position: absolute;
+    left: min(52%, 640px);
+    top: 62%;
+    width: min(28%, 372px);
+    margin: 0;
+    z-index: 2;
+  }
+
+  .m2-hero__papan {
+    position: absolute;
+    right: 3.5vw;
+    top: 80px;
+    width: min(35%, 442px);
+    z-index: 2;
+  }
+
+  .m2-hero__nota {
+    position: absolute;
+    left: min(33%, 452px);
+    top: 47%;
+    z-index: 1;
+  }
+
+  .m2-hero__gelas {
+    position: absolute;
+    right: 12vw;
+    bottom: 4vh;
+    width: 236px;
+    z-index: 4;
+  }
+
+  .m2-hero__toples {
+    position: absolute;
+    left: 3vw;
+    bottom: 8vh;
+    z-index: 2;
+  }
+
+  .m2-hero__dekat {
+    position: absolute;
+    left: 5vw;
+    bottom: -26px;
+    z-index: 5;
+  }
+
+  .m2-gulir {
+    position: absolute;
+    left: 50%;
+    bottom: 30px;
+    width: 120px;
+    margin-left: -60px;
+    text-align: center;
+  }
+
+  .m2-gulir__garis {
+    margin-inline: auto;
+  }
+
+  /* ---- seksi jam + lampu ---- */
+
+  .m2-seksi--malam {
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 14px 3vw 88px;
+  }
+
+  .m2-malam__atas {
+    display: block;
+    position: relative;
+    width: max-content;
+    margin: 0 auto;
+  }
+
+  .m2-plat {
+    margin: -48px 0 0 178px;
+  }
+
+  .m2-malam__bawah {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    align-items: end;
+    gap: 3vw;
+    margin-top: 5vh;
+  }
+
+  .m2-malam__kiri {
+    max-width: 588px;
+  }
+
+  .m2-lampu-obj {
+    margin-bottom: 4vh;
+  }
+
+  /* ---- penutup ---- */
+
+  .m2-seksi--tutup {
+    min-height: 84vh;
+    min-height: 84svh;
+    padding: 14vh 3vw 96px;
+  }
+
+  .m2-tutup__dekat {
+    position: absolute;
+    left: 4vw;
+    bottom: 8vh;
+  }
+}
+
+/* laptop pendek: rapatkan lembar hero supaya tidak melimpah ke seksi 2 */
+@media (min-width: 1024px) and (max-height: 840px) {
+  .m2-judul {
+    font-size: clamp(34px, 4.6vw, 58px);
+  }
+
+  .m2-seksi--hero {
+    padding-top: 78px;
+  }
+
+  .m2-hero__kertas {
+    top: 76px;
+  }
+
+  .m2-hero__favorit {
+    top: 66%;
+    left: min(52%, 640px);
+  }
+
+  .m2-kertas {
+    padding: 22px 24px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .m2-tutup__dekat {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------
+   GERAK: hanya saat pengguna tidak memintanya berhenti
+   ------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* napas kecil pada pijar lampu; opacity-nya tetap milik --m2-lamp */
+  .m2-lampu__bara i {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    animation: m2Napas 6.5s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes m2Napas {
+  from {
+    scale: 0.97;
+    opacity: 0.86;
+  }
+  to {
+    scale: 1.03;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m2-lampu__bara i {
+    animation: none;
+  }
+}
+
+/* nama pada wajah jam; 5.5:1 di atas wajah terang */
+.m2-jam__merek {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: 0.24em;
+  fill: #4a6560;
+  text-anchor: middle;
+}
