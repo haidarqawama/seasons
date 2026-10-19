@@ -1318,7 +1318,10 @@ html.motion [data-scan] {
 .play-nav{position:fixed;top:0;right:0;left:0;max-width:none;margin:0;padding:22px max(5vw,calc((100vw - 1440px)/2 + 5vw));background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);transition:background-color .24s ease,box-shadow .24s ease,border-color .24s ease}
 .play-nav-scrolled{background:var(--ink);color:var(--paper);border-bottom:1px solid color-mix(in srgb,var(--paper) 22%,transparent);box-shadow:0 7px 20px rgba(23,59,53,.14)}
 .play-nav-scrolled .nav-order{border-color:var(--paper);color:var(--paper)!important}.play-nav-scrolled .nav-order b{color:var(--lime)}
+.play-logo{position:relative;display:block;width:48px;height:48px}.play-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .24s ease}.play-logo-dark{opacity:0}.play-nav-scrolled .play-logo-light{opacity:0}.play-nav-scrolled .play-logo-dark{opacity:1}
 .play-hero{padding-top:calc(5vh + 76px)}
+.hero-photo img{object-position:center 53%}
+.playground h2,.hero-copy h1,.board-row strong,.reviews-grid blockquote p,.final-cta h2{font-family:var(--font-display);font-weight:400;letter-spacing:-.035em;text-transform:none}
 .visit-strip{display:flex;align-items:center;gap:14px;padding:14px max(5vw,calc((100vw - 1440px)/2 + 5vw));border-block:1px solid color-mix(in srgb,var(--ink) 18%,transparent);background:#e9dece;color:var(--ink);font:10px var(--font-mono);letter-spacing:.12em;text-transform:uppercase}.visit-strip i{width:4px;height:4px;border-radius:50%;background:var(--orange)}.visit-strip p{margin:0 0 0 auto;font-family:var(--font-display);font-size:14px;letter-spacing:0;text-transform:none;font-style:italic}
-@media (max-width:767px){.play-nav{padding:17px 5vw}.play-nav nav{display:none}.play-hero{padding-top:98px}.visit-strip{gap:9px;padding-block:12px;font-size:8px;letter-spacing:.09em}.visit-strip p{display:none}}
+@media (max-width:767px){.play-nav{padding:17px 5vw}.play-logo{width:42px;height:42px}.play-nav nav{display:none}.play-hero{padding-top:98px}.hero-photo img{object-position:center 48%}.visit-strip{gap:9px;padding-block:12px;font-size:8px;letter-spacing:.09em}.visit-strip p{display:none}}
 @media (prefers-reduced-motion:reduce){.play-nav{transition:none}}
