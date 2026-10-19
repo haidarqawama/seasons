@@ -2,7 +2,7 @@ import PhotoSlot from "@/components/PhotoSlot";
 import { photoSlotById } from "@/lib/photoSlots";
 
 /**
- * Seksi 09 · 22.00 – 23.00 · malam.
+ * 22.00 · Malam.
  *
  * Sampai seksi ini permukaan halaman sudah bergerak ke `#07211F`, jadi
  * kontras tidak lagi datang dari latar: seluruh tulisan berdiri di lembar
@@ -49,7 +49,7 @@ export default function Malam() {
           <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5">
               <div className="kepala-seksi">
-                <p className="eyebrow">Seksi 09 · 22.00 – 23.00 · malam</p>
+                <p className="eyebrow">22.00 · Malam</p>
                 <span className="lampu" aria-hidden="true">
                   <i />
                   <i />

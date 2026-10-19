@@ -1,7 +1,7 @@
 import { cafe } from "@/lib/menu";
 
 /**
- * Seksi 02 · 12.00 · peta halaman.
+ * 12.00 · Peta halaman.
  *
  * Ini pintu masuk separuh halaman yang gelap. Bahasa lamanya (blok raksasa
  * "SEASONS COFFEE" dengan dither dan ikon pixel) sudah dibuang: yang tersisa
@@ -16,10 +16,10 @@ const isiHalaman = [
   { jam: "14.30", nama: "Fasilitas", href: "#fasilitas" },
   { jam: "19.00", nama: "Yang paling sering dipesan", href: "#signature" },
   { jam: "20.00", nama: "Dari biji ke meja", href: "#proses" },
-  { jam: "21.00", nama: "Buku menu", href: "#menu" },
+  { jam: "21.00", nama: "Menu", href: "#menu" },
   { jam: "21.30", nama: "Galeri produk", href: "#galeri" },
   { jam: "22.00", nama: "Malam", href: "#malam" },
-  { jam: "23.30", nama: "Buku tamu", href: "#ulasan" },
+  { jam: "23.30", nama: "Ulasan", href: "#ulasan" },
   { jam: "00.30", nama: "Lokasi & jam", href: "#lokasi" },
   { jam: "01.00", nama: "Mampir", href: "#mampir" },
 ];
@@ -30,7 +30,7 @@ export default function Statement() {
       <div className="shell">
         <div className="sheet reveal">
           <div className="kepala-seksi">
-            <p className="eyebrow">Seksi 02 · 12.00 · peta halaman</p>
+            <p className="eyebrow">12.00 · Peta halaman</p>
             <span className="jam-sisi">12.00</span>
           </div>
 

@@ -53,7 +53,7 @@ export default function Navbar() {
           />
           <span className="hidden leading-tight sm:block">
             <span className="nav-merek block">Seasons</span>
-            <span className="label block text-[0.55rem] opacity-75">
+            <span className="label block text-[0.6875rem] opacity-75">
               Malang · Klojen
             </span>
           </span>

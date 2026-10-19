@@ -56,7 +56,7 @@ function Baris({ item, no }: { item: MenuItem; no?: string }) {
 }
 
 /**
- * Seksi 07 · 21.00 · buku pesanan.
+ * 21.00 · Menu.
  *
  * Seksi ini paling banyak berubah. Dulu: latar krem telanjang, tab bergaya
  * tombol keras, dan panel putih dengan ikon pixel. Sekarang seluruh daftar
@@ -73,7 +73,7 @@ export default function FullMenu() {
       <div className="shell">
         <div className="sheet reveal">
           <div className="kepala-seksi">
-            <p className="eyebrow">Seksi 07 · 21.00 · buku pesanan</p>
+            <p className="eyebrow">21.00 · Menu</p>
             <span className="jam-sisi">21.00</span>
           </div>
 
@@ -162,7 +162,7 @@ export default function FullMenu() {
           </div>
 
           <p className="catatan catatan-bergaris">
-            Bingung pilih? Buku menu lengkap dan update harian ada di Instagram{" "}
+            Bingung pilih? Menu lengkap dan update harian ada di Instagram{" "}
             <a
               className="tautan-kertas"
               href="https://www.instagram.com/seasonsmalang"

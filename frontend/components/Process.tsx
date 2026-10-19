@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 /**
- * Seksi 06 · 20.00 · di bar.
+ * 20.00 · Proses.
  *
  * Versi lama seksi ini memakai riak konsentris, sprite glitch, garis scanline,
  * dan empat kartu yang dipaku di posisi absolut di atas foto. Semua itu
@@ -37,7 +37,7 @@ export default function Process() {
       <div className="shell">
         <div className="sheet reveal">
           <div className="kepala-seksi">
-            <p className="eyebrow">Seksi 06 · 20.00 · di bar</p>
+            <p className="eyebrow">20.00 · Proses</p>
             <span className="jam-sisi">20.00</span>
           </div>
 

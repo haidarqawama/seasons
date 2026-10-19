@@ -3,7 +3,7 @@ import Image from "next/image";
 import { galleryShots } from "@/lib/menu";
 
 /**
- * Seksi 08 · 21.30 · galeri produk.
+ * 21.30 · Galeri.
  *
  * Isinya sembilan foto yang memang ada di folder proyek: packshot studio
  * berlatar krem, semua tanpa suasana ruangan. Bahasa lama seksi ini (bingkai
@@ -16,7 +16,7 @@ export default function Gallery() {
       <div className="shell">
         <div className="sheet reveal">
           <div className="kepala-seksi">
-            <p className="eyebrow">Seksi 08 · 21.30 · galeri produk</p>
+            <p className="eyebrow">21.30 · Galeri</p>
             <span className="jam-sisi">21.30</span>
           </div>
 

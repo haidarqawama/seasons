@@ -45,7 +45,7 @@ export default function LampuDinyalakan() {
           <div className="lg:col-span-7">
             <div className="sheet">
               <div className="kepala-seksi">
-                <p className="eyebrow">Seksi 04 · 17.30 – 18.30 · sore</p>
+                <p className="eyebrow">17.30 · Sore</p>
                 <span className="lampu" aria-hidden="true">
                   <i />
                   <i />

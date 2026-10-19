@@ -546,7 +546,7 @@ html.motion [data-scan] {
   .eyebrow {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0.17em;
     text-transform: uppercase;
     color: var(--arc-ink-muted);
@@ -679,7 +679,7 @@ html.motion [data-scan] {
     align-items: baseline;
     gap: 8px;
     font-family: var(--font-mono);
-    font-size: 9.5px;
+    font-size: 11px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--arc-paper-muted);
@@ -718,7 +718,7 @@ html.motion [data-scan] {
     gap: 12px;
     margin: 14px 0 0;
     font-family: var(--font-mono);
-    font-size: 9.5px;
+    font-size: 11px;
     letter-spacing: 0.17em;
     text-transform: uppercase;
     color: var(--arc-ink-muted);
@@ -749,7 +749,7 @@ html.motion [data-scan] {
     border: 1px solid var(--arc-paper-ink);
     border-radius: var(--arc-radius);
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 11px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--arc-paper-ink);
@@ -774,7 +774,7 @@ html.motion [data-scan] {
   /* versi kecil untuk navbar: tinggi mengikuti bar 72 px */
   .tombol--nav {
     padding: 9px 14px;
-    font-size: 10px;
+    font-size: 11px;
     gap: 7px;
   }
 
@@ -796,7 +796,7 @@ html.motion [data-scan] {
     border-radius: var(--arc-radius);
     background: none;
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 11px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--arc-paper-ink);
@@ -839,7 +839,7 @@ html.motion [data-scan] {
     min-width: 4.5em;
     text-transform: none;
     letter-spacing: 0.04em;
-    color: var(--arc-paper-muted);
+    color: var(--arc-paper-ink);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -893,7 +893,7 @@ html.motion [data-scan] {
     padding: 0 14px;
     text-align: center;
     font-family: var(--font-mono);
-    font-size: 9.5px;
+    font-size: 11px;
     line-height: 1.6;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -978,7 +978,7 @@ html.motion [data-scan] {
     align-items: center;
     gap: 7px;
     font-family: var(--font-mono);
-    font-size: 9px;
+    font-size: 11px;
     line-height: 1.4;
     letter-spacing: 0.13em;
     text-transform: uppercase;
@@ -1009,7 +1009,7 @@ html.motion [data-scan] {
     display: block;
     margin-bottom: 5px;
     font-family: var(--font-mono);
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 0.15em;
     text-transform: uppercase;
     color: var(--arc-paper-accent);
@@ -1026,7 +1026,7 @@ html.motion [data-scan] {
   .slot-frame__line {
     margin: 0 0 6px;
     font-family: var(--font-mono);
-    font-size: 9.5px;
+    font-size: 11px;
     line-height: 1.5;
     letter-spacing: 0.06em;
     color: var(--arc-paper-muted);
@@ -1058,7 +1058,7 @@ html.motion [data-scan] {
 
   .kartu__jam {
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0.1em;
     font-variant-numeric: tabular-nums;
     color: var(--arc-paper-accent);
@@ -1147,7 +1147,7 @@ html.motion [data-scan] {
 
   .modus__label {
     font-family: var(--font-mono);
-    font-size: 9.5px;
+    font-size: 11px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--arc-paper-accent);
@@ -1203,7 +1203,7 @@ html.motion [data-scan] {
   .malam__tutup-label {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 9.5px;
+    font-size: 11px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--arc-paper-accent);
@@ -1223,7 +1223,7 @@ html.motion [data-scan] {
   .malam__tutup-catatan {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.6;
     letter-spacing: 0.08em;
     color: var(--arc-paper-muted);

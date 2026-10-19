@@ -1,7 +1,7 @@
 import { cafe } from "@/lib/menu";
 
 /**
- * Seksi 03 · 14.30 · nugas.
+ * 14.30 · Tentang.
  *
  * Seksi gelap lama (bg-ink + ikon pixel + label terracotta) diganti satu
  * lembar kertas. Isinya tetap tiga alasan yang sama; yang berubah cuma
@@ -35,7 +35,7 @@ export default function About() {
       <div className="shell">
         <div className="sheet reveal">
           <div className="kepala-seksi">
-            <p className="eyebrow">Seksi 03 · 14.30 · nugas</p>
+            <p className="eyebrow">14.30 · Tentang</p>
             <span className="jam-sisi">14.30</span>
           </div>
 

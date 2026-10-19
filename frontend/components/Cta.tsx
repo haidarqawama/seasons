@@ -1,7 +1,7 @@
 import { cafe } from "@/lib/menu";
 
 /**
- * Seksi 12 · 01.00 · mampir.
+ * 01.00 · Penutup.
  *
  * Versi lama seksi ini foto layar penuh dengan tumpukan overlay gelap,
  * garis scanline, sapuan cahaya, dan type besar yang dipecah dua baris.
@@ -15,7 +15,7 @@ export default function Cta() {
       <div className="shell">
         <div className="sheet reveal">
           <div className="kepala-seksi">
-            <p className="eyebrow">Seksi 12 · 01.00 · mampir</p>
+            <p className="eyebrow">01.00 · Penutup</p>
             <span className="jam-sisi">01.00</span>
           </div>
 

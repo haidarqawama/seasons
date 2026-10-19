@@ -3,7 +3,7 @@ import { reviews } from "@/lib/menu";
 import { photoSlotById } from "@/lib/photoSlots";
 
 /**
- * Seksi 10 · 23.30 · buku tamu.
+ * 23.30 · Ulasan.
  *
  * Tiga ulasan yang sudah ada disusun sebagai catatan buku tamu: nomor mono,
  * kutipan Newsreader, meta mono. Di sebelahnya duduk slot foto 08 — ephemera
@@ -18,7 +18,7 @@ export default function Reviews() {
       <div className="shell">
         <div className="sheet reveal">
           <div className="kepala-seksi">
-            <p className="eyebrow">Seksi 10 · 23.30 · buku tamu</p>
+            <p className="eyebrow">23.30 · Ulasan</p>
             <span className="jam-sisi">23.30</span>
           </div>
 

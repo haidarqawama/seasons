@@ -33,7 +33,7 @@ export default function PhotoSlot({ slot, className = "", ratio }: Props) {
       </div>
 
       <figcaption className="slot-frame__caption">
-        <span className="slot-frame__tag">Slot {nomor} · foto belum ada</span>
+          <span className="slot-frame__tag">Catatan foto · menyusul</span>
         <p className="slot-frame__title">{slot.title}</p>
         <p className="slot-frame__line">
           {slot.when} · {slot.tool} · rasio {slot.ratio}

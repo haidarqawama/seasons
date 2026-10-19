@@ -13,7 +13,7 @@ const meta: Record<string, string> = {
 };
 
 /**
- * Seksi 05 · 19.00 · andalan.
+ * 19.00 · Andalan.
  *
  * Enam packshot krem yang sudah ada tetap dipakai — spec memang menaruh
  * packshot di panel terang, bukan di foto suasana. Yang berubah: bingkainya
@@ -26,7 +26,7 @@ export default function Signature() {
       <div className="shell">
         <div className="sheet reveal">
           <div className="kepala-seksi">
-            <p className="eyebrow">Seksi 05 · 19.00 · andalan</p>
+            <p className="eyebrow">19.00 · Andalan</p>
             <span className="jam-sisi">19.00</span>
           </div>
 

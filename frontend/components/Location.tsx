@@ -3,7 +3,7 @@ import { cafe } from "@/lib/menu";
 import { photoSlotById } from "@/lib/photoSlots";
 
 /**
- * Seksi 11 · 00.30 · lokasi & jam.
+ * 00.30 · Lokasi.
  *
  * "Peta piksel" lama dihapus: itu gambar karangan, bukan peta. Sebagai
  * gantinya slot foto 09 (patokan Kepundung & jalan Srikaya) duduk di kertas,
@@ -18,7 +18,7 @@ export default function Location() {
       <div className="shell">
         <div className="sheet reveal">
           <div className="kepala-seksi">
-            <p className="eyebrow">Seksi 11 · 00.30 · lokasi & jam</p>
+            <p className="eyebrow">00.30 · Lokasi</p>
             <span className="jam-sisi">00.30</span>
           </div>
 
