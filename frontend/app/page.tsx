@@ -9,6 +9,7 @@ const photos = {
   process: "/editorial/process.jpg", gallery: "/editorial/gallery.jpg",
   night: "/editorial/night.jpg", detail: "/editorial/detail.jpg",
 };
+const mapsUrl = "https://maps.app.goo.gl/NydA4GdXxdSARwV28";
 
 function Reveal({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <div className={`play-reveal ${className}`}>{children}</div>;
@@ -16,6 +17,7 @@ function Reveal({ children, className = "" }: { children: React.ReactNode; class
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState(0);
+  const [navScrolled, setNavScrolled] = useState(false);
   const tab = menuTabs[activeTab];
 
   useEffect(() => {
@@ -27,14 +29,21 @@ export default function Home() {
     return () => observer.disconnect();
   }, [activeTab]);
 
+  useEffect(() => {
+    const updateNav = () => setNavScrolled(window.scrollY > 24);
+    updateNav();
+    window.addEventListener("scroll", updateNav, { passive: true });
+    return () => window.removeEventListener("scroll", updateNav);
+  }, []);
+
   return <div className="playground" id="top">
-    <header className="play-nav"><a href="#top" className="play-logo">SEASONS<span>COFFEE · MALANG</span></a><nav aria-label="Main navigation"><a href="#menu">Menu</a><a href="#bar">Counter</a><a href="#visit">Visit</a></nav><a className="nav-order" href={cafe.grabfood}>Order ahead <b>↗</b></a></header>
+    <header className={`play-nav ${navScrolled ? "play-nav-scrolled" : ""}`}><a href="#top" className="play-logo">SEASONS<span>COFFEE · MALANG</span></a><nav aria-label="Main navigation"><a href="#menu">Menu</a><a href="#bar">Counter</a><a href="#visit">Visit</a></nav><a className="nav-order" href={cafe.grabfood}>Order ahead <b>↗</b></a></header>
     <main>
       <section className="play-hero">
-        <Reveal className="hero-copy"><p className="hero-brand">SEASONS <span>COFFEE · MALANG</span></p><p className="play-label">KLOJEN, MALANG · {cafe.hours}</p><h1><span>Your daily</span><em>good cup.</em></h1><p>Good drinks, a long table, and enough reason to stay for one more round.</p><div className="hero-actions"><a className="play-button" href="#menu">View menu <span>↓</span></a><a className="play-button order-ahead" href={cafe.grabfood}>Order ahead <span>↗</span></a></div><div className="table-open"><i aria-hidden="true" /> BAR OPEN · COFFEE ON</div></Reveal>
+        <Reveal className="hero-copy"><p className="hero-brand">SEASONS <span>COFFEE · MALANG</span></p><p className="play-label">KLOJEN, MALANG · {cafe.hours}</p><h1><span>Your daily</span><em>good cup.</em></h1><p>Good drinks, a long table, and enough reason to stay for one more round.</p><div className="hero-actions"><a className="play-button" href="#menu">View menu <span>↓</span></a><a className="play-button order-ahead" href={cafe.grabfood}>Order ahead <span>↗</span></a></div><div className="table-open"><i aria-hidden="true" /> Open daily · 10 AM—1 AM</div></Reveal>
         <Reveal className="hero-visual"><figure className="hero-photo"><Image src={photos.hero} alt="Iced latte served at Seasons Coffee" fill priority sizes="(max-width: 700px) 92vw, 54vw" /><figcaption>01 / house pour</figcaption></figure><figure className="hero-inset"><Image src={photos.interior} alt="Interior seating area at Seasons Coffee" fill sizes="(max-width: 700px) 38vw, 19vw" /><figcaption>come in</figcaption></figure><span className="steam steam-a" aria-hidden="true" /><span className="steam steam-b" aria-hidden="true" /></Reveal>
       </section>
-      <div className="order-ticker" aria-label="Seasons Coffee is open daily"><div>ORDER · SIP · STAY · REPEAT · SEASONS COFFEE MALANG · {cafe.hours} · </div><div aria-hidden="true">ORDER · SIP · STAY · REPEAT · SEASONS COFFEE MALANG · {cafe.hours} · </div></div>
+      <aside className="visit-strip" aria-label="Informasi Seasons Coffee"><span>KLOJEN · MALANG</span><i aria-hidden="true" /><span>OPEN DAILY · 10 AM—1 AM</span><p>Slow coffee, easy stays.</p></aside>
 
       <section className="about-section"><Reveal><p className="play-label">01 / A ROOM FOR YOUR USUAL</p><div className="about-grid"><h2>Come for<br /><em>your cup.</em></h2><p className="about-lead">Seasons Coffee Malang is your pause between plans. Bring a friend, find a corner, make the table yours.</p><p className="about-note">{cafe.tagline}</p></div></Reveal></section>
 
@@ -44,10 +53,10 @@ export default function Home() {
 
       <section className="gallery-section"><Reveal className="section-head"><div><p className="play-label">04 / AROUND SEASONS</p><h2>Small moments.<br /><em>Big stays.</em></h2></div></Reveal><div className="gallery-grid"><figure className="gallery-shot shot-one"><Image src={photos.gallery} alt="Coffee shop moment at Seasons Coffee" fill sizes="(max-width: 700px) 92vw, 43vw" /><figcaption>01 / the long table</figcaption></figure><figure className="gallery-shot shot-two"><Image src={photos.detail} alt="Coffee detail at Seasons Coffee" fill sizes="(max-width: 700px) 55vw, 25vw" /><figcaption>02 / little ritual</figcaption></figure><figure className="gallery-shot shot-three"><Image src={photos.interior} alt="A corner inside Seasons Coffee" fill sizes="(max-width: 700px) 55vw, 28vw" /><figcaption>03 / Klojen, Malang</figcaption></figure></div></section>
 
-      <section className="night-section"><Image src={photos.night} alt="Seasons Coffee glowing after dark" fill sizes="100vw" /><div className="night-copy"><p className="play-label">05 / AFTER DARK</p><h2>Keep night<br /><em>on pour.</em></h2><p>{cafe.hours}</p><a className="text-button light" href={cafe.maps}>Find the shop <span>↗</span></a></div><span className="last-call">LAST CALL<br />FOR GOOD CUPS</span></section>
+       <section className="night-section"><Image src={photos.night} alt="Seasons Coffee glowing after dark" fill sizes="100vw" /><div className="night-copy"><p className="play-label">05 / AFTER DARK</p><h2>Keep night<br /><em>on pour.</em></h2><p>{cafe.hours}</p><a className="text-button light" href={mapsUrl}>Find the shop <span>↗</span></a></div><span className="last-call">LAST CALL<br />FOR GOOD CUPS</span></section>
 
       <section className="reviews-section"><Reveal><p className="play-label">06 / FROM THE TABLE</p><div className="reviews-grid">{reviews.map((review, index) => <blockquote key={review.quote}><span>0{index + 1}</span><p>“{review.quote}”</p><cite>{review.meta}</cite></blockquote>)}</div></Reveal></section>
-      <section id="visit" className="visit-section"><Reveal><p className="play-label">07 / FIND US</p><div className="visit-grid"><h2>Meet at<br /><em>Seasons.</em></h2><div><p>{cafe.addressLines.map((line) => <span key={line}>{line}<br /></span>)}</p><p>{cafe.landmark}<br />{cafe.hours}</p><a className="play-button" href={cafe.maps}>Open Google Maps <span>↗</span></a></div></div></Reveal></section>
+      <section id="visit" className="visit-section"><Reveal><p className="play-label">07 / FIND US</p><div className="visit-grid"><h2>Meet at<br /><em>Seasons.</em></h2><div><p>{cafe.addressLines.map((line) => <span key={line}>{line}<br /></span>)}</p><p>{cafe.landmark}<br />{cafe.hours}</p><a className="play-button" href={mapsUrl}>Open Google Maps <span>↗</span></a></div></div></Reveal></section>
       <section className="final-cta"><p className="play-label">{cafe.tagline}</p><h2>See you at<br /><em>the counter.</em></h2><a className="play-button cream" href={cafe.instagram}>Follow {cafe.instagramHandle} <span>↗</span></a></section>
     </main><footer className="play-footer"><span>© Seasons Coffee Malang</span><a href={cafe.instagram}>{cafe.instagramHandle}</a><span>Jl. Srikaya No. 5, Malang</span></footer>
   </div>;
