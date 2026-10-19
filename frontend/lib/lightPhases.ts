@@ -159,6 +159,30 @@ export const ARC_BOUNDS: Record<PhaseId, number> = {
  */
 export const ARC_REACH: number = ARC_BOUNDS.night;
 
+/**
+ * Jembatan warna di ruas senja → malam.
+ *
+ * Ruas ini tidak boleh ditempuh langsung. Lerp lurus (baik di sRGB maupun di
+ * OKLab) dari krem #f3dfc4 ke hijau-gelap #07211f berjalan tepat lewat titik
+ * chroma-rendah: pada progress 0.55–0.70 permukaannya jadi abu-khaki
+ * (#cdc1aa → #959382, chroma 0.034 → 0.025). Mata tidak membacanya sebagai
+ * "satu cahaya yang menggelap", melainkan sebagai ganti palet: krem-coklat
+ * tiba-tiba hijau-kelabu.
+ *
+ * Karena itu ruas ini ditempuh dua langkah lewat satu warna hangat di
+ * tengahnya: warna aksen senja sendiri (#9c421d, hue 41°, chroma 0.130) pada
+ * 66% ruas. Sampai titik itu hue permukaan tetap di keluarga jingga
+ * (75° → 42°) sambil chromanya naik, lalu hue berputar ke hijau hanya setelah
+ * permukaan lewat L* 40 — perputaran yang tidak terbaca karena sudah gelap.
+ *
+ * Hasil pada 55–90% busur: chroma 0.05–0.12 (sebelumnya 0.017–0.021) dan
+ * kecerahan hampir sama dengan jalur lama (selisih L* rata-rata 0.8), jadi
+ * kecepatan halaman menggelap tidak berubah — hanya warnanya.
+ */
+export const ARC_BRIDGE: Record<string, { color: string; at: number }> = {
+  "dusk|night": { color: "#9c421d", at: 0.66 },
+};
+
 /** Urutan lapisan latar dari yang paling atas (paling terang) ke bawah. */
 export const LAYER_ORDER: PhaseId[] = [...lightPhases]
   .sort((a, b) => a.at - b.at)
@@ -317,32 +341,51 @@ export type ArcSample = {
   lamp: number;
 };
 
+/** Dua fase yang sedang bercampur + posisi relatif (0..1) di antara keduanya. */
+function pasanganArc(progress: number) {
+  const w = arcWeights(progress);
+  // hanya dua fase bertetangga yang bisa punya bobot sekaligus
+  const active = lightPhases.filter((p) => w[p.id] > 1e-6);
+  if (active.length === 0) return { a: lightPhases[0], b: lightPhases[0], t: 0 };
+  if (active.length === 1) return { a: active[0], b: active[0], t: 0 };
+  const [a, b] = active;
+  return { a, b, t: w[b.id] / (w[a.id] + w[b.id]) };
+}
+
 function mixPhaseField(
   field: keyof LightPhase,
   progress: number,
   mode: "oklab" | "srgb",
 ) {
-  const w = arcWeights(progress);
-  // hanya dua fase bertetangga yang bisa punya bobot sekaligus
-  const active = lightPhases.filter((p) => w[p.id] > 1e-6);
-  if (active.length === 0) return String(lightPhases[0][field]);
-  if (active.length === 1) return String(active[0][field]);
-  const [a, b] = active;
-  const t = w[b.id] / (w[a.id] + w[b.id]);
+  const { a, b, t } = pasanganArc(progress);
+  if (a === b) return String(a[field]);
   const mix = mode === "oklab" ? mixOklab : mixSrgb;
   return mix(String(a[field]), String(b[field]), t);
 }
 
+/**
+ * Warna permukaan terlihat pada satu titik busur.
+ *
+ * Ruas yang punya jembatan (lihat ARC_BRIDGE) ditempuh lewat warna itu,
+ * ruas lain tetap lerp biasa. Dipakai `sampleArc` sebagai `surface`, dan
+ * itulah satu-satunya warna bidang halaman: lapisan atmosfer di DayArc
+ * tinggal membawa pendar, bukan lagi warna fase (lihat komentar .arc__layer
+ * di app/globals.css).
+ */
+function mixSurface(progress: number) {
+  const { a, b, t } = pasanganArc(progress);
+  if (a === b) return a.surface;
+  const jembatan = ARC_BRIDGE[`${a.id}|${b.id}`];
+  if (!jembatan) return mixSrgb(a.surface, b.surface, t);
+  return t <= jembatan.at
+    ? mixOklab(a.surface, jembatan.color, t / jembatan.at)
+    : mixOklab(jembatan.color, b.surface, (t - jembatan.at) / (1 - jembatan.at));
+}
+
 function lerpField(field: keyof LightPhase, progress: number) {
-  const w = arcWeights(progress);
-  const active = lightPhases.filter((p) => w[p.id] > 1e-6);
-  if (active.length === 0) return Number(lightPhases[0][field]);
-  if (active.length === 1) return Number(active[0][field]);
-  const [a, b] = active;
-  const t = w[b.id] / (w[a.id] + w[b.id]);
-  return (
-    Number(a[field]) + (Number(b[field]) - Number(a[field])) * clamp01(t)
-  );
+  const { a, b, t } = pasanganArc(progress);
+  if (a === b) return Number(a[field]);
+  return Number(a[field]) + (Number(b[field]) - Number(a[field])) * clamp01(t);
 }
 
 /**
@@ -359,7 +402,7 @@ export function sampleArc(progress: number): ArcSample {
     progress: p,
     weights: w,
     layers: arcLayerOpacity(w),
-    surface: mixPhaseField("surface", p, "srgb"),
+    surface: mixSurface(p),
     surface2: mixPhaseField("surface2", p, "srgb"),
     text: mixPhaseField("text", p, "oklab"),
     muted: mixPhaseField("muted", p, "oklab"),

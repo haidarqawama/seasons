@@ -22,11 +22,14 @@ type Props = {
  *
  * Tiga lapisan latar `position: fixed`, satu per fase, disusun dari yang
  * paling gelap di bawah sampai paling terang di atas. Yang bergerak cuma
- * opacity lapisan; warna permukaan tiap fase diam. Satu nilai `--arc-progress`
- * dari GSAP ScrollTrigger (`scrub: 1`) menggerakkan opasitas lapisan, warna
- * teks, aksen, dan kertas. Warna tunggal (teks, aksen, garis) diinterpolasi
- * di OKLab supaya tidak keruh; permukaan tidak perlu diinterpolasi karena
- * sudah jadi campuran bobot antar lapisan.
+ * opacity lapisan; warna fase tiap lapisan diam. Lapisan-lapisan itu membawa
+ * pendarnya sendiri (radial matahari + lampu dalam), bukan warna bidang:
+ * bidang halaman diwarnai body dari `--arc-surface`. Satu nilai
+ * `--arc-progress` dari GSAP ScrollTrigger (`scrub: 1`) menggerakkan opasitas
+ * lapisan, warna teks, aksen, dan kertas. Warna tunggal (teks, aksen, garis,
+ * permukaan) diinterpolasi di OKLab/OKLCH supaya tidak keruh; khusus ruas
+ * senja → malam, permukaan ditempuh lewat jembatan hangat (ARC_BRIDGE) —
+ * lihat catatan di lib/lightPhases.ts.
  *
  * Bentuk busur: empat ruas, dengan jangkar yang diukur dari dokumen nyata.
  *
@@ -38,8 +41,8 @@ type Props = {
  * Ruas 1 pendek dan cepat: seksi "Lampu dinyalakan" duduk di 21–25 persen
  * jarak scroll, jadi senja penuh harus dicapai di sana. Ruas 2 sengaja
  * ditarik landai supaya paruh pertama halaman tetap terang — di 50 persen
- * scroll permukaannya masih krem (#cabea7, L* 77). Ruas 3 dan 4 membawa
- * halaman ke malam tepat saat seksi malam masuk layar, dengan laju per
+ * scroll permukaannya masih krem hangat (#deb598, L* 76,6). Ruas 3 dan 4
+ * membawa halaman ke malam tepat saat seksi malam masuk layar, dengan laju per
  * persen scroll yang sama seperti dulu; yang berubah hanya letaknya, lebih
  * awal 20 persen halaman, supaya seksi "Malam" tidak dibaca di latar terang.
  *
@@ -386,14 +389,25 @@ export default function DayArc({
 
   return (
     <div className="arc" aria-hidden="true">
-      {/* disusun terbalik: paling gelap di bawah, paling terang di atas */}
+      {/*
+        Tiga lapisan tetap — urutannya dibalik supaya paling gelap di bawah dan
+        paling terang di atas. Yang dibawa tiap lapisan sekarang hanya pendarnya
+        sendiri (radial matahari + lampu dalam, lihat .arc__layer::before/::after
+        di app/globals.css); warna bidangnya tidak lagi dari sini.
+
+        Sebabnya: warna bidang dulu hasil tumpukan opacity antar warna fase,
+        yang matematisnya sama dengan lerp sRGB. Di ruas senja → malam lerp itu
+        melewati abu-kusam (lihat ARC_BRIDGE di lib/lightPhases.ts). Sekarang
+        bidang halaman datang dari --arc-surface, satu warna yang dihitung
+        `sampleArc` lewat jembatan hangat, jadi jalurnya bisa perseptual tanpa
+        mengubah warna ketiga fase.
+      */}
       {[...lightPhases].reverse().map((phase) => (
         <div
           key={phase.id}
           className={`arc__layer arc__layer--${phase.id}`}
           style={
             {
-              backgroundColor: phase.surface,
               opacity: `var(--arc-layer-${phase.id})`,
               "--layer-glow": phase.glow,
               "--layer-glow-x": `${phase.glowX}%`,

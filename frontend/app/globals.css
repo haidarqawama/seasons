@@ -101,10 +101,15 @@
    * memilih "efek suasana mati".
    *
    * Bedanya dengan :root di atas cuma titik awalnya — :root mulai dari fase
-   * siang, blok ini mulai dari fase senja. Yang ditulis di sini hanya bobot
-   * tiga lapisan latar dan nyala lampu; bobot lapisan itulah yang menentukan
-   * warna permukaan terlihat, karena tiap lapisan sudah membawa warna dan
-   * pendar fasenya sendiri (lihat .arc__layer di DayArc).
+   * siang, blok ini mulai dari fase senja. Yang ditulis di sini bobot tiga
+   * lapisan latar, nyala lampu, dan warna permukaan senja.
+   *
+   * Permukaan ditulis eksplisit karena warna bidang halaman datang dari
+   * --arc-surface (body), bukan lagi dari warna tiap lapisan: sejak ruas
+   * senja → malam ditempuh lewat jembatan hangat (ARC_BRIDGE di
+   * lib/lightPhases.ts), lapisan atmosfer di DayArc hanya membawa pendar.
+   * Tanpa baris ini, pengguna mode tenang yang JS-nya gagal dimuat masih
+   * melihat permukaan siang #fbf7f0 padahal halaman sudah senja.
    *
    * Penanda `data-suasana="tenang"` dipasang lebih dulu oleh skrip inline di
    * <head> (app/layout.tsx), jadi halaman sudah senja pada paint pertama —
@@ -118,6 +123,7 @@
    * JS dimatikan, jadi tidak perlu diduplikasi di sini.
    */
   html[data-suasana="tenang"] {
+    --arc-surface: #f3dfc4;
     --arc-layer-day: 0;
     --arc-layer-dusk: 1;
     --arc-layer-night: 0;
@@ -139,6 +145,13 @@
     }
   }
 
+  /*
+   * Warna bidang halaman. Inilah satu-satunya tempat permukaan diwarnai:
+   * lapisan atmosfer (.arc) tinggal membawa pendar di atasnya. Nilainya
+   * datang dari `sampleArc` (DayArc menulis --arc-surface setiap busur
+   * bergerak), jadi jalur cahaya dari senja ke malam bisa memakai jembatan
+   * perseptual, bukan lerp warna antar dua lapisan.
+   */
   body {
     background-color: var(--arc-surface);
     color: var(--arc-ink);
@@ -500,8 +513,8 @@ html.motion [data-scan] {
   /* Pendar matahari: arahnya ikut pindah dari kiri-atas ke kanan-bawah.
      Radius dan jatuhnya sengaja sempit supaya pendar jadi sumber cahaya
      yang terlokalisasi, bukan kabut yang menutupi seluruh bidang. Bidang
-     di luar pendar mempertahankan nilai permukaan mentah dari tabel spec,
-     dan di situlah tepi kertas terbaca di fase siang. */
+     di luar pendar adalah warna permukaan dari body (--arc-surface), dan di
+     situlah tepi kertas terbaca di fase siang. */
   .arc__layer::before {
     content: "";
     position: absolute;
@@ -1255,13 +1268,31 @@ html.motion [data-scan] {
   }
 }
 
+/*
+ * Reveal seksi: hanya gerak, tanpa opacity.
+ *
+ * Sempat memakai fade (opacity 0 → 1). Itu dihapus karena animasinya
+ * scroll-driven (animation-timeline: view()), jadi keadaan "belum selesai"
+ * bisa bertahan selama pengguna berhenti di posisi itu — bukan kilasan
+ * sesaat. Selama kertas .sheet transparan, latar halaman menembusnya: di
+ * malam, kertas krem 30% di atas permukaan #07211f terbaca sebagai lembar
+ * hijau-gelap dengan teks ink gelap di atasnya. Terukur: rasio teks kecil
+ * jatuh dari 5.92:1 (kertas penuh) ke ~2:1 pada opacity ~0.3.
+ *
+ * Memberi lantai opacity tinggi juga tidak menyelamatkan: yang mengikat
+ * adalah fase siang, di mana permukaan = kertas, sehingga fade hanya
+ * memudarkan teksnya. Teks kecil --arc-paper-muted (5.92:1) baru kembali
+ * lolos 4.5:1 pada opacity 0.95 — praktis sama saja dengan tanpa fade.
+ *
+ * Aturan struktural spec bagian 7 — "semua teks punya alas kertas" — juga
+ * menuntut kertasnya benar-benar ada, bukan setengah tembus. Jadi yang
+ * tersisa dari reveal adalah geraknya: kertas naik 14px saat masuk layar.
+ */
 @keyframes arcReveal {
   from {
-    opacity: 0;
     transform: translateY(14px);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
@@ -1275,8 +1306,8 @@ html.motion [data-scan] {
     animation-delay: 0.1s;
   }
 
-  /* reveal dekoratif: tanpa dukungan atau dengan reduced motion,
-     konten tetap tampil biasa karena tidak ada start-state di CSS */
+  /* reveal dekoratif: tanpa dukungan atau dengan reduced motion, konten tetap
+     tampil biasa karena start-state-nya cuma geser 14px, bukan tersembunyi */
   @supports (animation-timeline: view()) {
     .reveal {
       animation: arcReveal 0.7s cubic-bezier(0.22, 0.8, 0.24, 1) both;
