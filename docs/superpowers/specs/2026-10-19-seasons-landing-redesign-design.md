@@ -179,4 +179,6 @@ Sebelum foto tersedia, slot diisi `PhotoSlot`: rangka dengan label slot dan arah
 - **"Jam dapur terakhir"** — belum ada konfirmasi pemilik. Jangan diisi sampai dipastikan.
 - **Blok cerita Bareng/Klojen** — bahan belum ada (sejak tahun berapa, siapa yang membuka, mengapa Bareng). Kalau tetap kosong saat produksi, lebih baik bloknya dihapus daripada diisi bahasa pemasaran.
 - **Scan nota / halaman buku tamu** — belum ada. Fallback yang masih jujur: foto papan tulis menu yang ditulis tangan di lokasi. Ini juga menghindari kebutuhan izin pelanggan.
-- **Verifikasi alamat** — riset awal sempat ambigu (Srikaya vs Merapi). Spec memakai Jl. Srikaya No. 5 sesuai aset yang ada; sebaiknya dipastikan ke pemilik.
+- **Verifikasi alamat** — **terjawab 2026-10-19.** Riset awal sempat ambigu (Srikaya vs Merapi); pemilik memastikan **Jl. Srikaya No. 5**, bukan Merapi. Nilai di `lib/menu.ts` tetap dipakai apa adanya.
+- **Colokan listrik** — **terjawab 2026-10-19.** Pemilik memastikan colokan tersedia dan cukup untuk kerja. Karena itu kalimat "colokan yang cukup buat kerja" di hero dan "colokan tersedia untuk kerja" di seksi malam boleh dipertahankan: keduanya kini punya sumber, bukan asumsi.
+- **Area merokok di dalam** — sudah bersumber sejak awal, dari kutipan review pelanggan di `lib/menu.ts:310` ("Hidden gem dengan indoor smoking area"). Tidak perlu konfirmasi tambahan.
