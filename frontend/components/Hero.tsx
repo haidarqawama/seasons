@@ -26,7 +26,7 @@ export default function Hero() {
 
   return (
     <section id="top" className="relative">
-      <div className="shell pt-[104px] pb-16 sm:pt-[124px] lg:pt-[140px] lg:pb-24">
+      <div className="shell pt-[104px] pb-9 sm:pt-[124px] sm:pb-10 lg:pt-[140px] lg:pb-11">
         <p className="eyebrow masuk">
           Coffee shop di Klojen, Malang · buka tiap hari
         </p>
@@ -98,6 +98,9 @@ export default function Hero() {
 
                 <figure className="packshot">
                   <div className="packshot__frame">
+                    <span className="packshot__wait" aria-hidden="true">
+                      Packshot menu · menunggu gambar
+                    </span>
                     <Image
                       src="/menu/kosu-og.jpg"
                       alt="Segelas Kosu OG, es kopi susu base aren, dipotret di latar krem studio"
@@ -117,6 +120,12 @@ export default function Hero() {
             </div>
           </div>
         </div>
+
+        <p className="arah" aria-hidden="true">
+          <span className="arah__line" />
+          10.00 → 17.30 · cahaya bergerak dari jendela depan
+          <span className="arah__line" />
+        </p>
       </div>
     </section>
   );

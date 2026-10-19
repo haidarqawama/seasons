@@ -40,7 +40,7 @@ export default function LampuDinyalakan() {
       className="relative"
       aria-labelledby="lampu-dinyalakan-title"
     >
-      <div className="shell py-20 lg:py-28">
+      <div className="shell pt-12 pb-20 lg:pt-16 lg:pb-28">
         <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
             <div className="sheet">

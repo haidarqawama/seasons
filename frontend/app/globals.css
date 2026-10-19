@@ -449,16 +449,20 @@ html.motion [data-scan] {
     will-change: opacity;
   }
 
-  /* pendar matahari: arahnya ikut pindah dari kiri-atas ke kanan-bawah */
+  /* Pendar matahari: arahnya ikut pindah dari kiri-atas ke kanan-bawah.
+     Radius dan jatuhnya sengaja sempit supaya pendar jadi sumber cahaya
+     yang terlokalisasi, bukan kabut yang menutupi seluruh bidang. Bidang
+     di luar pendar mempertahankan nilai permukaan mentah dari tabel spec,
+     dan di situlah tepi kertas terbaca di fase siang. */
   .arc__layer::before {
     content: "";
     position: absolute;
     inset: 0;
     background: radial-gradient(
-      58vw 46vw at var(--layer-glow-x) var(--layer-glow-y),
+      36vw 28vw at var(--layer-glow-x) var(--layer-glow-y),
       var(--layer-glow) 0%,
-      color-mix(in srgb, var(--layer-glow) 38%, transparent) 44%,
-      transparent 72%
+      color-mix(in srgb, var(--layer-glow) 24%, transparent) 36%,
+      transparent 68%
     );
     opacity: var(--layer-glow-alpha);
   }
@@ -565,6 +569,17 @@ html.motion [data-scan] {
 
   /* ---------- lembar kertas (alas semua teks) ---------- */
 
+  /*
+   * Pemisahan kertas dari latar.
+   *
+   * Di fase siang permukaan dan kertas bernilai sama (#FBF7F0), jadi tepinya
+   * tidak mungkin dibaca dari perbedaan warna — dan palet tidak boleh
+   * digeser. Pemisahan karena itu dibuat dari struktur: bayangan berlapis
+   * berwarna ink (#023232) dengan alfa, yang otomatis makin gelap di fase
+   * senja saat permukaan turun. Tiga lapis dipakai supaya ada kontak rapat
+   * di tepi bawah kertas (lembar terlihat menempel, bukan melayang) plus
+   * sebaran yang lebih jauh dan lebih lembut.
+   */
   .sheet {
     position: relative;
     background-color: var(--arc-paper);
@@ -572,7 +587,10 @@ html.motion [data-scan] {
     border: 1px solid var(--arc-paper-rule);
     border-radius: var(--arc-radius);
     padding: clamp(20px, 3.2vw, 44px);
-    box-shadow: 0 30px 56px -44px rgba(2, 50, 50, 0.6);
+    box-shadow:
+      0 1px 2px rgba(2, 50, 50, 0.2),
+      0 9px 16px -10px rgba(2, 50, 50, 0.58),
+      0 30px 52px -32px rgba(2, 50, 50, 0.6);
   }
 
   /* ---------- label pintu ---------- */
@@ -617,6 +635,35 @@ html.motion [data-scan] {
     color: inherit;
     text-decoration: none;
     border-bottom: 1px solid var(--arc-paper-rule);
+  }
+
+  /* ---------- penanda arah cahaya ---------- */
+
+  /*
+   * Satu-satunya tulisan telanjang di halaman baru, dan memang hanya untuk
+   * fase siang: ia memudar keluar sebelum busur masuk senja (habis di
+   * progress 0.18), jadi ia tidak pernah menuntut alas kertas. Di fase senja
+   * — termasuk saat halaman dikunci `prefers-reduced-motion` — nilainya nol.
+   * Aria-hidden karena isinya mengulang cerita seksi 02.
+   */
+  .arah {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 14px 0 0;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+    color: var(--arc-ink-muted);
+    opacity: clamp(0, calc((0.18 - var(--arc-progress)) / 0.08), 1);
+  }
+
+  .arah__line {
+    flex: 1 1 auto;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.4;
   }
 
   /* ---------- tombol ---------- */
@@ -667,18 +714,53 @@ html.motion [data-scan] {
     height: 100%;
   }
 
+  /*
+   * Bingkai foto harus tetap berbentuk sebelum fotonya datang.
+   *
+   * Rasio dipegang frame (aspect-ratio), latarnya kertas, dan kerangkanya
+   * tetap terlihat tanpa bantuan gambar. Garisnya diambil dari campuran
+   * garis kertas + ink supaya cukup tegas di fase siang, saat permukaan dan
+   * kertas bernilai sama.
+   */
   .packshot__frame {
+    --packshot-line: color-mix(
+      in srgb,
+      var(--arc-paper-rule) 58%,
+      var(--arc-paper-ink)
+    );
+    display: grid;
+    place-items: center;
     aspect-ratio: 4 / 5;
     overflow: hidden;
-    border: 1px solid var(--arc-paper-rule);
+    border: 1px solid var(--packshot-line);
     border-radius: var(--arc-radius);
-    background: var(--arc-surface-2);
+    background-color: var(--arc-paper);
+  }
+
+  /*
+   * Keterangan ini ditulis sebelum <Image> dan menempati sel grid yang sama,
+   * jadi ia terbaca selama gambar belum ada dan tertimpa begitu gambar
+   * datang (gambar selalu digambar di atas elemen sebelumnya). Pengunjung
+   * tidak pernah melihat bidang kosong tanpa keterangan, walau di koneksi
+   * lambat.
+   */
+  .packshot__wait {
+    grid-area: 1 / 1;
+    padding: 0 14px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    line-height: 1.6;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--arc-paper-muted);
   }
 
   /* Tinggi ikut frame, bukan ikut atribut height dari <Image>: rasio yang
      dipegang frame, foto hanya mengisi (object-fit). Ini yang bikin foto
      tidak melar seperti di mockup versi pertama. */
   .packshot__frame img {
+    grid-area: 1 / 1;
     display: block;
     width: 100%;
     height: 100%;
@@ -686,12 +768,12 @@ html.motion [data-scan] {
   }
 
   .packshot__caption {
-    margin: 9px 0 0;
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    line-height: 1.5;
-    letter-spacing: 0.04em;
-    color: var(--arc-paper-muted);
+    margin: 10px 0 0;
+    font-family: var(--font-text);
+    font-size: 12px;
+    line-height: 1.6;
+    letter-spacing: 0.005em;
+    color: color-mix(in srgb, var(--arc-paper-ink) 55%, var(--arc-paper-muted));
   }
 
   /* ---------- rangka slot foto ---------- */
@@ -706,10 +788,21 @@ html.motion [data-scan] {
 
   .slot-frame__window {
     position: relative;
-    display: block;
+    display: grid;
+    place-items: center;
     border: 1px dashed var(--arc-paper-accent);
     border-radius: 2px;
-    background: color-mix(in srgb, var(--arc-surface-2) 30%, transparent);
+    background: color-mix(in srgb, var(--arc-surface-2) 42%, var(--arc-paper));
+  }
+
+  /* Kalau nanti slot ini diisi foto, rasionya tetap dipegang jendela dan
+     foto hanya mengisi — sama seperti bingkai packshot. */
+  .slot-frame__window img {
+    grid-area: 1 / 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .slot-frame__no {
