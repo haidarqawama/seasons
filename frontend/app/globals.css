@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 /* Landing editorial */
+.scroll-progress { position:fixed; z-index:20; inset:0 auto auto 0; width:100%; height:4px; background:#b7e532; transform:scaleX(0); transform-origin:left; animation:scrollProgress linear; animation-timeline:scroll(); }
 .editorial-page { --sand:#f4eee6; --brown:#33261f; --rust:#a85b3d; background:var(--sand); color:var(--brown); font-family:var(--font-text); }
 .editorial-page a { color:inherit; text-decoration:none; }
 .editorial-nav { position:relative; z-index:5; display:flex; align-items:center; justify-content:space-between; max-width:1320px; margin:auto; padding:28px 5vw; font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
@@ -1330,3 +1331,9 @@ html.motion [data-scan] {
     }
   }
 }
+
+/* Kalcer layer */
+.sticker { position:absolute; z-index:2; padding:12px 16px; color:#172006; background:#b7e532; font:700 11px var(--font-mono); text-transform:uppercase; transform:rotate(8deg); animation:stickerIn .7s .5s both; }.sticker-lime { top:9%; right:-5%; }
+.marquee { overflow:hidden; padding:18px 0; color:#f8eadb; background:#244bd8; font:12px var(--font-mono); letter-spacing:.15em; white-space:nowrap; }.marquee span { display:inline-block; animation:marquee 22s linear infinite; }
+@keyframes stickerIn { from { opacity:0; transform:scale(.4) rotate(-20deg); } to { opacity:1; transform:rotate(8deg); } } @keyframes marquee { to { transform:translateX(-100%); } } @keyframes scrollProgress { to { transform:scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .sticker,.marquee span { animation:none; } .scroll-progress { display:none; } }
