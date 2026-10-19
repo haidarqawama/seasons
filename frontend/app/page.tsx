@@ -2,39 +2,32 @@
 
 import Image from "next/image";
 import { cafe, menuTabs, rupiah } from "@/lib/menu";
-import Footer from "@/components/Footer";
 import SuasanaSwitch from "@/components/SuasanaSwitch";
 
 const photos = {
-  hero: "/editorial/hero.jpg",
-  interior: "/editorial/interior.jpg",
-  process: "/editorial/process.jpg",
-  gallery: "/editorial/gallery.jpg",
-  night: "/editorial/night.jpg",
-  detail: "/editorial/detail.jpg",
+  hero: "/editorial/hero.jpg", interior: "/editorial/interior.jpg",
+  process: "/editorial/process.jpg", gallery: "/editorial/gallery.jpg",
+  night: "/editorial/night.jpg", detail: "/editorial/detail.jpg",
 };
 
 export default function Home() {
-  return <div className="editorial-page">
-    <div className="scroll-progress" aria-hidden="true" />
-    <header className="editorial-nav"><a href="#top" className="brand">SEASONS<span>COFFEE MALANG</span></a><nav><a href="#menu">Menu</a><a href="#story">Story</a><a href="#location">Find us</a></nav><a className="nav-order sticker-link" href={cafe.grabfood}>Order ↗</a></header>
+  const drinks = menuTabs[0].groups.flatMap((group) => group.items).slice(0, 6);
+  return <div className="coffee-page" id="top">
+    <div className="coffee-progress" aria-hidden="true" />
+    <header className="coffee-nav"><a href="#top" className="coffee-logo">SEASONS<span>COFFEE / MALANG</span></a><nav><a href="#menu">Menu</a><a href="#bar">Our bar</a><a href="#visit">Visit</a></nav><a className="coffee-order" href={cafe.grabfood}>Order coffee <b>↗</b></a></header>
     <main>
-      <section id="top" className="editorial-hero"><div className="hero-copy"><p className="eyebrow">Klojen, Malang · 10.00—01.00 WIB</p><h1><span>Good coffee.</span><br /><em>Slow hours.</em></h1><p className="hero-intro">Iced lattes, warm tables, and a bar that keeps moving. Come for coffee. Stay until the light changes.</p><a className="text-link" href="#menu">See the menu ↓</a></div><figure className="hero-image"><Image src={photos.hero} alt="Iced latte inside Seasons Coffee" fill priority sizes="(max-width: 767px) 92vw, 62vw" /><figcaption>01 / iced latte, made slowly</figcaption></figure></section>
-
-      <div className="marquee" aria-hidden="true"><span>GOOD COFFEE • GOOD COMPANY • MALANG NIGHTS • </span><span>GOOD COFFEE • GOOD COMPANY • MALANG NIGHTS • </span></div>
-      <section id="story" className="editorial-about reveal"><div className="section-kicker">01 — THE STORY</div><div className="about-grid"><h2>Your table is<br /><em>waiting.</em></h2><div><p className="lead">Seasons Coffee sits in Klojen, Malang. A table for work, a corner for conversation, and coffee made for the long middle of your day.</p><p>Window light, familiar faces, one more drink. Stay as long as you like.</p></div><Image src={photos.interior} alt="Warm coffee shop interior at Seasons Coffee" width={520} height={700} /></div></section>
-
-      <section id="menu" className="editorial-menu reveal"><div className="section-kicker">02 — ON THE TABLE</div><div className="menu-heading"><h2>Order your<br /><em>usual.</em></h2><p>Prices straight from our menu. Take your time. Nothing is chasing you.</p></div><div className="menu-list">{menuTabs[0].groups.map((group) => <div className="menu-group" key={group.label}><h3>{group.label}</h3>{group.items.map((item) => <div className="menu-row" key={item.name}><div><strong>{item.name}</strong>{item.note && <small>{item.note}</small>}</div><span>{rupiah(item.price)}</span></div>)}</div>)}</div><a className="button-link" href={cafe.grabfood}>See full menu ↗</a></section>
-
-      <section className="editorial-process reveal"><div className="process-photo"><Image src={photos.process} alt="Barista preparing a drink at the coffee bar" fill sizes="(max-width: 767px) 100vw, 45vw" /></div><div className="process-copy"><div className="section-kicker">03 — THE PROCESS</div><h2>Made at the<br /><em>bar.</em></h2><p>Every glass moves through our bar one at a time. Beans, ice, milk, and time get measured so flavour has room to breathe.</p><span className="process-number">02 / 06</span></div></section>
-
-      <section id="gallery" className="editorial-gallery reveal"><div className="section-kicker">04 — LITTLE MOMENTS</div><div className="gallery-grid"><Image src={photos.gallery} alt="A detail of Seasons Coffee atmosphere" width={700} height={900} /><Image src={photos.detail} alt="A detail of coffee preparation" width={700} height={900} /><Image src={photos.night} alt="Seasons Coffee at night" width={700} height={900} /></div></section>
-
-      <section className="editorial-night reveal"><Image src={photos.night} alt="Seasons Coffee at night" fill sizes="100vw" /><div><p className="eyebrow">05 — AFTER DARK</p><h2>The night is<br /><em>still young.</em></h2><p>Every day, 10.00 AM — 01.00 AM WIB</p></div></section>
-
-      <section className="editorial-reviews reveal"><div className="section-kicker">06 — THEY SAID</div><blockquote>“Good coffee, easy atmosphere, and always a reason to come back.”</blockquote><p>— a Seasons guest, after the rain</p></section>
-      <section id="location" className="editorial-location reveal"><div><div className="section-kicker">07 — FIND US</div><h2>See you<br /><em>around here.</em></h2></div><div><p>{cafe.addressLines.map((line) => <span key={line}>{line}<br /></span>)}</p><p>{cafe.landmark}<br />{cafe.hours}</p><a className="button-link" href={cafe.maps}>Open Google Maps ↗</a></div></section>
-      <section className="editorial-cta"><p className="eyebrow">Whatever the seasons, we create a reason.</p><h2>Take your pause<br /><em>at Seasons.</em></h2><a className="button-link button-light" href={cafe.instagram}>Follow along ↗</a></section>
-    </main><footer className="editorial-footer"><span>© Seasons Coffee Malang</span><SuasanaSwitch /><span>Jl. Srikaya No. 5, Malang</span></footer>
+      <section className="coffee-hero">
+        <div className="hero-copy coffee-reveal"><p className="coffee-label">Klojen, Malang · open daily</p><h1>Your daily<br /><i>good cup.</i></h1><p className="hero-blurb">Iced lattes, warm tables, and a bar that keeps moving. Come in for the coffee. Stay for the long middle of your day.</p><div className="hero-actions"><a className="coffee-button" href="#menu">View the menu <span>↓</span></a><a className="plain-link" href={cafe.grabfood}>Order ahead ↗</a></div></div>
+        <div className="hero-stage coffee-reveal"><div className="hero-beans">freshly brewed<br />since morning</div><figure className="hero-shot"><Image src={photos.hero} alt="Iced latte at Seasons Coffee" fill priority sizes="(max-width: 700px) 88vw, 48vw" /><figcaption>01 / iced latte</figcaption></figure><figure className="hero-inset"><Image src={photos.interior} alt="Seasons Coffee interior and bar" fill sizes="220px" /><span>come on in</span></figure><span className="steam steam-one" /><span className="steam steam-two" /></div>
+      </section>
+      <div className="coffee-ticker" aria-hidden="true"><span>POUR · SIP · STAY · REPEAT &nbsp; / &nbsp; MALANG COFFEE HOURS &nbsp; / &nbsp; </span><span>POUR · SIP · STAY · REPEAT &nbsp; / &nbsp; MALANG COFFEE HOURS &nbsp; / &nbsp; </span></div>
+      <section className="coffee-intro coffee-reveal"><div className="coffee-label">A room for your usual</div><div className="intro-grid"><h2>Good coffee<br /><i>feels like home.</i></h2><div><p className="intro-lead">Seasons is a coffee shop in Klojen for first sips, second meetings, and one more drink before heading home.</p><p>Find a sunny seat, watch the bar work, or bring your whole night along.</p></div><div className="table-note"><strong>TABLE 04</strong><span>your seat is ready</span><span className="live-light" /> open until 01:00</div></div></section>
+      <section id="menu" className="coffee-menu coffee-reveal"><div className="menu-top"><div><div className="coffee-label">02 / The counter</div><h2>Pick your<br /><i>usual.</i></h2></div><p>Simple drinks, proper ingredients, made one order at a time.</p></div><div className="menu-board"><div className="board-head"><span>SEASONS / TODAY</span><span>10:00—01:00 WIB</span></div>{drinks.map((item, index) => <div className="board-row" key={item.name}><span className="board-number">0{index + 1}</span><strong>{item.name}</strong><span className="leader" /><small>{item.note || "made to order"}</small><b>{rupiah(item.price)}</b></div>)}</div><a className="coffee-button dark" href={cafe.grabfood}>See full menu <span>↗</span></a></section>
+      <section id="bar" className="bar-section coffee-reveal"><div className="bar-photo"><Image src={photos.process} alt="Barista preparing coffee" fill sizes="(max-width: 700px) 100vw, 56vw" /><span className="photo-tag">bar / 02:14 pm</span></div><div className="bar-copy"><div className="coffee-label">03 / Behind the bar</div><h2>Made while<br /><i>you wait.</i></h2><p>Beans, ice, milk, and time. Our baristas keep every step visible, from the first grind to the last clean pour.</p><div className="brew-meter"><span>BREWING TODAY</span><i><b /></i><span>06 / 06</span></div></div></section>
+      <section className="coffee-details coffee-reveal"><div className="detail-card"><Image src={photos.detail} alt="Coffee detail on the table" fill sizes="(max-width: 700px) 80vw, 30vw" /><span>little details matter</span></div><div className="gallery-card"><Image src={photos.gallery} alt="Seasons Coffee atmosphere" fill sizes="(max-width: 700px) 80vw, 38vw" /><span>good company, always</span></div><div className="detail-copy"><div className="coffee-label">04 / Around the table</div><h2>Stay for<br /><i>another round.</i></h2><p>There is always room for a slow afternoon, a loud table, or a quiet corner with your headphones on.</p></div></section>
+      <section className="night-section coffee-reveal"><Image src={photos.night} alt="Seasons Coffee at night" fill sizes="100vw" /><div className="night-copy"><div className="coffee-label">05 / After dark</div><h2>Keep the night<br /><i>pouring.</i></h2><p>10.00 AM — 01.00 AM WIB</p><a href={cafe.maps}>Find the shop ↗</a></div><span className="night-sticker">last call<br />for coffee</span></section>
+      <section id="visit" className="visit-section coffee-reveal"><div><div className="coffee-label">06 / Find us</div><h2>Meet at<br /><i>Seasons.</i></h2></div><div className="visit-info"><p>{cafe.addressLines.map((line) => <span key={line}>{line}<br /></span>)}</p><p>{cafe.landmark}<br />{cafe.hours}</p><a className="coffee-button" href={cafe.maps}>Open Google Maps <span>↗</span></a></div></section>
+      <section className="coffee-cta"><div className="coffee-label">Whatever the season, make room for a good one.</div><h2>See you at<br /><i>the bar.</i></h2><a className="coffee-button light" href={cafe.instagram}>Follow along ↗</a></section>
+    </main><footer className="coffee-footer"><span>© Seasons Coffee Malang</span><SuasanaSwitch /><span>Jl. Srikaya No. 5, Malang</span></footer>
   </div>;
 }
