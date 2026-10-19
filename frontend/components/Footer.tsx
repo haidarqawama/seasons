@@ -1,6 +1,5 @@
 import Image from "next/image";
 
-import SuasanaSwitch from "@/components/SuasanaSwitch";
 import { cafe } from "@/lib/menu";
 
 const tautanCepat = [
@@ -24,10 +23,6 @@ const tautanLuar = [
  * ikon pixel di kolom tautan. Sekarang footer satu lembar kertas yang sama
  * dengan seksi lain, jadi halaman benar-benar berhenti di satu bahasa.
  *
- * Di baris paling bawah ada elemen kosong ber-atribut `data-suasana-slot`:
- * itu tempat saklar manual "matikan efek suasana" yang diisi di tahap akhir.
- * Ruangnya sudah dipesan (lebar 240px, tinggi 44px) supaya tidak perlu
- * menggeser tata letak lagi. Jangan diisi dari sini.
  */
 export default function Footer() {
   return (
@@ -123,12 +118,6 @@ export default function Footer() {
             <p className="label">Jl. Srikaya No. 5 · Klojen, Malang</p>
             <p className="label">Buka tiap hari · 10.00 – 01.00 WIB</p>
 
-            {/* Saklar manual efek suasana. Slotnya sudah dipesan di
-                sections.css (lebar 240px, tinggi 44px), jadi tata letak
-                footer tidak bergeser. */}
-            <div className="kaki__slot" data-suasana-slot>
-              <SuasanaSwitch />
-            </div>
           </div>
         </div>
       </div>

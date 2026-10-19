@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 
-import { EVENT_SUASANA, suasanaAwal } from "@/components/SuasanaSwitch";
 import { ARC_BOUNDS, ARC_REACH, lightPhases, sampleArc } from "@/lib/lightPhases";
 
 type Props = {
@@ -49,17 +48,6 @@ type Props = {
  * Lampu dalam seksi senja tidak ikut busur. Tiga titik lampu itu dikendalikan
  * masa tampil seksi senja sendiri (`--lampu-nyala`), supaya titik pertama
  * menyala di dekat nol dan titik terakhir tepat saat pin lepas.
- *
- * Mode tenang: kalau pengguna mematikan "efek suasana" di footer (saklar di
- * SuasanaSwitch), halaman dikunci di fase senja tanpa pergeseran dan tanpa
- * pin. Perilaku ini sama dengan `prefers-reduced-motion: reduce`; bedanya
- * hanya sumber keputusannya (pilihan tersimpan vs preferensi sistem).
- *
- * Penanda `data-suasana="tenang"` sudah dipasang skrip inline di <head>
- * (app/layout.tsx) sebelum paint pertama, dan hanya bobot tiga lapisan latar
- * yang ikut dikunci di globals.css. Sisa tokennya (kertas, teks, aksen)
- * dirapikan di sini begitu halaman hidup — selisihnya sangat kecil dan tidak
- * terlihat.
  *
  * Tanpa JS halaman tinggal di fase siang (nilai default globals.css) dan
  * lampu tiga titik tetap mati; tidak ada konten yang bergantung pada busur.
@@ -144,7 +132,6 @@ export default function DayArc({
         ]);
         if (cancelled || milik !== token) return;
         // pengguna bisa mematikan efeknya selagi GSAP dimuat
-        if (suasanaAwal() === "tenang") return;
         gsap.registerPlugin(ScrollTrigger);
 
         // Fase awal: siang. ScrollTrigger di bawah langsung menimpanya dengan
@@ -353,36 +340,10 @@ export default function DayArc({
       }
     };
 
-    /**
-     * Satu-satunya pintu masuk: baca pilihan efektif, lalu pasang atau lepas.
-     * Dipanggil saat mount dan setiap kali saklar footer diubah.
-     */
-    const terapkan = () => {
-      const tenang = suasanaAwal() === "tenang";
-      root.dataset.suasana = tenang ? "tenang" : "bergerak";
-
-      // penanda preferensi sistem, dipakai untuk memeriksa; pilihan pengguna
-      // sendiri dicatat di data-suasana
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        root.dataset.lightMotion = "reduced";
-      } else {
-        delete root.dataset.lightMotion;
-      }
-
-      if (tenang) {
-        lepas();
-        pakuTenang();
-      } else {
-        void pasang();
-      }
-    };
-
-    terapkan();
-    window.addEventListener(EVENT_SUASANA, terapkan);
+    void pasang();
 
     return () => {
       cancelled = true;
-      window.removeEventListener(EVENT_SUASANA, terapkan);
       lepas();
     };
   }, [reach, pinTargetId, malamTargetId]);
