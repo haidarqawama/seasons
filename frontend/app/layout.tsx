@@ -36,14 +36,10 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Seasons Coffee Malang — Ngopi enak, cukup di dekatmu",
-  description:
-    "Coffee shop di Klojen, Malang. Buka setiap hari 10.00–01.00 WIB, indoor smoking area, ramah WFH, dan kopi signature Kosu OG. Order via GrabFood atau DM Instagram.",
+  title: "Seasons Coffee",
   icons: { icon: "/favicon.png" },
   openGraph: {
-    title: "Seasons Coffee Malang",
-    description:
-      "Whatever the seasons, we create a reason. Buka 10.00–01.00 WIB di Jl. Srikaya No. 5, Klojen, Malang.",
+    title: "Seasons Coffee",
     type: "website",
     locale: "id_ID",
   },
