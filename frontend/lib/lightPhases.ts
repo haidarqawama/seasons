@@ -7,8 +7,7 @@
  *   progress 0.50  →  17.30  · Lampu dinyalakan (senja)
  *   progress 1.00  →  23.00  · Malam        (gelap-hangat)
  *
- * Nilai warna diambil apa adanya dari tabel spec
- * (docs/superpowers/specs/2026-10-19-seasons-landing-redesign-design.md bagian 5).
+ * Nilai warna diambil apa adanya dari tabel spec awal (redesain 2026-10-19).
  * Rasio kontras di komentar dihitung memakai rumus WCAG 2.1, bukan diperkirakan;
  * pembuktian angkanya ada di /tmp/opencode/verifikasi-seasons/contrast.py.
  *
