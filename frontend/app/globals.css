@@ -3054,12 +3054,10 @@ html.motion [data-scan] {
   from {
     opacity: 0;
     transform: translateY(28px);
-    clip-path: inset(0 0 18% 0);
   }
   to {
     opacity: 1;
     transform: none;
-    clip-path: inset(0);
   }
 }
 @keyframes ticker {
