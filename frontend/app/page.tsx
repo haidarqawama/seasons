@@ -129,6 +129,9 @@ const MENU_OVERRIDES: Record<string, MenuOverride> = {
     note: "chicken katsu lembut dengan telur dan saus khas jepang, disajikan di atas nasi hangat.",
     best: true,
   },
+  "Chicken Teriyaki": {
+    note: "chicken katsu lembut dengan telur dan saus khas jepang, disajikan di atas nasi hangat.",
+  },
   "Beef Gyudon": {
     note: "irisan daging sapi empuk dimasak saus manis gurih ala jepang, disajikan di atas nasi.",
   },
@@ -167,6 +170,23 @@ const CATEGORY_NOTES: Record<string, string> = {
     "Mix platter untuk sharing · pizza tipis renyah · pasta rich & creamy",
 };
 
+// Chicken Teriyaki ada di BUKU MENU.pdf (idr 29k, MAIN MEALS) tapi tidak ada
+// di lib/menu.ts — disisipkan di lapisan ini saja supaya lib/menu.ts tidak
+// diubah. Posisi mengikuti urutan PDF: setelah Chicken Katsudon.
+const menuTabsView = menuTabs.map((tabItem) => {
+  if (tabItem.id !== "makanan") return tabItem;
+  return {
+    ...tabItem,
+    groups: tabItem.groups.map((group) => {
+      if (group.label !== "Main") return group;
+      const items = [...group.items];
+      const at = items.findIndex((i) => i.name === "Chicken Katsudon");
+      items.splice(at + 1, 0, { name: "Chicken Teriyaki", price: 29000 });
+      return { ...group, items };
+    }),
+  };
+});
+
 function Reveal({
   children,
   className = "",
@@ -180,7 +200,7 @@ function Reveal({
 export default function Home() {
   const [activeTab, setActiveTab] = useState(0);
   const [navScrolled, setNavScrolled] = useState(false);
-  const tab = menuTabs[activeTab];
+  const tab = menuTabsView[activeTab];
 
   useEffect(() => {
     const items = document.querySelectorAll<HTMLElement>(
@@ -310,7 +330,7 @@ export default function Home() {
             role="tablist"
             aria-label="Menu categories"
           >
-            {menuTabs.map((item, index) => (
+            {menuTabsView.map((item, index) => (
               <button
                 key={item.id}
                 role="tab"
