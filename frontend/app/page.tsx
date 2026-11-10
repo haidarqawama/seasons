@@ -14,7 +14,7 @@ const photos = {
   storefront: "/editorial/storefront.jpg",
 };
 const mapsUrl = "https://maps.app.goo.gl/NydA4GdXxdSARwV28";
-const mapsEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(cafe.addressLines.join(", "))}&output=embed`;
+const mapsEmbedUrl = `https://www.google.com/maps?q=Seasons+Malang,+Klojen,+Malang&output=embed&z=17&ll=-7.977399,112.6135296`;
 
 type MenuOverride = { note?: string; best?: boolean };
 
