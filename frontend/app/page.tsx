@@ -159,17 +159,6 @@ const MENU_OVERRIDES: Record<string, MenuOverride> = {
   },
 };
 
-// Microcopy penutup per kategori. Semua klaim diambil dari note di
-// lib/menu.ts / MENU_OVERRIDES — tidak ada bahan baru yang dikarang.
-const CATEGORY_NOTES: Record<string, string> = {
-  kopi: "Base aren · double espresso · beans full arabica",
-  "matcha-cokelat":
-    "Matcha bunga telang · dark choco, crumble oreo & pistachio",
-  mocktail: "Milk, juice & black tea based · creamy, rempah, floral",
-  makanan:
-    "Mix platter untuk sharing · pizza tipis renyah · pasta rich & creamy",
-};
-
 // Foto produk per item (frontend/public/menu-products/<slug>.jpg, 800×1200).
 // Item yang tidak ada di peta ini tetap statis — barisnya tidak bisa diklik.
 const PRODUCT_PHOTOS: Record<string, string> = {
@@ -348,7 +337,6 @@ export default function Home() {
                 priority
                 sizes="(max-width: 700px) 90vw, 52vw"
               />
-              <figcaption>01 / street view</figcaption>
             </figure>
           </Reveal>
         </section>
@@ -477,7 +465,6 @@ export default function Home() {
                     })}
                   </div>
                 ))}
-                <p className="board-note">{CATEGORY_NOTES[tab.id]}</p>
               </div>
             </div>
           </div>

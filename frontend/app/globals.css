@@ -2724,14 +2724,6 @@ html.motion [data-scan] {
   white-space: nowrap;
   font-weight: 400;
 }
-.board-note {
-  margin: 0;
-  padding-top: 15px;
-  border-top: 1px dotted rgba(246, 239, 227, 0.35);
-  font: 10px var(--font-mono);
-  letter-spacing: 0.08em;
-  opacity: 0.78;
-}
 .board-order {
   margin: 24px 0 0;
   font: 11px var(--font-mono);
