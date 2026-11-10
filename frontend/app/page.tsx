@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cafe, menuTabs, reviews, rupiah } from "@/lib/menu";
 
 const photos = {
@@ -170,6 +170,54 @@ const CATEGORY_NOTES: Record<string, string> = {
     "Mix platter untuk sharing · pizza tipis renyah · pasta rich & creamy",
 };
 
+// Foto produk per item (frontend/public/menu-products/<slug>.jpg, 800×1200).
+// Item yang tidak ada di peta ini tetap statis — barisnya tidak bisa diklik.
+const PRODUCT_PHOTOS: Record<string, string> = {
+  Gepecano: "/menu-products/gepecano.jpg",
+  "Mont Blanc": "/menu-products/mont-blanc.jpg",
+  "Americano Classic": "/menu-products/americano-classic.jpg",
+  "Americano Coconut": "/menu-products/americano-coconut.jpg",
+  "Ice Latte": "/menu-products/ice-latte.jpg",
+  "Ice Cappuccino": "/menu-products/ice-cappuccino.jpg",
+  "Kosu OG": "/menu-products/kosu-og.jpg",
+  "Kosu Awan Keju": "/menu-products/kosu-awan-keju.jpg",
+  "Kosu Plant Based": "/menu-products/kosu-plant-based.jpg",
+  Chocolate: "/menu-products/chocolate.jpg",
+  "Chocolate Hazelnut": "/menu-products/chocolate-hazelnut.jpg",
+  "Chocolate Banana Mint": "/menu-products/chocolate-banana-mint.jpg",
+  "Matcha Cloud Berry": "/menu-products/matcha-cloud-berry.jpg",
+  "Earthy Matcha": "/menu-products/earthy-matcha.jpg",
+  "Matcha Coconut": "/menu-products/matcha-coconut.jpg",
+  "Hot Americano": "/menu-products/hot-americano.jpg",
+  "Hot Magic": "/menu-products/hot-magic.jpg",
+  "Hot Cappuccino": "/menu-products/hot-cappuccino.jpg",
+  "Earthy Hot Matcha": "/menu-products/earthy-hot-matcha.jpg",
+  "Rona Muda": "/menu-products/rona-muda.jpg",
+  "Jam 5 Sore": "/menu-products/jam-5-sore.jpg",
+  "Usai Hujan": "/menu-products/usai-hujan.jpg",
+  "Mawar Gugur": "/menu-products/mawar-gugur.jpg",
+  "French Fries Cheese": "/menu-products/french-fries-cheese.jpg",
+  "Mushroom Crispy": "/menu-products/mushroom-crispy.jpg",
+  "Onion Ring": "/menu-products/onion-ring.jpg",
+  "Mix Platter": "/menu-products/mix-platter.jpg",
+  "Tahu Cabe Garam": "/menu-products/tahu-cabe-garam.jpg",
+  "Cookies n Cream Lava Toast":
+    "/menu-products/cookies-n-cream-lava-toast.jpg",
+  Cheesy: "/menu-products/cheesy.jpg",
+  "Beef Supreme": "/menu-products/beef-supreme.jpg",
+  "Corn & Mushroom": "/menu-products/corn-mushroom.jpg",
+  "Chicken Pop Sambal Matah":
+    "/menu-products/chicken-pop-sambal-matah.jpg",
+  "Chicken Teriyaki": "/menu-products/chicken-teriyaki.jpg",
+  "Beef Gyudon": "/menu-products/beef-gyudon.jpg",
+  "Salted Egg Chicken Rice":
+    "/menu-products/salted-egg-chicken-rice.jpg",
+  "Nasi Goreng Jawa": "/menu-products/nasi-goreng-jawa.jpg",
+  "Spaghetti Carbonara": "/menu-products/spaghetti-carbonara.jpg",
+  Bolognese: "/menu-products/bolognese.jpg",
+  "Aglio Olio": "/menu-products/aglio-olio.jpg",
+};
+
 // Chicken Teriyaki ada di BUKU MENU.pdf (idr 29k, MAIN MEALS) tapi tidak ada
 // di lib/menu.ts — disisipkan di lapisan ini saja supaya lib/menu.ts tidak
 // diubah. Posisi mengikuti urutan PDF: setelah Chicken Katsudon.
@@ -200,6 +248,14 @@ function Reveal({
 export default function Home() {
   const [activeTab, setActiveTab] = useState(0);
   const [navScrolled, setNavScrolled] = useState(false);
+  const [productPhoto, setProductPhoto] = useState<{
+    name: string;
+    price: number;
+    note: string;
+    src: string;
+  } | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const originRowRef = useRef<HTMLElement | null>(null);
   const tab = menuTabsView[activeTab];
 
   useEffect(() => {
@@ -224,6 +280,30 @@ export default function Home() {
     window.addEventListener("scroll", updateNav, { passive: true });
     return () => window.removeEventListener("scroll", updateNav);
   }, []);
+
+  // Lightbox: kunci scroll body, fokus ke tombol tutup, tutup dengan Escape.
+  useEffect(() => {
+    if (!productPhoto) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setProductPhoto(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [productPhoto]);
+
+  // Setelah modal tertutup, kembalikan fokus ke row yang tadi membukanya.
+  useEffect(() => {
+    if (productPhoto) return;
+    const row = originRowRef.current;
+    originRowRef.current = null;
+    if (row?.isConnected) row.focus();
+  }, [productPhoto]);
 
   return (
     <div className="playground" id="top">
@@ -359,18 +439,53 @@ export default function Home() {
                   const override = MENU_OVERRIDES[item.name];
                   const note = override?.note ?? item.note;
                   const best = override?.best ?? item.best;
+                  const photoSrc = PRODUCT_PHOTOS[item.name];
+                  const openPhoto = (el: HTMLElement) => {
+                    originRowRef.current = el;
+                    setProductPhoto({
+                      name: item.name,
+                      price: item.price,
+                      note: note || "",
+                      src: photoSrc,
+                    });
+                  };
                   return (
                     <div
-                      className="board-row"
+                      className={`board-row${photoSrc ? " photo-row" : ""}`}
                       key={item.name}
                       style={
                         { "--delay": `${index * 55}ms` } as React.CSSProperties
+                      }
+                      role={photoSrc ? "button" : undefined}
+                      tabIndex={photoSrc ? 0 : undefined}
+                      aria-label={
+                        photoSrc ? `Lihat foto ${item.name}` : undefined
+                      }
+                      onClick={
+                        photoSrc
+                          ? (e) => openPhoto(e.currentTarget)
+                          : undefined
+                      }
+                      onKeyDown={
+                        photoSrc
+                          ? (e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                openPhoto(e.currentTarget);
+                              }
+                            }
+                          : undefined
                       }
                     >
                       <span>{String(index + 1).padStart(2, "0")}</span>
                       <strong>
                         {item.name}
                         {best && <span className="pick">house pick</span>}
+                        {photoSrc && (
+                          <span className="row-go" aria-hidden="true">
+                            ↗
+                          </span>
+                        )}
                       </strong>
                       <i />
                       <small>{note || ""}</small>
@@ -569,6 +684,43 @@ export default function Home() {
         <a href={cafe.instagram}>{cafe.instagramHandle}</a>
         <span>Jl. Srikaya No. 5, Malang</span>
       </footer>
+      {productPhoto && (
+        <div className="lightbox" onClick={() => setProductPhoto(null)}>
+          <div
+            className="lightbox__panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label={productPhoto.name}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              ref={closeRef}
+              type="button"
+              className="lightbox__close"
+              aria-label="Tutup foto"
+              onClick={() => setProductPhoto(null)}
+            >
+              ✕
+            </button>
+            <figure className="lightbox__shot">
+              <Image
+                src={productPhoto.src}
+                alt={productPhoto.name}
+                width={800}
+                height={1200}
+              />
+            </figure>
+            <div className="lightbox__info">
+              <p className="play-label">MENU / PHOTO</p>
+              <h3>{productPhoto.name}</h3>
+              <p className="lightbox__price">{rupiah(productPhoto.price)}</p>
+              {productPhoto.note && (
+                <p className="lightbox__note">{productPhoto.note}</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

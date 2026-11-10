@@ -2768,6 +2768,164 @@ html.motion [data-scan] {
 .menu-section {
   --focus: var(--color-sage);
 }
+
+/* ---------- lightbox foto produk ---------- */
+.photo-row {
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.photo-row:hover {
+  background: rgba(246, 239, 227, 0.05);
+}
+.photo-row .row-go {
+  display: inline-block;
+  margin-left: 9px;
+  font: 11px/1 var(--font-mono);
+  color: var(--accent);
+  opacity: 0.5;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.photo-row:hover .row-go,
+.photo-row:focus-visible .row-go {
+  opacity: 1;
+  transform: translate(2px, -2px);
+}
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--ink) 80%, transparent);
+  backdrop-filter: blur(7px);
+  animation: lbIn 0.22s ease both;
+}
+.lightbox__panel {
+  position: relative;
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  max-width: min(860px, 100%);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 26px;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  animation: lbPop 0.3s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+}
+.lightbox__shot {
+  margin: 0;
+  flex: none;
+  padding: 12px;
+  background: #12302c;
+  border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.lightbox__shot img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 76vh;
+  object-fit: contain;
+}
+.lightbox__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 14px var(--font-mono);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.lightbox__close:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.lightbox__info {
+  min-width: 0;
+  max-width: 340px;
+  padding-right: 36px;
+}
+.lightbox__info .play-label {
+  opacity: 0.7;
+}
+.lightbox__info h3 {
+  margin: 12px 0 8px;
+  font: 400 clamp(30px, 3.2vw, 44px) / 1.02 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.lightbox__price {
+  margin: 0 0 14px;
+  font: 12px var(--font-mono);
+  letter-spacing: 0.08em;
+}
+.lightbox__note {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  opacity: 0.78;
+}
+@keyframes lbIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes lbPop {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 767px) {
+  .lightbox {
+    padding: 14px;
+  }
+  .lightbox__panel {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 16px;
+    max-height: 86vh;
+  }
+  .lightbox__shot {
+    padding: 10px;
+  }
+  .lightbox__shot img {
+    max-height: 54vh;
+  }
+  .lightbox__info {
+    max-width: none;
+    padding-right: 0;
+  }
+  .lightbox__info h3 {
+    font-size: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lightbox,
+  .lightbox__panel {
+    animation: none;
+  }
+}
 .brew-section {
   display: grid;
   grid-template-columns: 1fr 1fr;
