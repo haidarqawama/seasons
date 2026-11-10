@@ -3203,7 +3203,7 @@ html.motion [data-scan] {
     flex-wrap: wrap;
   }
   .play-footer span:last-child {
-    width: 100%;
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
