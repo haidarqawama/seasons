@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { cafe, menuTabs, reviews, rupiah } from "@/lib/menu";
 
 const photos = {
@@ -235,6 +235,13 @@ const menuTabsView = menuTabs.map((tabItem) => {
   };
 });
 
+// Item pertama pada tab yang punya foto; kalau tab tidak punya foto sama
+// sekali, pakai item pertama sebagai pilihan awal panel foto.
+function firstPhotoItem(tabItem: (typeof menuTabsView)[number]): string {
+  const items = tabItem.groups.flatMap((group) => group.items);
+  return (items.find((item) => PRODUCT_PHOTOS[item.name]) ?? items[0]).name;
+}
+
 function Reveal({
   children,
   className = "",
@@ -248,15 +255,16 @@ function Reveal({
 export default function Home() {
   const [activeTab, setActiveTab] = useState(0);
   const [navScrolled, setNavScrolled] = useState(false);
-  const [productPhoto, setProductPhoto] = useState<{
-    name: string;
-    price: number;
-    note: string;
-    src: string;
-  } | null>(null);
-  const closeRef = useRef<HTMLButtonElement | null>(null);
-  const originRowRef = useRef<HTMLElement | null>(null);
+  const [selectedName, setSelectedName] = useState(() =>
+    firstPhotoItem(menuTabsView[0]),
+  );
   const tab = menuTabsView[activeTab];
+  const tabItems = tab.groups.flatMap((group) => group.items);
+  const selectedItem =
+    tabItems.find((item) => item.name === selectedName) ?? tabItems[0];
+  const selectedPhoto = PRODUCT_PHOTOS[selectedItem.name];
+  const selectedNote =
+    MENU_OVERRIDES[selectedItem.name]?.note ?? selectedItem.note ?? "";
 
   useEffect(() => {
     const items = document.querySelectorAll<HTMLElement>(
@@ -280,30 +288,6 @@ export default function Home() {
     window.addEventListener("scroll", updateNav, { passive: true });
     return () => window.removeEventListener("scroll", updateNav);
   }, []);
-
-  // Lightbox: kunci scroll body, fokus ke tombol tutup, tutup dengan Escape.
-  useEffect(() => {
-    if (!productPhoto) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setProductPhoto(null);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [productPhoto]);
-
-  // Setelah modal tertutup, kembalikan fokus ke row yang tadi membukanya.
-  useEffect(() => {
-    if (productPhoto) return;
-    const row = originRowRef.current;
-    originRowRef.current = null;
-    if (row?.isConnected) row.focus();
-  }, [productPhoto]);
 
   return (
     <div className="playground" id="top">
@@ -405,97 +389,97 @@ export default function Home() {
             </div>
             <p>Pick a lane. Every category gets its own counter mood.</p>
           </Reveal>
-          <div
-            className="menu-tabs"
-            role="tablist"
-            aria-label="Menu categories"
-          >
-            {menuTabsView.map((item, index) => (
-              <button
-                key={item.id}
-                role="tab"
-                aria-selected={activeTab === index}
-                className={`menu-tab accent-${index}`}
-                onClick={() => setActiveTab(index)}
+          <div className="menu-stage">
+            <figure className="menu-photo-panel">
+              <div
+                className={`menu-photo${selectedPhoto ? "" : " menu-photo--empty"}`}
               >
-                {item.label}
-              </button>
-            ))}
-          </div>
-          <div
-            className={`menu-board accent-${activeTab} menu-board--tall`}
-            role="region"
-            aria-label={`Menu ${tab.label}`}
-            tabIndex={0}
-            aria-live="polite"
-          >
-            <div className="board-top">
-              <span>SEASONS / {tab.label}</span>
-            </div>
-            {tab.groups.map((group) => (
-              <div className="board-group" key={group.label}>
-                <h3>{group.label}</h3>
-                {group.items.map((item, index) => {
-                  const override = MENU_OVERRIDES[item.name];
-                  const note = override?.note ?? item.note;
-                  const best = override?.best ?? item.best;
-                  const photoSrc = PRODUCT_PHOTOS[item.name];
-                  const openPhoto = (el: HTMLElement) => {
-                    originRowRef.current = el;
-                    setProductPhoto({
-                      name: item.name,
-                      price: item.price,
-                      note: note || "",
-                      src: photoSrc,
-                    });
-                  };
-                  return (
-                    <div
-                      className={`board-row${photoSrc ? " photo-row" : ""}`}
-                      key={item.name}
-                      style={
-                        { "--delay": `${index * 55}ms` } as React.CSSProperties
-                      }
-                      role={photoSrc ? "button" : undefined}
-                      tabIndex={photoSrc ? 0 : undefined}
-                      aria-label={
-                        photoSrc ? `Lihat foto ${item.name}` : undefined
-                      }
-                      onClick={
-                        photoSrc
-                          ? (e) => openPhoto(e.currentTarget)
-                          : undefined
-                      }
-                      onKeyDown={
-                        photoSrc
-                          ? (e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                openPhoto(e.currentTarget);
-                              }
-                            }
-                          : undefined
-                      }
-                    >
-                      <span>{String(index + 1).padStart(2, "0")}</span>
-                      <strong>
-                        {item.name}
-                        {best && <span className="pick">house pick</span>}
-                        {photoSrc && (
-                          <span className="row-go" aria-hidden="true">
-                            ↗
-                          </span>
-                        )}
-                      </strong>
-                      <i />
-                      <small>{note || ""}</small>
-                      <b>{rupiah(item.price)}</b>
-                    </div>
-                  );
-                })}
+                {selectedPhoto ? (
+                  <Image
+                    key={selectedName}
+                    src={selectedPhoto}
+                    alt={selectedItem.name}
+                    fill
+                    sizes="(max-width: 767px) 100vw, 46vw"
+                    className="menu-photo-img"
+                  />
+                ) : (
+                  <span className="menu-photo-empty">photo coming soon</span>
+                )}
               </div>
-            ))}
-            <p className="board-note">{CATEGORY_NOTES[tab.id]}</p>
+              <figcaption className="menu-strip">
+                <span className="menu-strip-name">{selectedItem.name}</span>
+                <span className="menu-strip-note">{selectedNote}</span>
+              </figcaption>
+            </figure>
+            <div className="menu-stage-list">
+              <div
+                className="menu-tabs"
+                role="tablist"
+                aria-label="Menu categories"
+              >
+                {menuTabsView.map((item, index) => (
+                  <button
+                    key={item.id}
+                    role="tab"
+                    aria-selected={activeTab === index}
+                    className={`menu-tab accent-${index}`}
+                    onClick={() => {
+                      setActiveTab(index);
+                      setSelectedName(firstPhotoItem(menuTabsView[index]));
+                      document
+                        .querySelector(".menu-board")
+                        ?.scrollTo({ top: 0 });
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <div
+                className={`menu-board accent-${activeTab} menu-board--tall`}
+                role="region"
+                aria-label={`Menu ${tab.label}`}
+                tabIndex={0}
+                aria-live="polite"
+              >
+                <div className="board-top">
+                  <span>SEASONS / {tab.label}</span>
+                </div>
+                {tab.groups.map((group) => (
+                  <div className="board-group" key={group.label}>
+                    <h3>{group.label}</h3>
+                    {group.items.map((item, index) => {
+                      const override = MENU_OVERRIDES[item.name];
+                      const best = override?.best ?? item.best;
+                      return (
+                        <button
+                          type="button"
+                          className="board-row"
+                          key={item.name}
+                          aria-pressed={item.name === selectedItem.name}
+                          style={
+                            {
+                              "--delay": `${index * 55}ms`,
+                            } as React.CSSProperties
+                          }
+                          onClick={() => setSelectedName(item.name)}
+                        >
+                          <span>{String(index + 1).padStart(2, "0")}</span>
+                          <strong>
+                            {item.name}
+                            {best && <span className="pick">house pick</span>}
+                          </strong>
+                          <i />
+                          <b>{rupiah(item.price)}</b>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+                <p className="board-note">{CATEGORY_NOTES[tab.id]}</p>
+              </div>
+            </div>
           </div>
           <p className="board-order">
             Order online: <a href={cafe.grabfood}>GrabFood ↗</a>
@@ -684,43 +668,6 @@ export default function Home() {
         <a href={cafe.instagram}>{cafe.instagramHandle}</a>
         <span>Jl. Srikaya No. 5, Malang</span>
       </footer>
-      {productPhoto && (
-        <div className="lightbox" onClick={() => setProductPhoto(null)}>
-          <div
-            className="lightbox__panel"
-            role="dialog"
-            aria-modal="true"
-            aria-label={productPhoto.name}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              ref={closeRef}
-              type="button"
-              className="lightbox__close"
-              aria-label="Tutup foto"
-              onClick={() => setProductPhoto(null)}
-            >
-              ✕
-            </button>
-            <figure className="lightbox__shot">
-              <Image
-                src={productPhoto.src}
-                alt={productPhoto.name}
-                width={800}
-                height={1200}
-              />
-            </figure>
-            <div className="lightbox__info">
-              <p className="play-label">MENU / PHOTO</p>
-              <h3>{productPhoto.name}</h3>
-              <p className="lightbox__price">{rupiah(productPhoto.price)}</p>
-              {productPhoto.note && (
-                <p className="lightbox__note">{productPhoto.note}</p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
