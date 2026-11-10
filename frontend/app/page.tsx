@@ -5,12 +5,16 @@ import { useEffect, useState } from "react";
 import { cafe, menuTabs, reviews, rupiah } from "@/lib/menu";
 
 const photos = {
-  hero: "/editorial/hero.jpg", facade: "/editorial/facade.jpg",
-  process: "/editorial/process.jpg", gallery: "/editorial/gallery.jpg",
-  night: "/editorial/night.jpg", detail: "/editorial/detail.jpg",
+  hero: "/editorial/hero.jpg",
+  facade: "/editorial/facade.jpg",
+  process: "/editorial/process.jpg",
+  gallery: "/editorial/gallery.jpg",
+  night: "/editorial/night.jpg",
+  detail: "/editorial/detail.jpg",
   storefront: "/editorial/storefront.jpg",
 };
 const mapsUrl = "https://maps.app.goo.gl/NydA4GdXxdSARwV28";
+const mapsEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(cafe.addressLines.join(", "))}&output=embed`;
 
 type MenuOverride = { note?: string; best?: boolean };
 
@@ -19,67 +23,157 @@ type MenuOverride = { note?: string; best?: boolean };
 // Item yang tidak ada di sini (Hot, Americano Coconut) tetap pakai isi menu.ts.
 const MENU_OVERRIDES: Record<string, MenuOverride> = {
   // BLACK
-  Gepecano: { note: "Based americano dengan tambahan green apple yang membuat rasa lebih fruty, sweet dan segar", best: false },
-  Berrycano: { note: "Based americano dengan tambahan strawberry puree yang membuat rasa lebih fruty, sweet dan segar" },
-  "Mont Blanc": { note: "Based americano dengan tambahan flavor orange dan cloud foam yang membuat rasa lebih asam, creamy dan rempah" },
-  "Americano Classic": { note: "Kopi hitam dengan beans full arabica based non sugar dengan aroma dan rasa yang lebih fruty dan sweet" },
+  Gepecano: {
+    note: "Based americano dengan tambahan green apple yang membuat rasa lebih fruty, sweet dan segar",
+    best: false,
+  },
+  Berrycano: {
+    note: "Based americano dengan tambahan strawberry puree yang membuat rasa lebih fruty, sweet dan segar",
+  },
+  "Mont Blanc": {
+    note: "Based americano dengan tambahan flavor orange dan cloud foam yang membuat rasa lebih asam, creamy dan rempah",
+  },
+  "Americano Classic": {
+    note: "Kopi hitam dengan beans full arabica based non sugar dengan aroma dan rasa yang lebih fruty dan sweet",
+  },
   // WHITE
   "Ice Latte": { note: "Kopi double espresso ditambah susu based no sugar" },
-  "Ice Cappuccino": { note: "Kopi double espresso ditambah susu based no sugar dan diberi topping coklat tiramisu" },
-  "Dirty Latte": { note: "Kopi double espresso ditambah susu oat based no sugar dengan gelas yang dingin (Tanpa es batu)" },
+  "Ice Cappuccino": {
+    note: "Kopi double espresso ditambah susu based no sugar dan diberi topping coklat tiramisu",
+  },
+  "Dirty Latte": {
+    note: "Kopi double espresso ditambah susu oat based no sugar dengan gelas yang dingin (Tanpa es batu)",
+  },
   // CHOCOLATE
-  Chocolate: { note: "Dark Choco vanilla diberi topping foam dan crumble oreo" },
-  "Chocolate Hazelnut": { note: "Dark choco dengan aroma nutty dan diberi topping foam dan crumble pistachio" },
-  "Chocolate Banana Mint": { note: "Dark Choco rasa pisang dengan sentuhan mint yang lebih segar ditambah foam dan crumble red velvet" },
+  Chocolate: {
+    note: "Dark Choco vanilla diberi topping foam dan crumble oreo",
+  },
+  "Chocolate Hazelnut": {
+    note: "Dark choco dengan aroma nutty dan diberi topping foam dan crumble pistachio",
+  },
+  "Chocolate Banana Mint": {
+    note: "Dark Choco rasa pisang dengan sentuhan mint yang lebih segar ditambah foam dan crumble red velvet",
+  },
   // SIGNATURE KOSU
-  "Kosu OG": { note: "Es kopi susu originalnya seasons dengan based aren yang lebih creamy" },
-  "Kosu Awan Keju": { note: "Es kopi susu aroma rempah dengan foam keju yang lebih creamy" },
-  "Kosu Plant Based": { note: "Es kopi susu plant based menggunakan susu oat yang lebih creamy dan nutty" },
-  "Earl Grey Milk Tea": { note: "perpaduan teh Earl Grey aromatik dengan susu creamy yang lembut, menghadirkan rasa floral citrus khas bergamot" },
+  "Kosu OG": {
+    note: "Es kopi susu originalnya seasons dengan based aren yang lebih creamy",
+  },
+  "Kosu Awan Keju": {
+    note: "Es kopi susu aroma rempah dengan foam keju yang lebih creamy",
+  },
+  "Kosu Plant Based": {
+    note: "Es kopi susu plant based menggunakan susu oat yang lebih creamy dan nutty",
+  },
+  "Earl Grey Milk Tea": {
+    note: "perpaduan teh Earl Grey aromatik dengan susu creamy yang lembut, menghadirkan rasa floral citrus khas bergamot",
+  },
   // MATCHA
-  "Matcha Cloud Berry": { note: "Matcha yang dibuat cloud foam ditambah strawberry puree yang lebih fruty dan creamy" },
-  "Earthy Matcha": { note: "Matcha puree dengan susu tambahan bunga telang yang memberi warna alami pada susu" },
-  "Matcha Coconut": { note: "Matcha yang dibuat cloud dengan larutan kelapa yang lebih seger dan creamy" },
+  "Matcha Cloud Berry": {
+    note: "Matcha yang dibuat cloud foam ditambah strawberry puree yang lebih fruty dan creamy",
+  },
+  "Earthy Matcha": {
+    note: "Matcha puree dengan susu tambahan bunga telang yang memberi warna alami pada susu",
+  },
+  "Matcha Coconut": {
+    note: "Matcha yang dibuat cloud dengan larutan kelapa yang lebih seger dan creamy",
+  },
   // MOCKTAIL
-  "Rona Muda": { note: "Mocktail milk based yang lebih creamy dan fruty, rasa nya lebih ke yoghurt berry" },
-  "Jam 5 Sore": { note: "Mocktail based juice yang lebih seger dengan aroma rempah yang kuat" },
-  "Usai Hujan": { note: "Mocktail based black tea yang dominan ke floral dengan tambahan cloud foam yang creamy" },
-  "Mawar Gugur": { note: "Mocktail based teh rose yang lebih dominan ke asam dan aroma floral" },
+  "Rona Muda": {
+    note: "Mocktail milk based yang lebih creamy dan fruty, rasa nya lebih ke yoghurt berry",
+  },
+  "Jam 5 Sore": {
+    note: "Mocktail based juice yang lebih seger dengan aroma rempah yang kuat",
+  },
+  "Usai Hujan": {
+    note: "Mocktail based black tea yang dominan ke floral dengan tambahan cloud foam yang creamy",
+  },
+  "Mawar Gugur": {
+    note: "Mocktail based teh rose yang lebih dominan ke asam dan aroma floral",
+  },
   // SNACKS
-  "French Fries Cheese": { note: "kentang goreng renyah disajikan dengan saus keju creamy." },
-  "Mushroom Crispy": { note: "Jamur goreng tepung yang renyah di luar dan juicy di dalam." },
-  "Onion Ring": { note: "Bawang Bombai renyah disajikan dengan saus keju pedas & manis." },
-  "Mix Platter": { note: "kombinasi kentang goreng, onion ring, sosis, dan chicken nugget. cocok buat sharing." },
-  "Tahu Cabe Garam": { note: "Tahu goreng renyah dengan taburan cabe bawang putih, dan bumbu garam gurih yang harum." },
-  "Cookies n Cream Lava Toast": { note: "toast hangat dengan isian cream lumer dan remahan oreo." },
+  "French Fries Cheese": {
+    note: "kentang goreng renyah disajikan dengan saus keju creamy.",
+  },
+  "Mushroom Crispy": {
+    note: "Jamur goreng tepung yang renyah di luar dan juicy di dalam.",
+  },
+  "Onion Ring": {
+    note: "Bawang Bombai renyah disajikan dengan saus keju pedas & manis.",
+  },
+  "Mix Platter": {
+    note: "kombinasi kentang goreng, onion ring, sosis, dan chicken nugget. cocok buat sharing.",
+  },
+  "Tahu Cabe Garam": {
+    note: "Tahu goreng renyah dengan taburan cabe bawang putih, dan bumbu garam gurih yang harum.",
+  },
+  "Cookies n Cream Lava Toast": {
+    note: "toast hangat dengan isian cream lumer dan remahan oreo.",
+  },
   // PIZZA
-  Cheesy: { note: "pizza bolognese dengan keju melimpah dan isian sosis yang savory." },
-  "Beef Supreme": { note: "pizza dengan saus bolognese kaya rasa, daging melimpah, dan keju yang gurih.", best: true },
-  "Corn & Mushroom": { note: "perpaduan rasa segar dan creamy dengan sentuhan sayur dan keju yang ringan." },
+  Cheesy: {
+    note: "pizza bolognese dengan keju melimpah dan isian sosis yang savory.",
+  },
+  "Beef Supreme": {
+    note: "pizza dengan saus bolognese kaya rasa, daging melimpah, dan keju yang gurih.",
+    best: true,
+  },
+  "Corn & Mushroom": {
+    note: "perpaduan rasa segar dan creamy dengan sentuhan sayur dan keju yang ringan.",
+  },
   // MAIN
-  "Chicken Pop Sambal Matah": { note: "chicken pop renyah dipadu sambal matah segar dengan aroma serai dan bawang.", best: true },
-  "Chicken Katsudon": { note: "chicken katsu lembut dengan telur dan saus khas jepang, disajikan di atas nasi hangat.", best: true },
-  "Beef Gyudon": { note: "irisan daging sapi empuk dimasak saus manis gurih ala jepang, disajikan di atas nasi." },
-  "Japanese Katsu Curry": { note: "chicken katsu crispy dengan saus kari jepang yang kental dan mild, lengkap dengan nasi." },
-  "Salted Egg Chicken Rice": { note: "ayam crispy dengan saus telur asin creamy yang gurih, disajikan hangat bersama nasi putih." },
-  "Nasi Goreng Jawa": { note: "nasi goreng tradisional dengan bumbu jawa khas harum dan penuh rasa." },
-  "Mie Goreng Jawa": { note: "mie goreng jawa dengan bumbu manis gurih, sayur, dan aroma smokey yang khas." },
+  "Chicken Pop Sambal Matah": {
+    note: "chicken pop renyah dipadu sambal matah segar dengan aroma serai dan bawang.",
+    best: true,
+  },
+  "Chicken Katsudon": {
+    note: "chicken katsu lembut dengan telur dan saus khas jepang, disajikan di atas nasi hangat.",
+    best: true,
+  },
+  "Beef Gyudon": {
+    note: "irisan daging sapi empuk dimasak saus manis gurih ala jepang, disajikan di atas nasi.",
+  },
+  "Japanese Katsu Curry": {
+    note: "chicken katsu crispy dengan saus kari jepang yang kental dan mild, lengkap dengan nasi.",
+  },
+  "Salted Egg Chicken Rice": {
+    note: "ayam crispy dengan saus telur asin creamy yang gurih, disajikan hangat bersama nasi putih.",
+  },
+  "Nasi Goreng Jawa": {
+    note: "nasi goreng tradisional dengan bumbu jawa khas harum dan penuh rasa.",
+  },
+  "Mie Goreng Jawa": {
+    note: "mie goreng jawa dengan bumbu manis gurih, sayur, dan aroma smokey yang khas.",
+  },
   // PASTA
-  "Spaghetti Carbonara": { note: "spaghetti creamy dengan saus keju dan susu yang lembut, gurih dan comforting." },
-  Bolognese: { note: "saus daging tomat yang rich dan savory berpadu dengan spaghetti al dente." },
-  "Aglio Olio": { note: "spaghetti dengan olive oil, bawang putih dan cabai, simple dengan rasa yang bold." },
+  "Spaghetti Carbonara": {
+    note: "spaghetti creamy dengan saus keju dan susu yang lembut, gurih dan comforting.",
+  },
+  Bolognese: {
+    note: "saus daging tomat yang rich dan savory berpadu dengan spaghetti al dente.",
+  },
+  "Aglio Olio": {
+    note: "spaghetti dengan olive oil, bawang putih dan cabai, simple dengan rasa yang bold.",
+  },
 };
 
 // Microcopy penutup per kategori. Semua klaim diambil dari note di
 // lib/menu.ts / MENU_OVERRIDES — tidak ada bahan baru yang dikarang.
 const CATEGORY_NOTES: Record<string, string> = {
   kopi: "Base aren · double espresso · beans full arabica",
-  "matcha-cokelat": "Matcha bunga telang · dark choco, crumble oreo & pistachio",
+  "matcha-cokelat":
+    "Matcha bunga telang · dark choco, crumble oreo & pistachio",
   mocktail: "Milk, juice & black tea based · creamy, rempah, floral",
-  makanan: "Mix platter untuk sharing · pizza tipis renyah · pasta rich & creamy",
+  makanan:
+    "Mix platter untuk sharing · pizza tipis renyah · pasta rich & creamy",
 };
 
-function Reveal({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+function Reveal({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return <div className={`play-reveal ${className}`}>{children}</div>;
 }
 
@@ -89,10 +183,17 @@ export default function Home() {
   const tab = menuTabs[activeTab];
 
   useEffect(() => {
-    const items = document.querySelectorAll<HTMLElement>(".play-reveal, .board-row, .brew-step, .gallery-shot");
-    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
-      if (entry.isIntersecting) (entry.target as HTMLElement).dataset.in = "true";
-    }), { threshold: 0.14 });
+    const items = document.querySelectorAll<HTMLElement>(
+      ".play-reveal, .board-row, .brew-step, .gallery-shot",
+    );
+    const observer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (entry.isIntersecting)
+            (entry.target as HTMLElement).dataset.in = "true";
+        }),
+      { threshold: 0.14 },
+    );
     items.forEach((item) => observer.observe(item));
     return () => observer.disconnect();
   }, [activeTab]);
@@ -104,28 +205,350 @@ export default function Home() {
     return () => window.removeEventListener("scroll", updateNav);
   }, []);
 
-  return <div className="playground" id="top">
-    <header className={`play-nav ${navScrolled ? "play-nav-scrolled" : ""}`}><a href="#top" className="play-logo"><Image src="/brand/logo-black.png" alt="Seasons Coffee Malang" width={1080} height={1080} priority className="play-logo-light" /><Image src="/brand/logo-white.png" alt="" width={1080} height={1080} priority className="play-logo-dark" /></a><nav aria-label="Main navigation"><a href="#menu">Menu</a><a href="#bar">Counter</a><a href="#visit">Visit</a></nav><a className="nav-order" href={cafe.grabfood}>Order ahead <b>↗</b></a></header>
-    <main>
-      <section className="play-hero">
-        <Reveal className="hero-copy"><p className="hero-brand">SEASONS <span>COFFEE</span></p><h1><span>Your daily</span><em>good cup.</em></h1><p>Good drinks, a long table, and enough reason to stay for one more round.</p><div className="hero-actions"><a className="play-button" href="#menu">View menu <span>↓</span></a><a className="play-button order-ahead" href={cafe.grabfood}>Order ahead <span>↗</span></a></div></Reveal>
-        <Reveal className="hero-visual"><figure className="hero-photo"><Image src={photos.hero} alt="Seasons Coffee Malang seen from the street, canopy stretched over the front terrace" fill priority sizes="(max-width: 700px) 90vw, 52vw" /><figcaption>01 / street view</figcaption></figure><span className="steam steam-a" aria-hidden="true" /><span className="steam steam-b" aria-hidden="true" /></Reveal>
-      </section>
-      <aside className="visit-strip" aria-label="Informasi Seasons Coffee"><span>OPEN DAILY</span><i aria-hidden="true" /><span>10.00—01.00 WIB</span><p>Slow coffee, easy stays.</p></aside>
+  return (
+    <div className="playground" id="top">
+      <header className={`play-nav ${navScrolled ? "play-nav-scrolled" : ""}`}>
+        <a href="#top" className="play-logo">
+          <Image
+            src="/brand/logo-hijau.png"
+            alt="Seasons Coffee Malang"
+            width={1080}
+            height={1080}
+            priority
+            className="play-logo-light"
+          />
+          <Image
+            src="/brand/logo-white.png"
+            alt=""
+            width={1080}
+            height={1080}
+            priority
+            className="play-logo-dark"
+          />
+        </a>
+        <nav aria-label="Main navigation">
+          <a href="#menu">Menu</a>
+          <a href="#bar">Counter</a>
+          <a href="#visit">Visit</a>
+        </nav>
+        <a className="nav-order" href={cafe.grabfood}>
+          Order ahead <b>↗</b>
+        </a>
+      </header>
+      <main>
+        <section className="play-hero">
+          <Reveal className="hero-copy">
+            <h1>
+              <span>Your daily</span>
+              <em>good cup.</em>
+            </h1>
+            <p>
+              Good drinks, a long table, and enough reason to stay for one more
+              round.
+            </p>
+            <div className="hero-actions">
+              <a className="play-button" href="#menu">
+                View menu <span>↓</span>
+              </a>
+              <a className="play-button order-ahead" href={cafe.grabfood}>
+                Order ahead <span>↗</span>
+              </a>
+            </div>
+          </Reveal>
+          <Reveal className="hero-visual">
+            <figure className="hero-photo">
+              <Image
+                src={photos.hero}
+                alt="Seasons Coffee Malang seen from the street, canopy stretched over the front terrace"
+                fill
+                priority
+                sizes="(max-width: 700px) 90vw, 52vw"
+              />
+              <figcaption>01 / street view</figcaption>
+            </figure>
+          </Reveal>
+        </section>
+        <aside className="visit-strip" aria-label="Informasi Seasons Coffee">
+          <span>OPEN DAILY</span>
+          <i aria-hidden="true" />
+          <span>10.00—01.00 WIB</span>
+          <p>Slow coffee, easy stays.</p>
+        </aside>
 
-      <section className="about-section"><Reveal><p className="play-label">01 / A ROOM FOR YOUR USUAL</p><div className="about-grid"><h2>Come for<br /><em>your cup.</em></h2><p className="about-lead">Seasons Coffee Malang is your pause between plans. Bring a friend, find a corner, make the table yours.</p><p className="about-note">{cafe.tagline}</p></div></Reveal></section>
+        <section className="about-section">
+          <Reveal>
+            <p className="play-label">01 / A ROOM FOR YOUR USUAL</p>
+            <div className="about-grid">
+              <h2>
+                Come for
+                <br />
+                <em>your cup.</em>
+              </h2>
+              <p className="about-lead">
+                Seasons Coffee Malang is your pause between plans. Bring a
+                friend, find a corner, make the table yours.
+              </p>
+              <p className="about-note">{cafe.tagline}</p>
+            </div>
+          </Reveal>
+        </section>
 
-       <section id="menu" className="menu-section"><Reveal className="section-head"><div><p className="play-label">02 / MENU BOARD</p><h2>What are you<br /><em>having?</em></h2></div><p>Pick a lane. Every category gets its own counter mood.</p></Reveal><div className="menu-tabs" role="tablist" aria-label="Menu categories">{menuTabs.map((item, index) => <button key={item.id} role="tab" aria-selected={activeTab === index} className={`menu-tab accent-${index}`} onClick={() => setActiveTab(index)}>{item.label}</button>)}</div><div className={`menu-board accent-${activeTab} menu-board--tall`} role="region" aria-label={`Menu ${tab.label}`} tabIndex={0} aria-live="polite"><div className="board-top"><span>SEASONS / {tab.label}</span></div>{tab.groups.map((group) => <div className="board-group" key={group.label}><h3>{group.label}</h3>{group.items.map((item, index) => { const override = MENU_OVERRIDES[item.name]; const note = override?.note ?? item.note; const best = override?.best ?? item.best; return <div className="board-row" key={item.name} style={{ "--delay": `${index * 55}ms` } as React.CSSProperties}><span>{String(index + 1).padStart(2, "0")}</span><strong>{item.name}{best && <span className="pick">house pick</span>}</strong><i /><small>{note || ""}</small><b>{rupiah(item.price)}</b></div>; })}</div>)}<p className="board-note">{CATEGORY_NOTES[tab.id]}</p></div><p className="board-order">Order online: <a href={cafe.grabfood}>GrabFood ↗</a><a href={cafe.instagram}>Instagram ↗</a><a href={mapsUrl}>Google Maps ↗</a></p></section>
+        <section id="menu" className="menu-section">
+          <Reveal className="section-head">
+            <div>
+              <p className="play-label">02 / MENU BOARD</p>
+              <h2>
+                What are you
+                <br />
+                <em>having?</em>
+              </h2>
+            </div>
+            <p>Pick a lane. Every category gets its own counter mood.</p>
+          </Reveal>
+          <div
+            className="menu-tabs"
+            role="tablist"
+            aria-label="Menu categories"
+          >
+            {menuTabs.map((item, index) => (
+              <button
+                key={item.id}
+                role="tab"
+                aria-selected={activeTab === index}
+                className={`menu-tab accent-${index}`}
+                onClick={() => setActiveTab(index)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div
+            className={`menu-board accent-${activeTab} menu-board--tall`}
+            role="region"
+            aria-label={`Menu ${tab.label}`}
+            tabIndex={0}
+            aria-live="polite"
+          >
+            <div className="board-top">
+              <span>SEASONS / {tab.label}</span>
+            </div>
+            {tab.groups.map((group) => (
+              <div className="board-group" key={group.label}>
+                <h3>{group.label}</h3>
+                {group.items.map((item, index) => {
+                  const override = MENU_OVERRIDES[item.name];
+                  const note = override?.note ?? item.note;
+                  const best = override?.best ?? item.best;
+                  return (
+                    <div
+                      className="board-row"
+                      key={item.name}
+                      style={
+                        { "--delay": `${index * 55}ms` } as React.CSSProperties
+                      }
+                    >
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                      <strong>
+                        {item.name}
+                        {best && <span className="pick">house pick</span>}
+                      </strong>
+                      <i />
+                      <small>{note || ""}</small>
+                      <b>{rupiah(item.price)}</b>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+            <p className="board-note">{CATEGORY_NOTES[tab.id]}</p>
+          </div>
+          <p className="board-order">
+            Order online: <a href={cafe.grabfood}>GrabFood ↗</a>
+            <a href={cafe.instagram}>Instagram ↗</a>
+            <a href={mapsUrl}>Google Maps ↗</a>
+          </p>
+        </section>
 
-      <section id="bar" className="brew-section"><div className="brew-image"><Image src={photos.process} alt="Coffee preparation at Seasons Coffee counter" fill sizes="(max-width: 800px) 100vw, 52vw" /><span>COUNTER / ALL DAY</span></div><Reveal className="brew-copy"><p className="play-label">03 / FROM COUNTER TO TABLE</p><h2>Made in<br /><em>good time.</em></h2><p>Watch the counter, catch up with your people, and let your order arrive when it is ready.</p><div className="brew-meter" aria-label="Brewing sequence"><div /><span>BREWING METER</span><b>100%</b></div><ol>{["Choose your usual", "Meet it at the counter", "Settle in with your cup"].map((step, index) => <li className="brew-step" key={step}><span>0{index + 1}</span>{step}</li>)}</ol></Reveal></section>
+        <section id="bar" className="brew-section">
+          <div className="brew-image">
+            <Image
+              src={photos.process}
+              alt="Coffee preparation at Seasons Coffee counter"
+              fill
+              sizes="(max-width: 800px) 100vw, 52vw"
+            />
+            <span>COUNTER / ALL DAY</span>
+          </div>
+          <Reveal className="brew-copy">
+            <p className="play-label">03 / FROM COUNTER TO TABLE</p>
+            <h2>
+              Made in
+              <br />
+              <em>good time.</em>
+            </h2>
+            <p>
+              Watch the counter, catch up with your people, and let your order
+              arrive when it is ready.
+            </p>
+            <div className="brew-meter" aria-label="Brewing sequence">
+              <div />
+              <span>BREWING METER</span>
+              <b>100%</b>
+            </div>
+            <ol>
+              {[
+                "Choose your usual",
+                "Meet it at the counter",
+                "Settle in with your cup",
+              ].map((step, index) => (
+                <li className="brew-step" key={step}>
+                  <span>0{index + 1}</span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+          </Reveal>
+        </section>
 
-      <section className="gallery-section"><Reveal className="section-head"><div><p className="play-label">04 / AROUND SEASONS</p><h2>Small moments.<br /><em>Big stays.</em></h2></div></Reveal><div className="gallery-grid"><figure className="gallery-shot shot-one"><Image src={photos.gallery} alt="Barista working behind the Seasons Coffee counter" fill sizes="(max-width: 700px) 92vw, 43vw" /><figcaption>01 / behind the bar</figcaption></figure><figure className="gallery-shot shot-two"><Image src={photos.detail} alt="Espresso pouring into a glass at Seasons Coffee" fill sizes="(max-width: 700px) 55vw, 25vw" /><figcaption>02 / little ritual</figcaption></figure><figure className="gallery-shot shot-three"><Image src={photos.facade} alt="Seasons Coffee facade with chairs, plants, and the window line Whatever The Seasons We Create A Reason" fill sizes="(max-width: 700px) 46vw, 28vw" /><figcaption>03 / whatever the seasons</figcaption></figure><figure className="gallery-shot shot-four"><Image src={photos.storefront} alt="Visitors seated at a table inside Seasons Coffee Malang, seen through the front window glass" fill sizes="(max-width: 700px) 92vw, 90vw" /><figcaption>04 / through the window</figcaption></figure></div></section>
+        <section className="gallery-section">
+          <Reveal className="section-head">
+            <div>
+              <p className="play-label">04 / AROUND SEASONS</p>
+              <h2>
+                Small moments.
+                <br />
+                <em>Big stays.</em>
+              </h2>
+            </div>
+          </Reveal>
+          <div className="gallery-grid">
+            <figure className="gallery-shot shot-one">
+              <Image
+                src={photos.gallery}
+                alt="Barista working behind the Seasons Coffee counter"
+                fill
+                sizes="(max-width: 700px) 92vw, 43vw"
+              />
+              <figcaption>01 / behind the bar</figcaption>
+            </figure>
+            <figure className="gallery-shot shot-two">
+              <Image
+                src={photos.detail}
+                alt="Espresso pouring into a glass at Seasons Coffee"
+                fill
+                sizes="(max-width: 700px) 55vw, 25vw"
+              />
+              <figcaption>02 / little ritual</figcaption>
+            </figure>
+            <figure className="gallery-shot shot-three">
+              <Image
+                src={photos.facade}
+                alt="Seasons Coffee facade with chairs, plants, and the window line Whatever The Seasons We Create A Reason"
+                fill
+                sizes="(max-width: 700px) 46vw, 28vw"
+              />
+              <figcaption>03 / whatever the seasons</figcaption>
+            </figure>
+            <figure className="gallery-shot shot-four">
+              <Image
+                src={photos.storefront}
+                alt="Visitors seated at a table inside Seasons Coffee Malang, seen through the front window glass"
+                fill
+                sizes="(max-width: 700px) 92vw, 90vw"
+              />
+              <figcaption>04 / through the window</figcaption>
+            </figure>
+          </div>
+        </section>
 
-       <section className="night-section"><Image src={photos.night} alt="Seasons Coffee glowing after dark" fill sizes="100vw" /><div className="night-copy"><p className="play-label">05 / AFTER DARK</p><h2>Keep night<br /><em>on pour.</em></h2><a className="text-button light" href={mapsUrl}>Find the shop <span>↗</span></a></div><span className="last-call">LAST CALL<br />FOR GOOD CUPS</span></section>
+        <section className="night-section">
+          <Image
+            src={photos.night}
+            alt="Seasons Coffee glowing after dark"
+            fill
+            sizes="100vw"
+          />
+          <div className="night-copy">
+            <p className="play-label">05 / AFTER DARK</p>
+            <h2>
+              Keep night
+              <br />
+              <em>on pour.</em>
+            </h2>
+            <a className="text-button light" href={mapsUrl}>
+              Find the shop <span>↗</span>
+            </a>
+          </div>
+          <span className="last-call">
+            LAST CALL
+            <br />
+            FOR GOOD CUPS
+          </span>
+        </section>
 
-      <section className="reviews-section"><Reveal><p className="play-label">06 / FROM THE TABLE</p><div className="reviews-grid">{reviews.map((review, index) => <blockquote key={review.quote}><span>0{index + 1}</span><p>“{review.quote}”</p><cite>{review.meta}</cite></blockquote>)}</div></Reveal></section>
-      <section id="visit" className="visit-section"><Reveal><p className="play-label">07 / FIND US</p><div className="visit-grid"><h2>Meet at<br /><em>Seasons.</em></h2><div><p>{cafe.addressLines.map((line) => <span key={line}>{line}<br /></span>)}</p><p>{cafe.landmark}</p><a className="play-button" href={mapsUrl}>Open Google Maps <span>↗</span></a></div></div></Reveal></section>
-      <section className="final-cta"><p className="play-label">{cafe.tagline}</p><h2>See you at<br /><em>the counter.</em></h2><a className="play-button cream" href={cafe.instagram}>Follow {cafe.instagramHandle} <span>↗</span></a></section>
-    </main><footer className="play-footer"><span>© Seasons Coffee Malang</span><a href={cafe.instagram}>{cafe.instagramHandle}</a><span>Jl. Srikaya No. 5, Malang</span></footer>
-  </div>;
+        <section className="reviews-section">
+          <Reveal>
+            <p className="play-label">06 / FROM THE TABLE</p>
+            <div className="reviews-grid">
+              {reviews.map((review, index) => (
+                <blockquote key={review.quote}>
+                  <span>0{index + 1}</span>
+                  <p>“{review.quote}”</p>
+                  <cite>{review.meta}</cite>
+                </blockquote>
+              ))}
+            </div>
+          </Reveal>
+        </section>
+        <section id="visit" className="visit-section">
+          <Reveal>
+            <div className="visit-grid">
+              <div className="visit-info">
+                <p className="play-label">07 / FIND US</p>
+                <h2>
+                  Meet at
+                  <br />
+                  <em>Seasons.</em>
+                </h2>
+              </div>
+              <div className="visit-address">
+                <p>
+                  {cafe.addressLines.map((line, i, arr) => (
+                    <span key={line}>
+                      {line}
+                      {i < arr.length - 1 ? <br /> : null}
+                    </span>
+                  ))}
+                </p>
+              </div>
+              <div className="visit-map">
+                <iframe
+                  src={mapsEmbedUrl}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  title="Lokasi Seasons Coffee di Google Maps"
+                />
+              </div>
+            </div>
+          </Reveal>
+        </section>
+        <section className="final-cta">
+          <p className="play-label">{cafe.tagline}</p>
+          <h2>
+            See you at
+            <br />
+            <em>the counter.</em>
+          </h2>
+          <a className="play-button cream" href={cafe.instagram}>
+            Follow {cafe.instagramHandle} <span>↗</span>
+          </a>
+        </section>
+      </main>
+      <footer className="play-footer">
+        <span>© Seasons Coffee Malang</span>
+        <a href={cafe.instagram}>{cafe.instagramHandle}</a>
+        <span>Jl. Srikaya No. 5, Malang</span>
+      </footer>
+    </div>
+  );
 }
