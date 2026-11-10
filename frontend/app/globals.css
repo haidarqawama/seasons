@@ -2662,7 +2662,7 @@ html.motion [data-scan] {
 .board-row {
   display: grid;
   grid-template-columns:
-    36px minmax(150px, 1fr) minmax(28px, 0.7fr) auto;
+    minmax(150px, 1fr) minmax(28px, 0.7fr) auto;
   gap: 12px;
   align-items: baseline;
 }
@@ -2673,7 +2673,7 @@ html.motion [data-scan] {
   letter-spacing: 0.1em;
 }
 .board-top span:last-child {
-  grid-column: 4/-1;
+  grid-column: 3/-1;
   text-align: right;
 }
 .board-group h3 {
@@ -2696,7 +2696,7 @@ html.motion [data-scan] {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  margin-left: 10px;
+  margin-left: 20px;
   font: 500 9px var(--font-mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -2713,6 +2713,7 @@ html.motion [data-scan] {
 }
 .board-row i {
   height: 1px;
+  margin-left: 8px;
   background-image: linear-gradient(90deg, currentColor 40%, transparent 0);
   background-size: 6px 1px;
   opacity: 0.45;
@@ -3295,7 +3296,7 @@ button.board-row:focus-visible {
   }
   .board-top,
   .board-row {
-    grid-template-columns: 26px minmax(90px, 1fr) auto;
+    grid-template-columns: minmax(90px, 1fr) auto;
   }
   .board-top span:last-child {
     display: none;
@@ -3450,7 +3451,7 @@ button.board-row:focus-visible {
     margin-top: 28px;
   }
   .board-row {
-    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
     align-items: start;
   }
@@ -3465,7 +3466,7 @@ button.board-row:focus-visible {
     padding-top: 1px;
   }
   .board-row b {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 1;
     align-self: center;
   }

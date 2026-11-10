@@ -453,7 +453,6 @@ export default function Home() {
                           }
                           onClick={() => setSelectedName(item.name)}
                         >
-                          <span>{String(index + 1).padStart(2, "0")}</span>
                           <strong>
                             {item.name}
                             {best && <span className="pick">house pick</span>}
