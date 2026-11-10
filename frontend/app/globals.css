@@ -2667,7 +2667,7 @@ html.motion [data-scan] {
   align-items: baseline;
 }
 .board-top {
-  padding-bottom: 17px;
+  padding: 0 0 17px 14px;
   border-bottom: 1px solid rgba(246, 239, 227, 0.35);
   font: 10px var(--font-mono);
   letter-spacing: 0.1em;
@@ -2684,7 +2684,7 @@ html.motion [data-scan] {
   text-transform: uppercase;
 }
 .board-row {
-  padding: 12px 0;
+  padding: 12px 0 12px 14px;
   border-bottom: 1px solid rgba(246, 239, 227, 0.2);
   font: 11px var(--font-mono);
   animation-delay: var(--delay);
