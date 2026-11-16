@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { cafe, menuTabs, reviews, rupiah } from "@/lib/menu";
 
 const photos = {
@@ -278,10 +278,21 @@ export default function Home() {
     return () => window.removeEventListener("scroll", updateNav);
   }, []);
 
+  // Anchor internal: cukup scroll, jangan ubah hash di address bar.
+  const scrollToSection = (event: MouseEvent<HTMLAnchorElement>) => {
+    const href = event.currentTarget.getAttribute("href");
+    if (!href?.startsWith("#")) return;
+    const target = document.getElementById(href.slice(1));
+    if (!target) return;
+    event.preventDefault();
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+  };
+
   return (
     <div className="playground" id="top">
       <header className={`play-nav ${navScrolled ? "play-nav-scrolled" : ""}`}>
-        <a href="#top" className="play-logo">
+        <a href="#top" className="play-logo" onClick={scrollToSection}>
           <Image
             src="/brand/logo-hijau.png"
             alt="Seasons Coffee Malang"
@@ -300,9 +311,9 @@ export default function Home() {
           />
         </a>
         <nav aria-label="Main navigation">
-          <a href="#menu">Menu</a>
-          <a href="#bar">Counter</a>
-          <a href="#visit">Visit</a>
+          <a href="#menu" onClick={scrollToSection}>Menu</a>
+          <a href="#bar" onClick={scrollToSection}>Counter</a>
+          <a href="#visit" onClick={scrollToSection}>Visit</a>
         </nav>
         <div className="play-social">
           <a href={cafe.instagram} aria-label="Instagram Seasons Coffee Malang">
@@ -331,7 +342,7 @@ export default function Home() {
               round.
             </p>
             <div className="hero-actions">
-              <a className="play-button" href="#menu">
+              <a className="play-button" href="#menu" onClick={scrollToSection}>
                 View menu <span>↓</span>
               </a>
             </div>
@@ -645,7 +656,7 @@ export default function Home() {
           </Reveal>
         </section>
         <section className="final-cta">
-          <p className="play-label">{cafe.tagline}</p>
+          <p className="play-label">Whatever the reasons, it's better at seasons</p>
           <h2>
             See you at
             <br />
