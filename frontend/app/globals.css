@@ -2420,6 +2420,11 @@ html.motion [data-scan] {
   display: flex;
   gap: 28px;
 }
+.play-social {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
 .play-button {
   min-height: 44px;
   display: inline-flex;

@@ -304,6 +304,10 @@ export default function Home() {
           <a href="#bar">Counter</a>
           <a href="#visit">Visit</a>
         </nav>
+        <div className="play-social">
+          <a href={cafe.instagram}>Instagram</a>
+          <a href="http://wa.me/6282330741950">WhatsApp</a>
+        </div>
       </header>
       <main>
         <section className="play-hero">
