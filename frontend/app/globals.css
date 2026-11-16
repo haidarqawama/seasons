@@ -2414,6 +2414,9 @@ html.motion [data-scan] {
   font-weight: 400;
 }
 .play-nav nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   gap: 28px;
 }
