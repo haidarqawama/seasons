@@ -2436,6 +2436,10 @@ html.motion [data-scan] {
   width: 18px;
   height: 18px;
 }
+.play-social a:last-child svg {
+  width: 15px;
+  height: 15px;
+}
 .play-button {
   min-height: 44px;
   display: inline-flex;
