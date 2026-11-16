@@ -304,9 +304,6 @@ export default function Home() {
           <a href="#bar">Counter</a>
           <a href="#visit">Visit</a>
         </nav>
-        <a className="nav-order" href={cafe.grabfood}>
-          Order ahead <b>↗</b>
-        </a>
       </header>
       <main>
         <section className="play-hero">
@@ -322,9 +319,6 @@ export default function Home() {
             <div className="hero-actions">
               <a className="play-button" href="#menu">
                 View menu <span>↓</span>
-              </a>
-              <a className="play-button order-ahead" href={cafe.grabfood}>
-                Order ahead <span>↗</span>
               </a>
             </div>
           </Reveal>

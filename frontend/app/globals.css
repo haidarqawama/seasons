@@ -657,7 +657,6 @@
   display: flex;
   gap: 34px;
 }
-.nav-order,
 .button-link {
   border-bottom: 1px solid currentColor;
   padding-bottom: 5px;
@@ -2418,7 +2417,6 @@ html.motion [data-scan] {
   display: flex;
   gap: 28px;
 }
-.nav-order,
 .play-button {
   min-height: 44px;
   display: inline-flex;
@@ -2431,15 +2429,6 @@ html.motion [data-scan] {
   font: 11px var(--font-mono);
   letter-spacing: 0.09em;
   text-transform: uppercase;
-}
-.nav-order {
-  border: 1px solid var(--ink);
-  background: transparent;
-  color: var(--ink) !important;
-  gap: 8px;
-}
-.nav-order b {
-  color: var(--orange);
 }
 .play-hero {
   max-width: 1440px;
@@ -2726,7 +2715,7 @@ html.motion [data-scan] {
   font-weight: 400;
 }
 .board-order {
-  margin: 24px 0 0;
+  margin: 24px auto 0;
   font: 11px var(--font-mono);
   letter-spacing: 0.06em;
   opacity: 0.85;
@@ -3252,10 +3241,6 @@ button.board-row:focus-visible {
   .play-nav {
     padding-block: 18px;
   }
-  .nav-order {
-    font-size: 9px;
-    padding-inline: 10px;
-  }
   .play-hero {
     display: block;
     padding-top: 7vh;
@@ -3388,10 +3373,7 @@ button.board-row:focus-visible {
   font: 10px var(--font-mono);
   letter-spacing: 0.13em;
 }
-.order-ahead {
-  background: var(--ink);
-  gap: 22px;
-}
+
 .board-row i {
   opacity: 0.22;
   background-size: 8px 1px;
@@ -3502,13 +3484,6 @@ button.board-row:focus-visible {
   color: var(--paper);
   border-bottom: 1px solid color-mix(in srgb, var(--paper) 22%, transparent);
   box-shadow: 0 4px 12px rgba(23, 59, 53, 0.1);
-}
-.play-nav-scrolled .nav-order {
-  border-color: var(--paper);
-  color: var(--paper) !important;
-}
-.play-nav-scrolled .nav-order b {
-  color: var(--lime);
 }
 .play-logo {
   position: relative;
