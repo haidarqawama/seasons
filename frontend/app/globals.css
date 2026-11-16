@@ -2423,7 +2423,18 @@ html.motion [data-scan] {
 .play-social {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 14px;
+}
+.play-social a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 4px;
+}
+.play-social svg {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 .play-button {
   min-height: 44px;
