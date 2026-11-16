@@ -1,0 +1,7 @@
+services:
+  seasons-web:
+    build: ./frontend
+    container_name: seasons-web
+    ports:
+      - "3000:3000"
+    restart: unless-stopped

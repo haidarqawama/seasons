@@ -1,0 +1,21 @@
+name: Deploy Seasons landing
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build & start container
+        run: |
+          docker compose build
+          docker compose up -d
+
+      - name: Cleanup dangling images
+        run: docker image prune -f
