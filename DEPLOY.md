@@ -7,7 +7,7 @@ setup pertama selesai.
 ## Arsitektur
 
 ```
-push ke master
+push ke main
    └─ GitHub Actions (runner self-hosted di server)
         └─ docker compose build + up -d
              └─ container seasons-web (Next.js, port 3000)
@@ -23,7 +23,7 @@ push ke master
    ```bash
    cd "/home/haidar/Documents/iseng 2"
    git remote add origin https://github.com/<username>/<nama-repo>.git
-   git push -u origin master
+   git push -u origin main
    ```
 
 3. Ambil token runner: **Settings → Actions → Runners → New self-hosted
@@ -46,7 +46,7 @@ sudo ./svc.sh start
 ```
 
 Verifikasi runner: buka halaman Runners di GitHub — statusnya harus
-**idle**. Setelah itu push apa pun ke `master`, container ikut update.
+**idle**. Setelah itu push apa pun ke `main`, container ikut update.
 
 ## Setup pertama & reverse proxy
 
