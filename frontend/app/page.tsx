@@ -469,8 +469,7 @@ export default function Home() {
           </div>
           <p className="board-order">
             Order online: <a href={cafe.grabfood}>GrabFood ↗</a>
-            <a href={cafe.instagram}>Instagram ↗</a>
-            <a href={mapsUrl}>Google Maps ↗</a>
+            <a href="https://shopee.co.id/universal-link/now-food/shop/23283003?deep_and_deferred=1&shareChannel=whatsapp">ShopeeFood ↗</a>
           </p>
         </section>
 
