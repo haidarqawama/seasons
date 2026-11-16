@@ -52,6 +52,7 @@ export default function RootLayout({
     <html
       lang="id"
       className={`${newsreader.variable} ${hanken.variable} ${plexMono.variable}`}
+      suppressHydrationWarning
     >
       <body className="antialiased">{children}</body>
     </html>
