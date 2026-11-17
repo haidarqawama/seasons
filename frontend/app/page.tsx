@@ -24,17 +24,17 @@ type MenuOverride = { note?: string; best?: boolean };
 const MENU_OVERRIDES: Record<string, MenuOverride> = {
   // BLACK
   Gepecano: {
-    note: "Based americano dengan tambahan green apple yang membuat rasa lebih fruty, sweet dan segar",
+    note: "Based americano dengan tambahan green apple yang membuat rasa lebih fruity, sweet dan segar",
     best: false,
   },
   Berrycano: {
-    note: "Based americano dengan tambahan strawberry puree yang membuat rasa lebih fruty, sweet dan segar",
+    note: "Based americano dengan tambahan strawberry puree yang membuat rasa lebih fruity, sweet dan segar",
   },
   "Mont Blanc": {
     note: "Based americano dengan tambahan flavor orange dan cloud foam yang membuat rasa lebih asam, creamy dan rempah",
   },
   "Americano Classic": {
-    note: "Kopi hitam dengan beans full arabica based non sugar dengan aroma dan rasa yang lebih fruty dan sweet",
+    note: "Kopi hitam dengan beans full arabica based non sugar dengan aroma dan rasa yang lebih fruity dan sweet",
   },
   // WHITE
   "Ice Latte": { note: "Kopi double espresso ditambah susu based no sugar" },
@@ -69,7 +69,7 @@ const MENU_OVERRIDES: Record<string, MenuOverride> = {
   },
   // MATCHA
   "Matcha Cloud Berry": {
-    note: "Matcha yang dibuat cloud foam ditambah strawberry puree yang lebih fruty dan creamy",
+    note: "Matcha yang dibuat cloud foam ditambah strawberry puree yang lebih fruity dan creamy",
   },
   "Earthy Matcha": {
     note: "Matcha puree dengan susu tambahan bunga telang yang memberi warna alami pada susu",
@@ -79,7 +79,7 @@ const MENU_OVERRIDES: Record<string, MenuOverride> = {
   },
   // MOCKTAIL
   "Rona Muda": {
-    note: "Mocktail milk based yang lebih creamy dan fruty, rasa nya lebih ke yoghurt berry",
+    note: "Mocktail milk based yang lebih creamy dan fruity, rasa nya lebih ke yoghurt berry",
   },
   "Jam 5 Sore": {
     note: "Mocktail based juice yang lebih seger dengan aroma rempah yang kuat",
@@ -163,17 +163,20 @@ const MENU_OVERRIDES: Record<string, MenuOverride> = {
 // Item yang tidak ada di peta ini tetap statis — barisnya tidak bisa diklik.
 const PRODUCT_PHOTOS: Record<string, string> = {
   Gepecano: "/menu-products/gepecano.jpg",
+  Berrycano: "/menu-products/berrycano.jpg",
   "Mont Blanc": "/menu-products/mont-blanc.jpg",
   "Americano Classic": "/menu-products/americano-classic.jpg",
   "Americano Coconut": "/menu-products/americano-coconut.jpg",
   "Ice Latte": "/menu-products/ice-latte.jpg",
   "Ice Cappuccino": "/menu-products/ice-cappuccino.jpg",
-  "Kosu OG": "/menu-products/kosu-og.jpg",
-  "Kosu Awan Keju": "/menu-products/kosu-awan-keju.jpg",
-  "Kosu Plant Based": "/menu-products/kosu-plant-based.jpg",
+  "Dirty Latte": "/menu-products/dirty-latte.jpg",
   Chocolate: "/menu-products/chocolate.jpg",
   "Chocolate Hazelnut": "/menu-products/chocolate-hazelnut.jpg",
   "Chocolate Banana Mint": "/menu-products/chocolate-banana-mint.jpg",
+  "Kosu OG": "/menu-products/kosu-og.jpg",
+  "Kosu Awan Keju": "/menu-products/kosu-awan-keju.jpg",
+  "Kosu Plant Based": "/menu-products/kosu-plant-based.jpg",
+  "Earl Grey Milk Tea": "/menu-products/earl-grey-milk-tea.jpg",
   "Matcha Cloud Berry": "/menu-products/matcha-cloud-berry.jpg",
   "Earthy Matcha": "/menu-products/earthy-matcha.jpg",
   "Matcha Coconut": "/menu-products/matcha-coconut.jpg",
@@ -197,32 +200,34 @@ const PRODUCT_PHOTOS: Record<string, string> = {
   "Corn & Mushroom": "/menu-products/corn-mushroom.jpg",
   "Chicken Pop Sambal Matah":
     "/menu-products/chicken-pop-sambal-matah.jpg",
+  "Chicken Katsudon": "/menu-products/chicken-katsudon.jpg",
+  "Japanese Katsu Curry": "/menu-products/japanese-katsu-curry.jpg",
   "Chicken Teriyaki": "/menu-products/chicken-teriyaki.jpg",
   "Beef Gyudon": "/menu-products/beef-gyudon.jpg",
   "Salted Egg Chicken Rice":
     "/menu-products/salted-egg-chicken-rice.jpg",
   "Nasi Goreng Jawa": "/menu-products/nasi-goreng-jawa.jpg",
+  "Mie Goreng Jawa": "/menu-products/mie-goreng-jawa.jpg",
   "Spaghetti Carbonara": "/menu-products/spaghetti-carbonara.jpg",
   Bolognese: "/menu-products/bolognese.jpg",
   "Aglio Olio": "/menu-products/aglio-olio.jpg",
 };
-
 // Chicken Teriyaki ada di BUKU MENU.pdf (idr 29k, MAIN MEALS) tapi tidak ada
 // di lib/menu.ts — disisipkan di lapisan ini saja supaya lib/menu.ts tidak
 // diubah. Posisi mengikuti urutan PDF: setelah Chicken Katsudon.
-const menuTabsView = menuTabs.map((tabItem) => {
-  if (tabItem.id !== "makanan") return tabItem;
-  return {
-    ...tabItem,
-    groups: tabItem.groups.map((group) => {
-      if (group.label !== "Main") return group;
-      const items = [...group.items];
+const menuTabsView = menuTabs.map((tabItem) => ({
+  ...tabItem,
+  groups: tabItem.groups.map((group) => {
+    // Hot Chocolate disembunyikan dari landing (permintaan user);
+    // lib/menu.ts tidak diubah — filtering di lapisan ini saja.
+    let items = group.items.filter((item) => item.name !== "Hot Chocolate");
+    if (tabItem.id === "makanan" && group.label === "Main") {
       const at = items.findIndex((i) => i.name === "Chicken Katsudon");
       items.splice(at + 1, 0, { name: "Chicken Teriyaki", price: 29000 });
-      return { ...group, items };
-    }),
-  };
-});
+    }
+    return { ...group, items };
+  }),
+}));
 
 // Item pertama pada tab yang punya foto; kalau tab tidak punya foto sama
 // sekali, pakai item pertama sebagai pilihan awal panel foto.
@@ -276,6 +281,36 @@ export default function Home() {
     updateNav();
     window.addEventListener("scroll", updateNav, { passive: true });
     return () => window.removeEventListener("scroll", updateNav);
+  }, []);
+
+  // Zoom halus foto hero: scale mengikuti posisi scroll (1 → 1.08 saat hero
+  // hampir keluar layar), membesar saat scroll ke bawah dan mengecil saat
+  // kembali ke atas. rAF-throttled, listener pasif, mati saat reduce-motion.
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const img = document.querySelector<HTMLImageElement>(".hero-photo img");
+    if (!img) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const progress = Math.min(
+        Math.max(window.scrollY / (window.innerHeight * 0.9), 0),
+        1,
+      );
+      img.style.transform = `scale(${(1 + progress * 0.08).toFixed(4)})`;
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+      img.style.transform = "";
+    };
   }, []);
 
   // Anchor internal: cukup scroll, jangan ubah hash di address bar.

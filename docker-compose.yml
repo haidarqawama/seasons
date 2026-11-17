@@ -3,5 +3,7 @@ services:
     build: ./frontend
     container_name: seasons-web
     ports:
-      - "3000:3000"
+      # Hanya Nginx Proxy Manager (di host) yang boleh mengakses port ini.
+      # Bind ke 127.0.0.1 supaya tidak bisa dibuka langsung tanpa HTTPS.
+      - "127.0.0.1:3000:3000"
     restart: unless-stopped

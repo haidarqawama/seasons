@@ -154,12 +154,12 @@ const pastaSeries: MenuGroup = {
 export const menuTabs: MenuTab[] = [
   {
     id: "kopi",
-    label: "Kopi",
+    label: "Coffee",
     groups: [blackSeries, whiteSeries, kosuSeries, hotSeries],
   },
   {
     id: "matcha-cokelat",
-    label: "Matcha & Cokelat",
+    label: "Matcha & Chocolate",
     groups: [matchaSeries, chocolateSeries, hotMatchaGroup],
   },
   {
@@ -169,7 +169,7 @@ export const menuTabs: MenuTab[] = [
   },
   {
     id: "makanan",
-    label: "Makanan",
+    label: "Foods",
     groups: [snacksSeries, pizzaSeries, mainSeries, pastaSeries],
   },
 ];

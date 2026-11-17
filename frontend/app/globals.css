@@ -2757,7 +2757,7 @@ html.motion [data-scan] {
   border-bottom-style: solid;
 }
 .menu-board--tall {
-  max-height: 70vh;
+  height: 70vh;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -2893,6 +2893,8 @@ button.board-row:focus-visible {
     flex-direction: column;
     gap: 8px;
     margin-top: 36px;
+    height: calc(100vh - 76px);
+    height: calc(100dvh - 76px);
     max-height: calc(100vh - 76px);
     max-height: calc(100dvh - 76px);
   }
@@ -2901,10 +2903,13 @@ button.board-row:focus-visible {
   }
   .menu-photo {
     flex: none;
-    height: clamp(185px, 31vh, 280px);
-    height: clamp(185px, 31dvh, 280px);
+    height: clamp(210px, 36vh, 300px);
+    height: clamp(210px, 36dvh, 300px);
     aspect-ratio: auto;
     max-height: none;
+  }
+  .menu-photo-img {
+    object-fit: contain;
   }
   .menu-stage-list {
     flex: 1 1 auto;
@@ -2919,9 +2924,11 @@ button.board-row:focus-visible {
     flex: 1 1 auto;
     min-height: 0;
     max-height: none;
+    height: auto;
   }
   .menu-strip {
     flex-wrap: wrap;
+    min-height: 90px;
   }
   .menu-strip-name {
     flex: 1 1 100%;
