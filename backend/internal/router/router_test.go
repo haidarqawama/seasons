@@ -25,7 +25,6 @@ func newTestServer(t *testing.T) http.Handler {
 
 	cfg := &config.Config{
 		Port:          "0",
-		DBPath:        t.TempDir() + "/test.db",
 		JWTSecret:     "test-secret",
 		JWTTTL:        time.Hour,
 		CORSOrigins:   []string{"http://localhost:3000"},
@@ -34,7 +33,7 @@ func newTestServer(t *testing.T) http.Handler {
 		AdminPassword: "admin123",
 	}
 
-	conn, err := db.Open(cfg.DBPath)
+	conn, err := db.Open(t.TempDir() + "/test.db")
 	if err != nil {
 		t.Fatalf("buka database: %v", err)
 	}

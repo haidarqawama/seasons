@@ -42,7 +42,7 @@ func run(logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	conn, err := db.Open(cfg.DBPath)
+	conn, err := db.OpenMariaDB(cfg.DBHost, cfg.DBPort, cfg.DBUser, cfg.DBPassword, cfg.DBName)
 	if err != nil {
 		return err
 	}
@@ -51,7 +51,7 @@ func run(logger *slog.Logger) error {
 	if err := db.Migrate(ctx, conn, migrations.FS); err != nil {
 		return err
 	}
-	logger.Info("migrasi selesai", slog.String("db", cfg.DBPath))
+	logger.Info("migrasi selesai", slog.String("db", cfg.DBName))
 
 	if cfg.SeedOnStart {
 		result, err := seed.Run(ctx, conn, cfg.AdminUsername, cfg.AdminPassword)

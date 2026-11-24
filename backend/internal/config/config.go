@@ -15,7 +15,11 @@ const DefaultJWTSecret = "dev-secret-change-me"
 // Config menampung seluruh konfigurasi runtime server.
 type Config struct {
 	Port          string
-	DBPath        string
+	DBHost        string
+	DBPort        string
+	DBUser        string
+	DBPassword    string
+	DBName        string
 	JWTSecret     string
 	JWTTTL        time.Duration
 	CORSOrigins   []string
@@ -41,7 +45,11 @@ func Load() (*Config, error) {
 
 	return &Config{
 		Port:          getenv("PORT", "8080"),
-		DBPath:        getenv("DB_PATH", "data/seasons.db"),
+		DBHost:        getenv("DB_HOST", "127.0.0.1"),
+		DBPort:        getenv("DB_PORT", "3306"),
+		DBUser:        getenv("DB_USER", "seasons"),
+		DBPassword:    getenv("DB_PASSWORD", ""),
+		DBName:        getenv("DB_NAME", "seasons"),
 		JWTSecret:     getenv("JWT_SECRET", DefaultJWTSecret),
 		JWTTTL:        ttl,
 		CORSOrigins:   splitList(getenv("CORS_ORIGINS", "http://localhost:3000")),
