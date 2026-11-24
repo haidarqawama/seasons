@@ -3,7 +3,10 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"flag"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -14,6 +17,7 @@ import (
 	"seasonscoffee/backend/internal/config"
 	"seasonscoffee/backend/internal/db"
 	"seasonscoffee/backend/internal/handler"
+	"seasonscoffee/backend/internal/importer"
 	"seasonscoffee/backend/internal/repository"
 	"seasonscoffee/backend/internal/router"
 	"seasonscoffee/backend/migrations/mariadb"
@@ -57,6 +61,13 @@ func run(logger *slog.Logger) error {
 		}
 		logger.Info("migrasi MariaDB selesai", slog.String("db", cfg.DBName))
 		return nil
+	}
+
+	// Mode operasi `server import-sqlite`: pindahkan konten snapshot SQLite
+	// ke MariaDB sekali jalan. Verifikasi manifest dan sumber berjalan sebelum
+	// transaksi target; kegagalan apa pun keluar dengan exit code non-zero.
+	if len(os.Args) > 1 && os.Args[1] == "import-sqlite" {
+		return runImportSQLite(ctx, logger, conn, os.Args[2:])
 	}
 
 	if cfg.SeedOnStart {
@@ -115,5 +126,52 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 	logger.Info("server berhenti dengan rapi")
+	return nil
+}
+
+// runImportSQLite menjalankan alur `server import-sqlite --source <path>
+// --manifest <path>`: LoadManifest → VerifySource → Import. Sumber dibuka
+// read-only; laporan hasil dicatat sebelum keluar.
+func runImportSQLite(ctx context.Context, logger *slog.Logger, conn *sql.DB, args []string) error {
+	fs := flag.NewFlagSet("import-sqlite", flag.ContinueOnError)
+	source := fs.String("source", "", "path snapshot SQLite sumber")
+	manifestPath := fs.String("manifest", "", "path manifest JSON")
+	if err := fs.Parse(args); err != nil {
+		return fmt.Errorf("parameter import-sqlite: %w", err)
+	}
+	if *source == "" || *manifestPath == "" {
+		return errors.New("import-sqlite wajib menyertakan --source dan --manifest")
+	}
+
+	m, err := importer.LoadManifest(*manifestPath)
+	if err != nil {
+		return err
+	}
+	if err := importer.VerifySource(*source, m); err != nil {
+		return err
+	}
+
+	src, err := importer.OpenReadOnly(*source)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+
+	report, err := importer.Import(ctx, src, conn, m)
+	if err != nil {
+		return err
+	}
+
+	sourceRows := 0
+	for _, n := range m.RowCounts {
+		sourceRows += n
+	}
+	logger.Info("import SQLite ke MariaDB selesai",
+		slog.String("source_id", m.SourceID),
+		slog.String("source", *source),
+		slog.Int("source_rows", sourceRows),
+		slog.Any("copied", report.Copied),
+		slog.Any("excluded_rsvp", report.Excluded),
+	)
 	return nil
 }
