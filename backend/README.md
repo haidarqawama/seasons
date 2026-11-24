@@ -1,9 +1,10 @@
 # Seasons Coffee Malang — Backend API
 
 API konten untuk landing page dan dashboard admin Seasons Coffee Malang. Dibangun
-dengan Go stdlib (`net/http`, `http.ServeMux` pola Go 1.22) dan SQLite pure-Go
-(`modernc.org/sqlite`), jadi bisa di-build tanpa cgo dan dideploy sebagai satu
-binary + satu file database.
+dengan Go stdlib (`net/http`, `http.ServeMux` pola Go 1.22) dan MariaDB
+(`go-sql-driver/mysql`), jadi bisa di-build tanpa cgo dan dideploy sebagai satu
+binary yang menempel pada database MariaDB eksternal. SQLite tetap dipakai hanya
+sebagai sumber import dan backup (driver `modernc.org/sqlite`).
 
 Status: backend disiapkan (API, skema, seed). Landing page masih statis dan belum
 mengonsumsi API ini.
@@ -15,13 +16,13 @@ backend/
 ├── main.go                         entrypoint: config → db → migration → seed → HTTP server
 ├── internal/
 │   ├── config/                     baca env (+ .env) dan default
-│   ├── db/                         koneksi SQLite + runner migrasi
+│   ├── db/                         koneksi MariaDB + runner migrasi
 │   ├── model/                      entity (site, menu, gallery, review, admin)
 │   ├── repository/                 akses DB per entity (titik tukar ke Postgres)
 │   ├── handler/                    HTTP handler per resource
 │   ├── middleware/                 logging, CORS, JWT, recover panic
 │   └── router/                     peta route + tes integrasi
-├── migrations/                     0001_init.sql (di-embed ke binary)
+├── migrations/                     migrasi MariaDB (di-embed ke binary)
 ├── seed/                           data awal menu, site settings, review, admin
 ├── Makefile                        run, build, test, check, docker
 ├── Dockerfile                      multi-stage, image alpine, jalan sebagai non-root
@@ -30,19 +31,23 @@ backend/
 
 ## Menjalankan
 
-Prasyarat: Go 1.26 atau lebih baru. Dependency `modernc.org/sqlite` dan
-`golang.org/x/crypto` mensyaratkan direktif `go 1.26.0` di `go.mod`; pola route
-yang dipakai (`GET /path`) sendiri baru tersedia sejak Go 1.22.
+Prasyarat: Go 1.26 atau lebih baru, plus server MariaDB yang bisa dijangkau
+(dev lokal: LAMPP MariaDB 10.4.32 di `127.0.0.1:3306`). Dependency
+`modernc.org/sqlite` dipakai untuk fixture importer/backup; pola route yang
+dipakai (`GET /path`) sendiri baru tersedia sejak Go 1.22.
 
 ```bash
 cd backend
 cp .env.example .env          # opsional; semua punya default pengembangan
 go mod download
-go run .
+go run . migrate              # sekali: terapkan skema MariaDB (akun DDL)
+go run .                      # server API
 ```
 
-Server default di `http://localhost:8080`, database dibuat otomatis di
-`data/seasons.db` lengkap dengan migrasi dan seed saat pertama dijalankan.
+Server default di `http://localhost:8080`. Skema dan seed diisi oleh
+`go run . migrate` dan startup server ke database `seasons` sesuai `DB_HOST`,
+`DB_PORT`, `DB_USER`, `DB_PASSWORD`, dan `DB_NAME` (tidak ada file SQLite yang
+ditulis).
 
 Perintah lain:
 
@@ -51,6 +56,9 @@ make build      # binary statis ke bin/server
 make test       # semua test
 make check      # gofmt + go vet + test
 make docker-build && make docker-run
+
+# Import konten snapshot SQLite sekali jalan (source read-only + manifest wajib)
+go run . import-sqlite --source data/seasons.db --manifest data/manifest.json
 ```
 
 ## Konfigurasi
@@ -58,7 +66,11 @@ make docker-build && make docker-run
 | Variabel | Default | Keterangan |
 | --- | --- | --- |
 | `PORT` | `8080` | Port HTTP |
-| `DB_PATH` | `data/seasons.db` | Lokasi file SQLite |
+| `DB_HOST` | `127.0.0.1` | Host MariaDB; `seasons-db` di dalam Compose |
+| `DB_PORT` | `3306` | Port MariaDB (`3307` di host Compose) |
+| `DB_USER` | `seasons` | Akun runtime API (hak DML saja) |
+| `DB_PASSWORD` | *(kosong)* | Password akun runtime |
+| `DB_NAME` | `seasons` | Database target |
 | `JWT_SECRET` | `dev-secret-change-me` | Kunci tanda tangan JWT, **wajib diganti saat deploy** |
 | `JWT_TTL` | `24h` | Masa berlaku token admin |
 | `CORS_ORIGINS` | `http://localhost:3000` | Origin frontend, dipisah koma; `*` untuk semua |
@@ -206,8 +218,9 @@ Checklist sebelum produksi:
 
 1. Ganti `JWT_SECRET` (`openssl rand -hex 32`) dan `ADMIN_PASSWORD`.
 2. Set `CORS_ORIGINS` ke domain frontend sebenarnya, bukan `*`.
-3. Arahkan `DB_PATH` ke direktori yang punya backup; SQLite cukup satu file, termasuk
-   `-wal` dan `-shm` saat backup.
+3. Set `DB_HOST`/`DB_USER`/`DB_PASSWORD`/`DB_NAME` ke MariaDB produksi; akun
+   runtime hanya hak DDL lewat `go run . migrate` (akun terpisah), bukan root.
+   Backup lewat dump MariaDB, bukan file SQLite.
 4. Taruh di belakang reverse proxy (Nginx/Caddy) untuk TLS.
 
 ## Catatan teknis
@@ -215,10 +228,9 @@ Checklist sebelum produksi:
 - Repository layer terpisah dari handler. Pindah ke Postgres berarti menulis ulang
   query di `internal/repository` dan mengganti driver di `internal/db`; handler,
   model, dan router tidak perlu disentuh.
-- Migrasi disimpan sebagai file `.sql` di `migrations/` dan di-embed ke binary
-  (`migrations/migrations.go`), jadi file SQL tidak perlu ikut dikirim ke server.
-- Koneksi SQLite memakai `journal_mode=WAL`, `busy_timeout=5000`, dan `foreign_keys=1`
-  yang diterapkan per koneksi lewat DSN.
+- Skema MariaDB dimuat dari migrasi SQL yang di-embed ke binary
+  (`migrations/mariadb`), dijalankan eksplisit lewat mode `migrate` sebelum API
+  menerima traffic. Importer membaca snapshot SQLite read-only.
 - Token JWT ditandatangani HS256 dan divalidasi ketat: algoritma dikunci ke HS256,
   issuer dicek, plus leeway 30 detik.
 - Login memakai bcrypt dan tetap menjalankan hash dummy saat username tidak ditemukan,

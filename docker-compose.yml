@@ -1,6 +1,10 @@
 services:
   seasons-web:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        # Di-bake saat build image (Next membaca env ini saat npm run build).
+        API_BACKEND_URL: http://seasons-api:8080
     container_name: seasons-web
     ports:
       # Dibuka hanya ke tiga target internal — IP publik TIDAK dilayani:
@@ -10,4 +14,108 @@ services:
       - "127.0.0.1:3000:3000"
       - "172.17.0.1:3000:3000"
       - "127.0.0.1:3000:3000"
+    environment:
+      API_BACKEND_URL: http://seasons-api:8080
     restart: unless-stopped
+    # Hanya jaringan edge: seasons-web TIDAK boleh menjangkau seasons-db.
+    networks:
+      - edge
+  seasons-api:
+    build: ./backend
+    container_name: seasons-api
+    env_file: .env
+    environment:
+      # Di dalam Compose, API selalu menunjuk service DB di jaringan privat
+      # (nilai DB_HOST di .env hanya untuk dev lokal di luar Compose).
+      DB_HOST: seasons-db
+      DB_PORT: "3306"
+    depends_on:
+      seasons-db:
+        condition: service_healthy
+      seasons-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    # Tanpa ports: hanya diakses jaringan internal docker + seasons-web
+    networks:
+      - edge
+      - data
+  seasons-db:
+    image: mariadb:10.11
+    container_name: seasons-db
+    environment:
+      MARIADB_DATABASE: seasons
+      # Root hanya untuk provisioning (seasons-db-init); tidak pernah dipakai
+      # api/migrate. Nilai asli hanya dari .env lokal yang tidak dikomit.
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      # Port admin hanya loopback host; tidak dipublish ke antarmuka publik.
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - seasons-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - data
+  # Tugas sekali jalan: buat akun migrate (DDL) dan runtime (DML-only).
+  seasons-db-init:
+    image: mariadb:10.11
+    container_name: seasons-db-init
+    depends_on:
+      seasons-db:
+        condition: service_healthy
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      DB_MIGRATE_USER: ${DB_MIGRATE_USER}
+      DB_MIGRATE_PASSWORD: ${DB_MIGRATE_PASSWORD}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    # $$ agar variabel dibaca di dalam shell container, bukan oleh Compose.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        mariadb -h seasons-db -uroot -p"$${MARIADB_ROOT_PASSWORD}" <<SQL
+        CREATE USER IF NOT EXISTS '$${DB_MIGRATE_USER}'@'%' IDENTIFIED BY '$${DB_MIGRATE_PASSWORD}';
+        GRANT ALL PRIVILEGES ON seasons.* TO '$${DB_MIGRATE_USER}'@'%';
+        CREATE USER IF NOT EXISTS '$${DB_USER}'@'%' IDENTIFIED BY '$${DB_PASSWORD}';
+        GRANT SELECT, INSERT, UPDATE, DELETE ON seasons.* TO '$${DB_USER}'@'%';
+        FLUSH PRIVILEGES;
+        SQL
+    restart: "no"
+    networks:
+      - data
+  # Tugas sekali jalan: terapkan skema MariaDB dengan akun migrate (DDL).
+  seasons-migrate:
+    build: ./backend
+    container_name: seasons-migrate
+    depends_on:
+      seasons-db:
+        condition: service_healthy
+      seasons-db-init:
+        condition: service_completed_successfully
+    command: ["migrate"]
+    environment:
+      DB_HOST: seasons-db
+      DB_PORT: "3306"
+      DB_USER: ${DB_MIGRATE_USER}
+      DB_PASSWORD: ${DB_MIGRATE_PASSWORD}
+      DB_NAME: seasons
+    restart: "no"
+    networks:
+      - data
+
+networks:
+  edge:
+  data:
+    internal: true
+
+volumes:
+  seasons-db-data:
