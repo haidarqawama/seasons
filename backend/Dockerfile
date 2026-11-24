@@ -9,7 +9,7 @@ RUN go mod download
 COPY . .
 
 # SQLite memakai driver pure-Go, jadi CGO tidak dibutuhkan.
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/server .
 
 # ---- runtime stage ----
 FROM alpine:3.21

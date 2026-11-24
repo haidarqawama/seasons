@@ -12,7 +12,7 @@ mengonsumsi API ini.
 
 ```
 backend/
-├── cmd/server/main.go              entrypoint: config → db → migration → seed → HTTP server
+├── main.go                         entrypoint: config → db → migration → seed → HTTP server
 ├── internal/
 │   ├── config/                     baca env (+ .env) dan default
 │   ├── db/                         koneksi SQLite + runner migrasi
@@ -38,7 +38,7 @@ yang dipakai (`GET /path`) sendiri baru tersedia sejak Go 1.22.
 cd backend
 cp .env.example .env          # opsional; semua punya default pengembangan
 go mod download
-go run ./cmd/server
+go run .
 ```
 
 Server default di `http://localhost:8080`, database dibuat otomatis di

@@ -27,11 +27,11 @@ test: ## Jalankan semua test
 
 .PHONY: run
 run: ## Jalankan server mode pengembangan
-	go run ./cmd/server
+	go run .
 
 .PHONY: build
 build: ## Build binary ke bin/server (tanpa cgo)
-	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o $(BINARY) ./cmd/server
+	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o $(BINARY) .
 
 .PHONY: check
 check: fmt vet test ## Format, vet, dan test

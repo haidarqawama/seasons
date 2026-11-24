@@ -69,13 +69,14 @@ func run(logger *slog.Logger) error {
 	}
 
 	h := handler.New(handler.Deps{
-		Config:  cfg,
-		Logger:  logger,
-		Site:    repository.NewSiteRepository(conn),
-		Menu:    repository.NewMenuRepository(conn),
-		Gallery: repository.NewGalleryRepository(conn),
-		Reviews: repository.NewReviewRepository(conn),
-		Admins:  repository.NewAdminRepository(conn),
+		Config:       cfg,
+		Logger:       logger,
+		Site:         repository.NewSiteRepository(conn),
+		Menu:         repository.NewMenuRepository(conn),
+		Gallery:      repository.NewGalleryRepository(conn),
+		Reviews:      repository.NewReviewRepository(conn),
+		Admins:       repository.NewAdminRepository(conn),
+		Reservations: repository.NewReservationRepository(conn),
 	})
 
 	srv := &http.Server{
