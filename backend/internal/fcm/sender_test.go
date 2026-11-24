@@ -161,10 +161,10 @@ func TestSendShapesGrantAndMessage(t *testing.T) {
 	if claims.Issuer != testClientEmail || claims.Subject != testClientEmail {
 		t.Errorf("iss/sub = %q/%q, ingin %q", claims.Issuer, claims.Subject, testClientEmail)
 	}
-	if len(claims.Audience) == 0 {
+	if claims.Aud == "" {
 		t.Error("aud kosong")
-	} else if !strings.HasSuffix(claims.Audience[0], "/token") {
-		t.Errorf("aud = %q, ingin token_uri mock", claims.Audience[0])
+	} else if !strings.HasSuffix(claims.Aud, "/token") {
+		t.Errorf("aud = %q, ingin token_uri mock", claims.Aud)
 	}
 	if claims.Scope != fcmScope {
 		t.Errorf("scope = %q, ingin %q", claims.Scope, fcmScope)

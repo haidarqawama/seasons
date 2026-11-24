@@ -48,6 +48,9 @@ type serviceAccount struct {
 // grantClaims adalah payload JWT untuk exchange token OAuth Google.
 type grantClaims struct {
 	Scope string `json:"scope,omitempty"`
+	// Aud harus string polos: jwt.ClaimStrings marshal ke array JSON dan
+	// Google token endpoint menolaknya dengan "Failed audience check".
+	Aud string `json:"aud"`
 	jwt.RegisteredClaims
 }
 
@@ -111,10 +114,10 @@ func (s *Sender) token(ctx context.Context) (string, error) {
 	now := time.Now()
 	claims := grantClaims{
 		Scope: fcmScope,
+		Aud:   s.tokenURI,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    s.clientEmail,
 			Subject:   s.clientEmail,
-			Audience:  jwt.ClaimStrings{s.tokenURI},
 			IssuedAt:  jwt.NewNumericDate(now),
 			ExpiresAt: jwt.NewNumericDate(now.Add(tokenTTL)),
 		},
