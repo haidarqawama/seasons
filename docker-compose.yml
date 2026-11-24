@@ -98,13 +98,21 @@ services:
         : "$${DB_MIGRATE_PASSWORD:?DB_MIGRATE_PASSWORD wajib diisi di db-admin.env}"
         : "$${DB_USER:?DB_USER wajib diisi di .env}"
         : "$${DB_PASSWORD:?DB_PASSWORD wajib diisi di .env}"
-        # Tolak karakter yang merusak SQL/argv sebelum ada perintah dijalankan.
-        case "$${DB_MIGRATE_PASSWORD}$${DB_PASSWORD}" in
-          *\'*|*\\*)
-            echo "error: password DB tidak boleh mengandung kutip satu (') atau backslash (\\)" >&2
-            exit 1
-            ;;
-        esac
+        # Tolak karakter di luar allowlist sebelum ada perintah SQL dijalankan.
+        # Heredoc di bawah tanpa kutip, jadi $, backtick, " juga harus ditolak
+        # agar kredensial tidak ter-expand diam-diam.
+        check_cred() {
+          case "$$2" in
+            *[!A-Za-z0-9._-]*)
+              echo "error: $$1 mengandung karakter di luar A-Za-z0-9._- ; hanya A-Za-z0-9._- yang diizinkan untuk user/password DB" >&2
+              exit 1
+              ;;
+          esac
+        }
+        check_cred DB_MIGRATE_USER "$${DB_MIGRATE_USER}"
+        check_cred DB_MIGRATE_PASSWORD "$${DB_MIGRATE_PASSWORD}"
+        check_cred DB_USER "$${DB_USER}"
+        check_cred DB_PASSWORD "$${DB_PASSWORD}"
         # Password root lewat env, bukan argv (tidak terlihat di ps).
         export MYSQL_PWD="$${MARIADB_ROOT_PASSWORD}"
         mariadb -h seasons-db -uroot <<SQL
