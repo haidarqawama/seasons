@@ -42,13 +42,15 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	if cfg.UsesDefaultJWTSecret() {
-		logger.Warn("JWT_SECRET masih memakai nilai default, ganti sebelum deploy")
-	}
-
 	// Mode `server manifest` tidak butuh MariaDB: hanya baca snapshot SQLite.
+	// Dipangkas sebelum warning JWT_SECRET supaya mode ini tidak memunculkan
+	// peringatan yang tidak relevan (tidak ada traffic HTTP yang dibuat).
 	if len(os.Args) > 1 && os.Args[1] == "manifest" {
 		return runManifest(logger, os.Args[2:])
+	}
+
+	if cfg.UsesDefaultJWTSecret() {
+		logger.Warn("JWT_SECRET masih memakai nilai default, ganti sebelum deploy")
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

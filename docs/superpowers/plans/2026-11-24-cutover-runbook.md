@@ -116,16 +116,17 @@ docker compose run --rm --no-deps \
     --manifest /backup/manifest-prod.json
 ```
 
-(Variasi lokal: `go run . import-sqlite --source /tmp/seasons-snapshot.db --manifest /tmp/manifest-local.json` dengan `DB_HOST=127.0.0.1 DB_PORT=3306`.)
+(Variasi lokal: `go run . import-sqlite --source /tmp/seasons-snapshot.db --manifest /tmp/manifest-local.json` dengan `DB_HOST=127.0.0.1 DB_PORT=3306`. `3306` = MariaDB LAMPP lokal; Compose memetakan admin MariaDB ke `127.0.0.1:3307` — jangan tertukar.)
 
 Importer berhenti tanpa menulis bila: path/checksum/jumlah baris tidak cocok dengan manifest, atau target sudah berisi data. Exit non-zero = jangan lanjut; perbaiki dulu. Catat log: baris sumber, baris tersalin, RSVP dikecualikan.
 
 ## 6. Verifikasi data
 
 ```bash
+set -a; . ./db-admin.env; set +a   # ekspor MARIADB_ROOT_PASSWORD utk MYSQL_PWD
 # 6a. Jumlah baris per tabel vs manifest (bandingkan dengan row_counts JSON;
 #     reservations = row_counts.reservations - jumlah excluded_rsvp):
-docker compose exec seasons-db mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" seasons -e "
+docker compose exec -e MYSQL_PWD="$MARIADB_ROOT_PASSWORD" seasons-db mariadb -uroot seasons -e "
 SELECT 'site_settings' t, COUNT(*) n FROM site_settings
 UNION ALL SELECT 'menu_categories', COUNT(*) FROM menu_categories
 UNION ALL SELECT 'menu_items', COUNT(*) FROM menu_items
@@ -134,36 +135,37 @@ UNION ALL SELECT 'reviews', COUNT(*) FROM reviews
 UNION ALL SELECT 'admin_users', COUNT(*) FROM admin_users
 UNION ALL SELECT 'reservations', COUNT(*) FROM reservations;"
 
-# 6b. FK/orphan check — kedua query harus 0:
-docker compose exec seasons-db mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" seasons -e "
+# 6b. FK/orphan check — hasil wajib 0. category_id NOT NULL, jadi varian
+#     "bad_ref" identik dengan orphan_items; cukup satu query:
+docker compose exec -e MYSQL_PWD="$MARIADB_ROOT_PASSWORD" seasons-db mariadb -uroot seasons -e "
 SELECT COUNT(*) AS orphan_items FROM menu_items mi
-  LEFT JOIN menu_categories mc ON mc.id = mi.category_id WHERE mc.id IS NULL;
-SELECT COUNT(*) AS bad_ref FROM menu_items mi
-  LEFT JOIN menu_categories mc ON mc.id = mi.category_id
- WHERE mi.category_id IS NOT NULL AND mc.id IS NULL;"
+  LEFT JOIN menu_categories mc ON mc.id = mi.category_id WHERE mc.id IS NULL;"
 
 # 6c. Akun admin ada (hash tidak boleh kosong):
-docker compose exec seasons-db mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" seasons -e "
+docker compose exec -e MYSQL_PWD="$MARIADB_ROOT_PASSWORD" seasons-db mariadb -uroot seasons -e "
 SELECT id, username, LENGTH(password_hash) AS hash_len FROM admin_users;"
 
 # 6d. Sample konten situs:
-docker compose exec seasons-db mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" seasons -e "
+docker compose exec -e MYSQL_PWD="$MARIADB_ROOT_PASSWORD" seasons-db mariadb -uroot seasons -e "
 SELECT `key`, LEFT(`value`,60) FROM site_settings LIMIT 5;
 SELECT id, name, category_id FROM menu_items ORDER BY id LIMIT 5;
 SELECT COUNT(*) FROM schema_migrations;"
 
 # 6e. Sample reservasi (sesuai eksklusi manifest):
-docker compose exec seasons-db mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" seasons -e "
+docker compose exec -e MYSQL_PWD="$MARIADB_ROOT_PASSWORD" seasons-db mariadb -uroot seasons -e "
 SELECT id, name, phone, area, reserved_date, reserved_time FROM reservations ORDER BY id LIMIT 10;"
 ```
 
-Login admin + konten via API (setelah API hidup, langkah 7):
+Login admin + konten via API (setelah API hidup, langkah 7). Lewat rewrite Next.js
+`/api/:path*` → `seasons-api:8080`, jadi dari host pakai port 3000 (port 8080
+tidak dipublish). Varian dari dalam container API:
+`docker compose exec seasons-api wget -qO- http://127.0.0.1:8080/api/v1/health`:
 
 ```bash
-curl -s -X POST localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' \
+curl -s -X POST localhost:3000/api/v1/auth/login -H 'Content-Type: application/json' \
   -d '{"username":"admin","password":"<ADMIN_PASSWORD>"}' | jq -r .token   # harus terbit token
-curl -s localhost:8080/api/v1/site | jq .                                   # site_settings terisi
-curl -s localhost:8080/api/v1/menu | jq '.categories | length'              # > 0
+curl -s localhost:3000/api/v1/site | jq .                                   # site_settings terisi
+curl -s localhost:3000/api/v1/menu | jq '.categories | length'              # > 0
 ```
 
 ## 7. Arahkan API ke MariaDB + smoke test
@@ -190,7 +192,7 @@ docker compose ps                     # seasons-api Running, db healthy, migrate
 # 1) Submit RSVP dari landing page lewat browser:
 #    buka http://127.0.0.1:3000, isi form reservasi, catat area/telepon/tanggal/waktu.
 # 2) RSVP yang sama muncul di daftar kasir dengan field identik:
-curl -s localhost:8080/api/v1/admin/reservations -H "Authorization: Bearer $TOKEN" | jq .
+curl -s localhost:3000/api/v1/admin/reservations -H "Authorization: Bearer $TOKEN" | jq .
 #    Cocokkan area, phone, reserved_date, reserved_time — harus persis sama.
 # 3) Login admin dari UI kasir berhasil.
 # 4) Konten situs tampil: menu, jam buka, brand (bukan nilai seed contoh).
@@ -212,21 +214,22 @@ Jangan hapus, jangan tulis ulang. MariaDB kini sumber data aktif.
 ## 9. Drill pemulihan (AC-006)
 
 ```bash
+set -a; . ./db-admin.env; set +a   # ekspor MARIADB_ROOT_PASSWORD utk MYSQL_PWD
 # 9a. Restart API — data MariaDB tetap ada, tanpa fallback SQLite:
 docker compose restart seasons-api
 docker compose ps                   # seasons-api Running
-curl -s localhost:8080/api/v1/health
+curl -s localhost:3000/api/v1/health
 # Ulangi cek reservasi terbaru (6e/7) — baris yang sama muncul.
 
 # 9b. Migrasi gagal di tengah → rerun aman (forward-only, idempoten):
 docker compose run --rm seasons-migrate   # ulang sampai exit 0
-docker compose exec seasons-db mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" seasons -e "
+docker compose exec -e MYSQL_PWD="$MARIADB_ROOT_PASSWORD" seasons-db mariadb -uroot seasons -e "
 SELECT version FROM schema_migrations ORDER BY version;"   # tanpa duplikat
 
 # 9c. Volume utuh setelah container dibuat ulang (JANGAN pakai down -v):
 docker compose down
 docker compose up -d
-docker compose exec seasons-db mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" seasons -e "
+docker compose exec -e MYSQL_PWD="$MARIADB_ROOT_PASSWORD" seasons-db mariadb -uroot seasons -e "
 SELECT COUNT(*) FROM reservations;"              # jumlah sama seperti 6a
 ```
 
