@@ -13,7 +13,7 @@ mengonsumsi API ini.
 
 ```
 backend/
-├── main.go                         entrypoint: config → db → migration → seed → HTTP server
+├── main.go                         entrypoint: config → db → seed → HTTP server
 ├── internal/
 │   ├── config/                     baca env (+ .env) dan default
 │   ├── db/                         koneksi MariaDB + runner migrasi
@@ -44,10 +44,12 @@ go run . migrate              # sekali: terapkan skema MariaDB (akun DDL)
 go run .                      # server API
 ```
 
-Server default di `http://localhost:8080`. Skema dan seed diisi oleh
-`go run . migrate` dan startup server ke database `seasons` sesuai `DB_HOST`,
-`DB_PORT`, `DB_USER`, `DB_PASSWORD`, dan `DB_NAME` (tidak ada file SQLite yang
-ditulis).
+Server default di `http://localhost:8080`. Skema diisi oleh `go run . migrate`
+(akun DDL) ke database `seasons` sesuai `DB_HOST`, `DB_PORT`, `DB_USER`,
+`DB_PASSWORD`, dan `DB_NAME` — tidak ada file SQLite yang ditulis. Urutan
+cutover: `migrate` → `import-sqlite` (pindahkan konten snapshot) → API dengan
+`SEED_ON_START=false` di Compose. Seed konten contoh hanya berjalan di dev
+lokal luar Compose (`SEED_ON_START=true`, default) saat tabel masih kosong.
 
 Perintah lain:
 
@@ -74,7 +76,7 @@ go run . import-sqlite --source data/seasons.db --manifest data/manifest.json
 | `JWT_SECRET` | `dev-secret-change-me` | Kunci tanda tangan JWT, **wajib diganti saat deploy** |
 | `JWT_TTL` | `24h` | Masa berlaku token admin |
 | `CORS_ORIGINS` | `http://localhost:3000` | Origin frontend, dipisah koma; `*` untuk semua |
-| `SEED_ON_START` | `true` | Isi data awal bila tabel masih kosong |
+| `SEED_ON_START` | `true` | Isi data awal bila tabel masih kosong; di Compose diset `false` (konten dari importer) |
 | `ADMIN_USERNAME` | `admin` | Admin default saat seeding pertama |
 | `ADMIN_PASSWORD` | `admin123` | Password admin default, **wajib diganti saat deploy** |
 

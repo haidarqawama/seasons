@@ -23,12 +23,21 @@ services:
   seasons-api:
     build: ./backend
     container_name: seasons-api
+    # Hanya kredensial runtime (DML), JWT, admin, DB_NAME — TANPA root/migrasi.
     env_file: .env
     environment:
       # Di dalam Compose, API selalu menunjuk service DB di jaringan privat
       # (nilai DB_HOST di .env hanya untuk dev lokal di luar Compose).
       DB_HOST: seasons-db
       DB_PORT: "3306"
+      # Konten cutover diisi lewat import-sqlite, bukan seed contoh. Seed
+      # sebelum import membuat target non-kosong sehingga importer menolak;
+      # seed tetap tersedia untuk dev lokal di luar Compose.
+      SEED_ON_START: "false"
+      # Guard :? membuat compose gagal bila .env kosong; env_file tetap
+      # sumber nilai di dalam container.
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi di .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD wajib diisi di .env}
     depends_on:
       seasons-db:
         condition: service_healthy
@@ -42,11 +51,12 @@ services:
   seasons-db:
     image: mariadb:10.11
     container_name: seasons-db
+    # Root hanya untuk provisioning (seasons-db-init); tidak pernah dipakai
+    # api. Nilai asli dari db-admin.env (tidak ikut repo).
+    env_file:
+      - db-admin.env
     environment:
       MARIADB_DATABASE: seasons
-      # Root hanya untuk provisioning (seasons-db-init); tidak pernah dipakai
-      # api/migrate. Nilai asli hanya dari .env lokal yang tidak dikomit.
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
@@ -56,7 +66,8 @@ services:
     volumes:
       - seasons-db-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb"]
+      # --innodb tidak ada di image mariadb:10.11; tes valid: innodb_initialized.
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -71,21 +82,37 @@ services:
     depends_on:
       seasons-db:
         condition: service_healthy
+    # Kredensial admin (root + akun migrasi) hanya di container provisioning.
+    env_file:
+      - db-admin.env
     environment:
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
-      DB_MIGRATE_USER: ${DB_MIGRATE_USER}
-      DB_MIGRATE_PASSWORD: ${DB_MIGRATE_PASSWORD}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
+      DB_USER: ${DB_USER:?DB_USER wajib diisi di .env}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD wajib diisi di .env}
     # $$ agar variabel dibaca di dalam shell container, bukan oleh Compose.
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
         set -eu
-        mariadb -h seasons-db -uroot -p"$${MARIADB_ROOT_PASSWORD}" <<SQL
+        : "$${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD wajib diisi di db-admin.env}"
+        : "$${DB_MIGRATE_USER:?DB_MIGRATE_USER wajib diisi di db-admin.env}"
+        : "$${DB_MIGRATE_PASSWORD:?DB_MIGRATE_PASSWORD wajib diisi di db-admin.env}"
+        : "$${DB_USER:?DB_USER wajib diisi di .env}"
+        : "$${DB_PASSWORD:?DB_PASSWORD wajib diisi di .env}"
+        # Tolak karakter yang merusak SQL/argv sebelum ada perintah dijalankan.
+        case "$${DB_MIGRATE_PASSWORD}$${DB_PASSWORD}" in
+          *\'*|*\\*)
+            echo "error: password DB tidak boleh mengandung kutip satu (') atau backslash (\\)" >&2
+            exit 1
+            ;;
+        esac
+        # Password root lewat env, bukan argv (tidak terlihat di ps).
+        export MYSQL_PWD="$${MARIADB_ROOT_PASSWORD}"
+        mariadb -h seasons-db -uroot <<SQL
         CREATE USER IF NOT EXISTS '$${DB_MIGRATE_USER}'@'%' IDENTIFIED BY '$${DB_MIGRATE_PASSWORD}';
+        ALTER USER IF EXISTS '$${DB_MIGRATE_USER}'@'%' IDENTIFIED BY '$${DB_MIGRATE_PASSWORD}';
         GRANT ALL PRIVILEGES ON seasons.* TO '$${DB_MIGRATE_USER}'@'%';
         CREATE USER IF NOT EXISTS '$${DB_USER}'@'%' IDENTIFIED BY '$${DB_PASSWORD}';
+        ALTER USER IF EXISTS '$${DB_USER}'@'%' IDENTIFIED BY '$${DB_PASSWORD}';
         GRANT SELECT, INSERT, UPDATE, DELETE ON seasons.* TO '$${DB_USER}'@'%';
         FLUSH PRIVILEGES;
         SQL
@@ -96,17 +123,27 @@ services:
   seasons-migrate:
     build: ./backend
     container_name: seasons-migrate
+    # Kredensial migrasi dari db-admin.env; akun runtime (env_file .env)
+    # sengaja TIDAK dipakai di sini. Binary membaca DB_USER/DB_PASSWORD,
+    # jadi dipetakan dari DB_MIGRATE_* di dalam shell sebelum exec.
+    env_file:
+      - db-admin.env
     depends_on:
       seasons-db:
         condition: service_healthy
       seasons-db-init:
         condition: service_completed_successfully
-    command: ["migrate"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        : "$${DB_MIGRATE_USER:?DB_MIGRATE_USER wajib diisi di db-admin.env}"
+        : "$${DB_MIGRATE_PASSWORD:?DB_MIGRATE_PASSWORD wajib diisi di db-admin.env}"
+        export DB_USER="$${DB_MIGRATE_USER}" DB_PASSWORD="$${DB_MIGRATE_PASSWORD}"
+        exec /app/server migrate
     environment:
       DB_HOST: seasons-db
       DB_PORT: "3306"
-      DB_USER: ${DB_MIGRATE_USER}
-      DB_PASSWORD: ${DB_MIGRATE_PASSWORD}
       DB_NAME: seasons
     restart: "no"
     networks:

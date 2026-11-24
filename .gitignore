@@ -3,4 +3,5 @@ node_modules/
 *.log
 .env
 .env.local
+db-admin.env
 .DS_Store
