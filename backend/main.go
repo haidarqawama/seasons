@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -11,6 +12,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -41,6 +44,11 @@ func run(logger *slog.Logger) error {
 	}
 	if cfg.UsesDefaultJWTSecret() {
 		logger.Warn("JWT_SECRET masih memakai nilai default, ganti sebelum deploy")
+	}
+
+	// Mode `server manifest` tidak butuh MariaDB: hanya baca snapshot SQLite.
+	if len(os.Args) > 1 && os.Args[1] == "manifest" {
+		return runManifest(logger, os.Args[2:])
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -173,5 +181,97 @@ func runImportSQLite(ctx context.Context, logger *slog.Logger, conn *sql.DB, arg
 		slog.Any("copied", report.Copied),
 		slog.Any("excluded_rsvp", report.Excluded),
 	)
+	return nil
+}
+
+// runManifest menjalankan alur `server manifest --source <path> --source-id
+// <id> --out <path> [--exclude id:reason ...]`: baca snapshot, hitung checksum
+// dan jumlah baris, validasi eksklusi ada di sumber, tulis JSON ke --out.
+// Sumber hanya dibuka read-only; kegagalan keluar non-zero.
+func runManifest(logger *slog.Logger, args []string) error {
+	fs := flag.NewFlagSet("manifest", flag.ContinueOnError)
+	source := fs.String("source", "", "path snapshot SQLite sumber")
+	sourceID := fs.String("source-id", "", "identitas sumber")
+	out := fs.String("out", "", "path output manifest JSON")
+	var rawExcludes excludeFlags
+	fs.Var(&rawExcludes, "exclude", "pengecualian RSVP `id:reason` (bisa diulang)")
+	if err := fs.Parse(args); err != nil {
+		return fmt.Errorf("parameter manifest: %w", err)
+	}
+	if *source == "" || *sourceID == "" || *out == "" {
+		return errors.New("manifest wajib menyertakan --source, --source-id, dan --out")
+	}
+	exclusions, err := rawExcludes.parse()
+	if err != nil {
+		return err
+	}
+	m, err := importer.NewManifest(*source, *sourceID, exclusions)
+	if err != nil {
+		return err
+	}
+	if err := verifyExclusionsExist(*source, m.ExcludedRSVP); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(m, "", "  ")
+	if err != nil {
+		return fmt.Errorf("encode manifest: %w", err)
+	}
+	if err := os.WriteFile(*out, append(data, '\n'), 0o600); err != nil {
+		return fmt.Errorf("tulis manifest %s: %w", *out, err)
+	}
+	sourceRows := 0
+	for _, n := range m.RowCounts {
+		sourceRows += n
+	}
+	logger.Info("manifest dibuat",
+		slog.String("source_id", m.SourceID),
+		slog.String("out", *out),
+		slog.Int("source_rows", sourceRows),
+		slog.Any("excluded_rsvp", m.ExcludedRSVP),
+	)
+	return nil
+}
+
+// excludeFlags menampung flag --exclude berulang berformat `id:reason`.
+type excludeFlags []string
+
+func (e *excludeFlags) String() string     { return strings.Join(*e, ", ") }
+func (e *excludeFlags) Set(v string) error { *e = append(*e, v); return nil }
+
+// parse memecah tiap entri jadi ExcludedReservation. ID harus bilangan bulat
+// positif dan reason wajib tidak kosong; duplikat ditolak oleh Manifest.Validate.
+func (e excludeFlags) parse() ([]importer.ExcludedReservation, error) {
+	out := make([]importer.ExcludedReservation, 0, len(e))
+	for _, raw := range e {
+		idStr, reason, ok := strings.Cut(raw, ":")
+		id, err := strconv.ParseInt(strings.TrimSpace(idStr), 10, 64)
+		if !ok || err != nil || id <= 0 || strings.TrimSpace(reason) == "" {
+			return nil, fmt.Errorf("--exclude %q tidak valid: pakai id:reason dengan id > 0", raw)
+		}
+		out = append(out, importer.ExcludedReservation{ID: id, Reason: strings.TrimSpace(reason)})
+	}
+	return out, nil
+}
+
+// verifyExclusionsExist memastikan tiap ID eksklusi benar-benar ada di tabel
+// reservasi sumber; ID asing ditolak sebelum manifest ditulis.
+func verifyExclusionsExist(srcPath string, exclusions []importer.ExcludedReservation) error {
+	if len(exclusions) == 0 {
+		return nil
+	}
+	src, err := importer.OpenReadOnly(srcPath)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	for _, e := range exclusions {
+		var n int
+		if err := src.QueryRow(`SELECT COUNT(*) FROM reservations WHERE id = ?`, e.ID).Scan(&n); err != nil {
+			return fmt.Errorf("cek reservasi id %d di sumber: %w", e.ID, err)
+		}
+		if n == 0 {
+			return fmt.Errorf("eksklusi id %d tidak ada di sumber %s", e.ID, srcPath)
+		}
+	}
 	return nil
 }
