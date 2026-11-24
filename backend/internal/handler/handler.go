@@ -4,10 +4,12 @@ package handler
 
 import (
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
 	"seasonscoffee/backend/internal/config"
+	"seasonscoffee/backend/internal/fcm"
 	"seasonscoffee/backend/internal/repository"
 )
 
@@ -21,6 +23,7 @@ type Deps struct {
 	Reviews      *repository.ReviewRepository
 	Admins       *repository.AdminRepository
 	Reservations *repository.ReservationRepository
+	Devices      *repository.DeviceRepository
 }
 
 // Handler menyimpan dependensi bersama untuk semua endpoint.
@@ -33,6 +36,9 @@ type Handler struct {
 	reviews      *repository.ReviewRepository
 	admins       *repository.AdminRepository
 	reservations *repository.ReservationRepository
+	devices      *repository.DeviceRepository
+	// notifier push FCM; nil saat FCM_SERVICE_ACCOUNT_PATH kosong/tak valid.
+	notifier *notifier
 
 	// Kuota rate limit reservasi per IP (state per instance Handler).
 	rateMu        sync.Mutex
@@ -42,7 +48,7 @@ type Handler struct {
 
 // New membuat Handler dari dependensi.
 func New(d Deps) *Handler {
-	return &Handler{
+	h := &Handler{
 		cfg:          d.Config,
 		log:          d.Logger,
 		site:         d.Site,
@@ -51,6 +57,31 @@ func New(d Deps) *Handler {
 		reviews:      d.Reviews,
 		admins:       d.Admins,
 		reservations: d.Reservations,
+		devices:      d.Devices,
 		rateHits:     map[string][]time.Time{},
 	}
+	h.notifier = newNotifier(d)
+	return h
+}
+
+// newNotifier menyiapkan pengirim notifikasi reservasi. Path kosong →
+// debug log lalu nonaktif; file tidak valid → error log lalu nonaktif
+// (server tetap jalan, hanya push yang mati).
+func newNotifier(d Deps) *notifier {
+	path := strings.TrimSpace(d.Config.FCMServiceAccountPath)
+	if path == "" {
+		d.Logger.Debug("FCM_SERVICE_ACCOUNT_PATH kosong, notifikasi push dinonaktifkan")
+		return nil
+	}
+	if d.Devices == nil {
+		d.Logger.Warn("FCM dikonfigurasi tapi DeviceRepository kosong, notifikasi push dinonaktifkan")
+		return nil
+	}
+	sender, err := fcm.NewSender(path)
+	if err != nil {
+		d.Logger.Error("notifikasi push dinonaktifkan: service account tidak valid",
+			slog.Any("error", err))
+		return nil
+	}
+	return &notifier{sender: sender, devices: d.Devices, log: d.Logger}
 }

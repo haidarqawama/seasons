@@ -49,6 +49,8 @@ func New(opts Options) http.Handler {
 
 	admin.HandleFunc("GET /api/v1/admin/reservations", h.AdminListReservations)
 
+	admin.HandleFunc("POST /api/v1/admin/devices", h.AdminRegisterDevice)
+
 	mux := http.NewServeMux()
 
 	// Publik

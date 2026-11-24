@@ -104,6 +104,7 @@ func run(logger *slog.Logger) error {
 		Reviews:      repository.NewReviewRepository(conn),
 		Admins:       repository.NewAdminRepository(conn),
 		Reservations: repository.NewReservationRepository(conn),
+		Devices:      repository.NewDeviceRepository(conn),
 	})
 
 	srv := &http.Server{

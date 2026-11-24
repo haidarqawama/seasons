@@ -56,6 +56,7 @@ func newTestServer(t *testing.T) http.Handler {
 		Reviews:      repository.NewReviewRepository(conn),
 		Admins:       repository.NewAdminRepository(conn),
 		Reservations: repository.NewReservationRepository(conn),
+		Devices:      repository.NewDeviceRepository(conn),
 	})
 	return router.New(router.Options{Config: cfg, Logger: discardLogger(), Handler: h})
 }
@@ -245,6 +246,7 @@ func TestAdminRoutesRequireToken(t *testing.T) {
 		"/api/v1/admin/gallery",
 		"/api/v1/admin/reviews",
 		"/api/v1/admin/me",
+		"/api/v1/admin/devices",
 	} {
 		rec := doRequest(t, h, http.MethodGet, path, "", nil)
 		if rec.Code != http.StatusUnauthorized {

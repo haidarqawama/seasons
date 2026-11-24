@@ -26,6 +26,9 @@ type Config struct {
 	SeedOnStart   bool
 	AdminUsername string
 	AdminPassword string
+	// FCMServiceAccountPath menunjuk file service account Firebase.
+	// Kosong = notifikasi push dinonaktifkan.
+	FCMServiceAccountPath string
 }
 
 // Load membaca konfigurasi dari environment (opsional dari file .env),
@@ -56,6 +59,8 @@ func Load() (*Config, error) {
 		SeedOnStart:   seed,
 		AdminUsername: getenv("ADMIN_USERNAME", "admin"),
 		AdminPassword: getenv("ADMIN_PASSWORD", "admin123"),
+
+		FCMServiceAccountPath: getenv("FCM_SERVICE_ACCOUNT_PATH", ""),
 	}, nil
 }
 

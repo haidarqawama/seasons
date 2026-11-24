@@ -159,6 +159,10 @@ func (h *Handler) CreateReservation(w http.ResponseWriter, r *http.Request) {
 		h.serverError(w, "failed to save reservation", err)
 		return
 	}
+	// Push fire-and-forget: respons guest tidak menunggu notifikasi.
+	if h.notifier != nil {
+		go h.notifier.notifyReservation(res)
+	}
 	writeJSON(w, http.StatusCreated, res)
 }
 
