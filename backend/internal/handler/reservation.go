@@ -1,0 +1,183 @@
+package handler
+
+import (
+	"net"
+	"net/http"
+	"strings"
+	"time"
+
+	"seasonscoffee/backend/internal/model"
+)
+
+// reservationRequest adalah body masuk POST /api/v1/reservations.
+type reservationRequest struct {
+	Name         *string `json:"name"`
+	Phone        *string `json:"phone"`
+	PartySize    *int    `json:"party_size"`
+	ReservedDate *string `json:"reserved_date"`
+	ReservedTime *string `json:"reserved_time"`
+	Area         *string `json:"area"`
+	Note         *string `json:"note"`
+}
+
+// reservationRateLimit adalah kuota request per IP dalam satu menit.
+const reservationRateLimit = 5
+
+// allowReservation mencatat waktu request ip dan mengembalikan false bila
+// kuota 5 request/menit sudah terlampaui. Sekaligus menyapu key IP yang sudah
+// kedaluwarsa agar map tidak tumbuh tanpa batas.
+func (h *Handler) allowReservation(ip string) bool {
+	h.rateMu.Lock()
+	defer h.rateMu.Unlock()
+
+	now := time.Now()
+	cutoff := now.Add(-time.Minute)
+
+	// Sapu berkala: buang IP yang tidak punya hit aktif lagi.
+	if now.Sub(h.rateLastSweep) > time.Minute {
+		h.rateLastSweep = now
+		for key, hits := range h.rateHits {
+			active := false
+			for _, at := range hits {
+				if at.After(cutoff) {
+					active = true
+					break
+				}
+			}
+			if !active {
+				delete(h.rateHits, key)
+			}
+		}
+	}
+
+	kept := h.rateHits[ip][:0]
+	for _, at := range h.rateHits[ip] {
+		if at.After(cutoff) {
+			kept = append(kept, at)
+		}
+	}
+	if len(kept) >= reservationRateLimit {
+		h.rateHits[ip] = kept
+		return false
+	}
+	h.rateHits[ip] = append(kept, now)
+	return true
+}
+
+// reservationIP mengambil IP klien: bagian pertama X-Forwarded-For bila ada,
+// selain itu host dari RemoteAddr.
+func reservationIP(r *http.Request) string {
+	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+		return trim(strings.Split(xff, ",")[0])
+	}
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return host
+	}
+	return r.RemoteAddr
+}
+
+// CreateReservation membuat reservasi baru (publik, tanpa JWT).
+// POST /api/v1/reservations
+func (h *Handler) CreateReservation(w http.ResponseWriter, r *http.Request) {
+	var req reservationRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+
+	var res model.Reservation
+	if req.Name != nil {
+		res.Name = trim(*req.Name)
+	}
+	if req.Phone != nil {
+		res.Phone = trim(*req.Phone)
+	}
+	if req.PartySize != nil {
+		res.PartySize = *req.PartySize
+	}
+	if req.ReservedDate != nil {
+		res.ReservedDate = trim(*req.ReservedDate)
+	}
+	if req.ReservedTime != nil {
+		res.ReservedTime = trim(*req.ReservedTime)
+	}
+	if req.Area != nil {
+		res.Area = trim(*req.Area)
+	}
+	if req.Note != nil {
+		res.Note = trim(*req.Note)
+	}
+
+	if res.Name == "" {
+		writeError(w, http.StatusBadRequest, "name is required")
+		return
+	}
+	if res.Phone == "" {
+		writeError(w, http.StatusBadRequest, "phone is required")
+		return
+	}
+	if res.PartySize < 1 || res.PartySize > 50 {
+		writeError(w, http.StatusBadRequest, "party size must be between 1 and 50")
+		return
+	}
+	if _, err := time.Parse("2006-01-02", res.ReservedDate); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid date")
+		return
+	}
+	if res.ReservedDate < time.Now().Format("2006-01-02") {
+		writeError(w, http.StatusBadRequest, "date cannot be in the past")
+		return
+	}
+	parsedTime, err := time.Parse("15:04", res.ReservedTime)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid time")
+		return
+	}
+	// Reservasi hanya dalam rentang 10.00–23.00 (maksimal sampai jam 23.00).
+	minutes := parsedTime.Hour()*60 + parsedTime.Minute()
+	if minutes < 10*60 || minutes > 23*60 {
+		writeError(w, http.StatusBadRequest, "reservation time must be between 10:00 and 23:00")
+		return
+	}
+	if res.Area == "" {
+		writeError(w, http.StatusBadRequest, "area is required")
+		return
+	}
+	switch res.Area {
+	case "Indoor", "Outdoor", "Indoor Smoking", "Co-working Space":
+	default:
+		writeError(w, http.StatusBadRequest, "invalid area")
+		return
+	}
+
+	if !h.allowReservation(reservationIP(r)) {
+		writeError(w, http.StatusTooManyRequests, "too many requests, try again later")
+		return
+	}
+
+	res.Status = "new"
+	if err := h.reservations.Create(r.Context(), &res); err != nil {
+		h.serverError(w, "failed to save reservation", err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, res)
+}
+
+// AdminListReservations mengembalikan daftar reservasi.
+// Query date opsional (YYYY-MM-DD); kosong = semua.
+// GET /api/v1/admin/reservations
+func (h *Handler) AdminListReservations(w http.ResponseWriter, r *http.Request) {
+	date := strings.TrimSpace(r.URL.Query().Get("date"))
+	if date != "" {
+		if _, err := time.Parse("2006-01-02", date); err != nil {
+			writeError(w, http.StatusBadRequest, "format tanggal tidak valid")
+			return
+		}
+	}
+
+	items, err := h.reservations.List(r.Context(), date)
+	if err != nil {
+		h.serverError(w, "gagal memuat reservasi", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}

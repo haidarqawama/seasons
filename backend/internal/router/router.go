@@ -47,6 +47,8 @@ func New(opts Options) http.Handler {
 	admin.HandleFunc("PUT /api/v1/admin/reviews/{id}", h.AdminUpdateReview)
 	admin.HandleFunc("DELETE /api/v1/admin/reviews/{id}", h.AdminDeleteReview)
 
+	admin.HandleFunc("GET /api/v1/admin/reservations", h.AdminListReservations)
+
 	mux := http.NewServeMux()
 
 	// Publik
@@ -55,6 +57,7 @@ func New(opts Options) http.Handler {
 	mux.HandleFunc("GET /api/v1/menu", h.PublicMenu)
 	mux.HandleFunc("GET /api/v1/gallery", h.PublicGallery)
 	mux.HandleFunc("GET /api/v1/reviews", h.PublicReviews)
+	mux.HandleFunc("POST /api/v1/reservations", h.CreateReservation)
 
 	// Auth
 	mux.HandleFunc("POST /api/v1/auth/login", h.Login)
