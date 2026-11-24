@@ -28,7 +28,8 @@ func openTestMariaDB(t *testing.T) *sql.DB {
 	if err != nil {
 		t.Skipf("server MariaDB tes tidak terjangkau: %v", err)
 	}
-	defer admin.Close()
+	// Ditutup via t.Cleanup (LIFO) agar DROP DATABASE berjalan sebelumnya.
+	t.Cleanup(func() { _ = admin.Close() })
 
 	name := fmt.Sprintf("seasons_test_%d", time.Now().UnixNano())
 	if _, err := admin.ExecContext(context.Background(),
@@ -43,7 +44,9 @@ func openTestMariaDB(t *testing.T) *sql.DB {
 	}
 	t.Cleanup(func() {
 		_ = conn.Close()
-		_, _ = admin.ExecContext(context.Background(), "DROP DATABASE IF EXISTS "+name)
+		if _, err := admin.ExecContext(context.Background(), "DROP DATABASE IF EXISTS "+name); err != nil {
+			t.Errorf("hapus database tes %s: %v", name, err)
+		}
 	})
 	return conn
 }
