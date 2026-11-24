@@ -16,7 +16,7 @@ import (
 	"seasonscoffee/backend/internal/handler"
 	"seasonscoffee/backend/internal/repository"
 	"seasonscoffee/backend/internal/router"
-	"seasonscoffee/backend/migrations"
+	"seasonscoffee/backend/migrations/mariadb"
 	"seasonscoffee/backend/seed"
 )
 
@@ -48,10 +48,16 @@ func run(logger *slog.Logger) error {
 	}
 	defer conn.Close()
 
-	if err := db.Migrate(ctx, conn, migrations.FS); err != nil {
-		return err
+	// Mode operasi `server migrate`: terapkan skema MariaDB lalu keluar (exit 0).
+	// Runtime API tidak menjalankan DDL; migrasi adalah langkah eksplisit
+	// sebelum API menerima traffic (akun runtime hanya DML).
+	if len(os.Args) > 1 && os.Args[1] == "migrate" {
+		if err := db.MigrateMariaDB(ctx, conn, mariadb.FS); err != nil {
+			return err
+		}
+		logger.Info("migrasi MariaDB selesai", slog.String("db", cfg.DBName))
+		return nil
 	}
-	logger.Info("migrasi selesai", slog.String("db", cfg.DBName))
 
 	if cfg.SeedOnStart {
 		result, err := seed.Run(ctx, conn, cfg.AdminUsername, cfg.AdminPassword)

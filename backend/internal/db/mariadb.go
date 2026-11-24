@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"io/fs"
 	"time"
 
 	_ "github.com/go-sql-driver/mysql" // driver MariaDB/MySQL
@@ -35,4 +36,18 @@ func OpenMariaDB(host, port, user, password, name string) (*sql.DB, error) {
 		return nil, fmt.Errorf("ping mysql: %w", err)
 	}
 	return conn, nil
+}
+
+// MigrateMariaDB membuat tabel schema_migrations khas MariaDB
+// (version VARCHAR(191) PRIMARY KEY) lalu menerapkan semua file .sql yang
+// belum pernah diterapkan, berurutan dan tanpa duplikat.
+func MigrateMariaDB(ctx context.Context, conn *sql.DB, fsys fs.FS) error {
+	const createTable = `CREATE TABLE IF NOT EXISTS schema_migrations (
+		version    VARCHAR(191) NOT NULL PRIMARY KEY,
+		applied_at DATETIME     NOT NULL DEFAULT (UTC_TIMESTAMP())
+	) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
+	if _, err := conn.ExecContext(ctx, createTable); err != nil {
+		return fmt.Errorf("buat tabel schema_migrations: %w", err)
+	}
+	return applyMigrations(ctx, conn, fsys)
 }

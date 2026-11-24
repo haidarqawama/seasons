@@ -57,7 +57,14 @@ func Migrate(ctx context.Context, conn *sql.DB, fsys fs.FS) error {
 	if _, err := conn.ExecContext(ctx, createTable); err != nil {
 		return fmt.Errorf("buat tabel schema_migrations: %w", err)
 	}
+	return applyMigrations(ctx, conn, fsys)
+}
 
+// applyMigrations menerapkan file .sql berurutan yang belum tercatat di
+// schema_migrations. Tabel schema_migrations diasumsikan sudah dibuat oleh
+// pemanggil; logika loop ini dipakai bersama oleh Migrate (SQLite) dan
+// MigrateMariaDB (MariaDB).
+func applyMigrations(ctx context.Context, conn *sql.DB, fsys fs.FS) error {
 	names, err := fs.Glob(fsys, "*.sql")
 	if err != nil {
 		return fmt.Errorf("baca daftar migrasi: %w", err)
@@ -84,9 +91,14 @@ func Migrate(ctx context.Context, conn *sql.DB, fsys fs.FS) error {
 		if err != nil {
 			return fmt.Errorf("mulai transaksi migrasi %s: %w", name, err)
 		}
-		if _, err := tx.ExecContext(ctx, string(content)); err != nil {
-			_ = tx.Rollback()
-			return fmt.Errorf("jalankan migrasi %s: %w", name, err)
+		// go-sql-driver/mysql menolak multi-statement dalam satu eksekusi,
+		// jadi setiap file dipecah per statement. (Catatan: MariaDB melakukan
+		// implicit commit pada DDL; transaksi hanya melindungi langkah DML.)
+		for i, stmt := range splitStatements(string(content)) {
+			if _, err := tx.ExecContext(ctx, stmt); err != nil {
+				_ = tx.Rollback()
+				return fmt.Errorf("jalankan migrasi %s (statement %d): %w", name, i+1, err)
+			}
 		}
 		if _, err := tx.ExecContext(ctx,
 			`INSERT INTO schema_migrations (version) VALUES (?)`, name,
@@ -99,6 +111,100 @@ func Migrate(ctx context.Context, conn *sql.DB, fsys fs.FS) error {
 		}
 	}
 	return nil
+}
+
+// splitStatements memecah isi file SQL menjadi statement individual yang
+// dipisah titik koma. Titik koma di dalam string literal ('...') dan comment
+// `-- ...` tidak dianggap pemisah. Statement yang hanya berisi comment atau
+// whitespace dibuang.
+func splitStatements(content string) []string {
+	var (
+		stmts   []string
+		b       strings.Builder
+		inStr   bool
+		inCmt   bool
+		escaped bool
+	)
+	flush := func() {
+		if stmt := strings.TrimSpace(b.String()); stmt != "" && hasExecutableSQL(stmt) {
+			stmts = append(stmts, stmt)
+		}
+		b.Reset()
+	}
+	for i := 0; i < len(content); i++ {
+		c := content[i]
+		if inCmt {
+			b.WriteByte(c)
+			if c == '\n' {
+				inCmt = false
+			}
+			continue
+		}
+		if inStr {
+			b.WriteByte(c)
+			switch {
+			case escaped:
+				escaped = false
+			case c == '\\':
+				escaped = true
+			case c == '\'':
+				if i+1 < len(content) && content[i+1] == '\'' {
+					b.WriteByte(content[i+1])
+					i++
+				} else {
+					inStr = false
+				}
+			}
+			continue
+		}
+		switch {
+		case c == '-' && i+1 < len(content) && content[i+1] == '-':
+			inCmt = true
+			b.WriteByte(c)
+			b.WriteByte(content[i+1])
+			i++
+		case c == '\'':
+			inStr = true
+			b.WriteByte(c)
+		case c == ';':
+			flush()
+		default:
+			b.WriteByte(c)
+		}
+	}
+	flush()
+	return stmts
+}
+
+// hasExecutableSQL melaporkan apakah s masih memuat kode SQL setelah comment
+// dan whitespace dibuang. Dipakai agar statement murni comment tidak dieksekusi.
+func hasExecutableSQL(s string) bool {
+	inStr := false
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if inStr {
+			if c == '\'' {
+				if i+1 < len(s) && s[i+1] == '\'' {
+					i++
+				} else {
+					inStr = false
+				}
+			}
+			continue
+		}
+		switch {
+		case c == '-' && i+1 < len(s) && s[i+1] == '-':
+			for i < len(s) && s[i] != '\n' {
+				i++
+			}
+		case c == '\'':
+			inStr = true
+		case c == ' ' || c == '\t' || c == '\n' || c == '\r':
+		default:
+			return true
+		}
+	}
+	return false
 }
 
 // escapeDSNPath meng-encode karakter yang bermakna khusus di DSN berbasis URI.
