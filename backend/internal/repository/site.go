@@ -5,22 +5,40 @@ import (
 	"database/sql"
 	"fmt"
 
+	"github.com/go-sql-driver/mysql"
+
 	"seasonscoffee/backend/internal/model"
+)
+
+// Kueri upsert site_settings per dialect. MariaDB memakai
+// ON DUPLICATE KEY UPDATE; SQLite (hanya dipakai suite tes lama) memakai
+// ON CONFLICT. Keduanya tidak saling didukung lintas engine.
+const (
+	upsertMariaDBQuery = "INSERT INTO site_settings (`key`, value) VALUES (?, ?) " +
+		"ON DUPLICATE KEY UPDATE value = VALUES(value)"
+	upsertSQLiteQuery = `INSERT INTO site_settings ("key", value) VALUES (?, ?)
+		ON CONFLICT("key") DO UPDATE SET value = excluded.value`
 )
 
 // SiteRepository mengelola tabel site_settings.
 type SiteRepository struct {
-	db *sql.DB
+	db      *sql.DB
+	upsertQ string
 }
 
 // NewSiteRepository membuat repository site settings.
+// Sintaks upsert dipilih otomatis dari driver koneksi (MariaDB vs SQLite).
 func NewSiteRepository(db *sql.DB) *SiteRepository {
-	return &SiteRepository{db: db}
+	q := upsertSQLiteQuery
+	if _, ok := db.Driver().(*mysql.MySQLDriver); ok {
+		q = upsertMariaDBQuery
+	}
+	return &SiteRepository{db: db, upsertQ: q}
 }
 
 // All mengembalikan semua setting sebagai objek key-value.
 func (r *SiteRepository) All(ctx context.Context) (map[string]string, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT "key", value FROM site_settings ORDER BY "key"`)
+	rows, err := r.db.QueryContext(ctx, "SELECT `key`, value FROM site_settings ORDER BY `key`")
 	if err != nil {
 		return nil, fmt.Errorf("query site_settings: %w", err)
 	}
@@ -51,9 +69,7 @@ func (r *SiteRepository) Count(ctx context.Context) (int, error) {
 
 // Upsert menyimpan satu setting (insert atau update).
 func (r *SiteRepository) Upsert(ctx context.Context, key, value string) error {
-	const q = `INSERT INTO site_settings ("key", value) VALUES (?, ?)
-		ON CONFLICT("key") DO UPDATE SET value = excluded.value`
-	if _, err := r.db.ExecContext(ctx, q, key, value); err != nil {
+	if _, err := r.db.ExecContext(ctx, r.upsertQ, key, value); err != nil {
 		return fmt.Errorf("upsert site_settings %q: %w", key, err)
 	}
 	return nil
@@ -67,10 +83,8 @@ func (r *SiteRepository) UpsertMany(ctx context.Context, settings []model.SiteSe
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	const q = `INSERT INTO site_settings ("key", value) VALUES (?, ?)
-		ON CONFLICT("key") DO UPDATE SET value = excluded.value`
 	for _, s := range settings {
-		if _, err := tx.ExecContext(ctx, q, s.Key, s.Value); err != nil {
+		if _, err := tx.ExecContext(ctx, r.upsertQ, s.Key, s.Value); err != nil {
 			return fmt.Errorf("upsert site_settings %q: %w", s.Key, err)
 		}
 	}
