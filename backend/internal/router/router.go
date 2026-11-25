@@ -49,6 +49,9 @@ func New(opts Options) http.Handler {
 
 	admin.HandleFunc("GET /api/v1/admin/reservations", h.AdminListReservations)
 
+	admin.HandleFunc("GET /api/v1/admin/critiques", h.AdminListCritiques)
+	admin.HandleFunc("GET /api/v1/admin/critiques/menu-stats", h.AdminCritiqueMenuStats)
+
 	admin.HandleFunc("POST /api/v1/admin/devices", h.AdminRegisterDevice)
 
 	mux := http.NewServeMux()
@@ -60,6 +63,7 @@ func New(opts Options) http.Handler {
 	mux.HandleFunc("GET /api/v1/gallery", h.PublicGallery)
 	mux.HandleFunc("GET /api/v1/reviews", h.PublicReviews)
 	mux.HandleFunc("POST /api/v1/reservations", h.CreateReservation)
+	mux.HandleFunc("POST /api/v1/critiques", h.CreateCritique)
 
 	// Auth
 	mux.HandleFunc("POST /api/v1/auth/login", h.Login)

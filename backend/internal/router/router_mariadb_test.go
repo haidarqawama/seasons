@@ -95,6 +95,7 @@ func newMariaDBTestServer(t *testing.T) (http.Handler, *sql.DB) {
 		Admins:       repository.NewAdminRepository(conn),
 		Reservations: repository.NewReservationRepository(conn),
 		Devices:      repository.NewDeviceRepository(conn),
+		Critiques:    repository.NewCritiqueRepository(conn),
 	})
 	return router.New(router.Options{Config: cfg, Logger: discardLogger(), Handler: h}), conn
 }

@@ -24,6 +24,7 @@ type Deps struct {
 	Admins       *repository.AdminRepository
 	Reservations *repository.ReservationRepository
 	Devices      *repository.DeviceRepository
+	Critiques    *repository.CritiqueRepository
 }
 
 // Handler menyimpan dependensi bersama untuk semua endpoint.
@@ -37,6 +38,7 @@ type Handler struct {
 	admins       *repository.AdminRepository
 	reservations *repository.ReservationRepository
 	devices      *repository.DeviceRepository
+	critiques    *repository.CritiqueRepository
 	// notifier push FCM; nil saat FCM_SERVICE_ACCOUNT_PATH kosong/tak valid.
 	notifier *notifier
 
@@ -58,6 +60,7 @@ func New(d Deps) *Handler {
 		admins:       d.Admins,
 		reservations: d.Reservations,
 		devices:      d.Devices,
+		critiques:    d.Critiques,
 		rateHits:     map[string][]time.Time{},
 	}
 	h.notifier = newNotifier(d)

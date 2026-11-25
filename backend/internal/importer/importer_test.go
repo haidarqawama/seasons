@@ -294,8 +294,8 @@ func TestImportCopiesNonTestContent(t *testing.T) {
 		`SELECT COUNT(*) FROM schema_migrations`).Scan(&migCount); err != nil {
 		t.Fatalf("hitung schema_migrations target: %v", err)
 	}
-	if migCount != 3 {
-		t.Errorf("schema_migrations target = %d baris, ingin 3 (hanya migrasi MariaDB)", migCount)
+	if migCount != 4 {
+		t.Errorf("schema_migrations target = %d baris, ingin 4 (hanya migrasi MariaDB)", migCount)
 	}
 
 	// Foreign key menu_items ada di target.

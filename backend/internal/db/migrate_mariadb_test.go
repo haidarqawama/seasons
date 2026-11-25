@@ -82,6 +82,7 @@ func TestMigrateMariaDBIsIdempotent(t *testing.T) {
 		"admin_users":       true,
 		"reservations":      true,
 		"device_tokens":     true,
+		"critiques":         true,
 	}
 	got, err := tableSet(t, conn)
 	if err != nil {
@@ -103,8 +104,8 @@ func TestMigrateMariaDBIsIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("baca daftar file migrasi: %v", err)
 	}
-	if len(files) != 3 {
-		t.Errorf("jumlah file migrasi = %d, ingin 3", len(files))
+	if len(files) != 4 {
+		t.Errorf("jumlah file migrasi = %d, ingin 4", len(files))
 	}
 	var recorded int
 	if err := conn.QueryRowContext(ctx,

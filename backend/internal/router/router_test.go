@@ -12,6 +12,7 @@ import (
 	"seasonscoffee/backend/internal/config"
 	"seasonscoffee/backend/internal/db"
 	"seasonscoffee/backend/internal/handler"
+	"seasonscoffee/backend/internal/middleware"
 	"seasonscoffee/backend/internal/model"
 	"seasonscoffee/backend/internal/repository"
 	"seasonscoffee/backend/internal/router"
@@ -453,6 +454,107 @@ func TestCreateReservation(t *testing.T) {
 		map[string]string{"X-Forwarded-For": "203.0.113.8"})
 	if rec.Code != http.StatusCreated {
 		t.Errorf("request IP berbeda: status %d, ingin 201, body %s", rec.Code, rec.Body.String())
+	}
+}
+
+// TestCritiqueEndpoints menguji alur kritik & saran di atas MariaDB:
+// POST publik 201 + row tersimpan, validasi 400, admin 401 tanpa token.
+func TestCritiqueEndpoints(t *testing.T) {
+	h, conn := newMariaDBTestServer(t)
+
+	payload := map[string]any{
+		"name": "Ani", "visited_date": "2026-11-20", "visited_time": "18:30",
+		"menu_name": "Latte", "content": "terlalu manis",
+	}
+
+	// POST valid → 201 + message; row masuk ke database.
+	rec := postJSON(t, h, "/api/v1/critiques", payload, map[string]string{
+		"X-Forwarded-For": "203.0.113.40",
+	})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("POST critiques = %d, ingin 201, body %s", rec.Code, rec.Body.String())
+	}
+	msg := decodeBody[struct {
+		Message string `json:"message"`
+	}](t, rec)
+	if msg.Message == "" {
+		t.Error("message kosong")
+	}
+
+	var count int
+	if err := conn.QueryRowContext(context.Background(),
+		`SELECT COUNT(*) FROM critiques`).Scan(&count); err != nil {
+		t.Fatalf("hitung critiques: %v", err)
+	}
+	if count != 1 {
+		t.Errorf("row critiques = %d, ingin 1", count)
+	}
+
+	// Tanpa name → 400.
+	missing := map[string]any{
+		"visited_date": "2026-11-20", "visited_time": "18:30",
+		"menu_name": "Latte", "content": "x",
+	}
+	rec = postJSON(t, h, "/api/v1/critiques", missing, nil)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("POST tanpa name = %d, ingin 400", rec.Code)
+	}
+
+	// Tanggal invalid → 400.
+	badDate := map[string]any{
+		"name": "Ani", "visited_date": "31-12-2026", "visited_time": "18:30",
+		"menu_name": "Latte", "content": "x",
+	}
+	rec = postJSON(t, h, "/api/v1/critiques", badDate, nil)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("POST tanggal invalid = %d, ingin 400", rec.Code)
+	}
+
+	// Admin tanpa token → 401.
+	rec = doRequest(t, h, http.MethodGet, "/api/v1/admin/critiques", "", nil)
+	if rec.Code != http.StatusUnauthorized {
+		t.Errorf("GET admin critiques tanpa token = %d, ingin 401", rec.Code)
+	}
+	rec = doRequest(t, h, http.MethodGet, "/api/v1/admin/critiques/menu-stats", "", nil)
+	if rec.Code != http.StatusUnauthorized {
+		t.Errorf("GET menu-stats tanpa token = %d, ingin 401", rec.Code)
+	}
+
+	// Admin dengan token → daftar 1 kritik + stats 1 menu.
+	// Token dibuat langsung: MariaDB fixture tidak seed admin_users.
+	token, _, err := middleware.GenerateToken("test-secret", "admin", time.Hour)
+	if err != nil {
+		t.Fatalf("generate token admin: %v", err)
+	}
+	rec = doRequest(t, h, http.MethodGet, "/api/v1/admin/critiques", token, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET admin critiques = %d, ingin 200", rec.Code)
+	}
+	var items []struct {
+		ID       int64  `json:"id"`
+		Name     string `json:"name"`
+		MenuName string `json:"menu_name"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &items); err != nil {
+		t.Fatalf("decode list critiques: %v", err)
+	}
+	if len(items) != 1 || items[0].Name != "Ani" || items[0].MenuName != "Latte" {
+		t.Errorf("list critiques = %+v, ingin 1 baris Ani/Latte", items)
+	}
+
+	rec = doRequest(t, h, http.MethodGet, "/api/v1/admin/critiques/menu-stats", token, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET menu-stats = %d, ingin 200", rec.Code)
+	}
+	var stats []struct {
+		MenuName string `json:"menu_name"`
+		Count    int64  `json:"count"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &stats); err != nil {
+		t.Fatalf("decode menu-stats: %v", err)
+	}
+	if len(stats) != 1 || stats[0].MenuName != "Latte" || stats[0].Count != 1 {
+		t.Errorf("menu-stats = %+v, ingin [{Latte 1}]", stats)
 	}
 }
 
