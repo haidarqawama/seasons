@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState, type MouseEvent } from "react";
 import { cafe, menuTabs, reviews, rupiah } from "@/lib/menu";
 
@@ -346,9 +347,8 @@ export default function Home() {
           />
         </a>
         <nav aria-label="Main navigation">
-          <a href="#menu" onClick={scrollToSection}>Menu</a>
-          <a href="#bar" onClick={scrollToSection}>Counter</a>
-          <a href="#visit" onClick={scrollToSection}>Visit</a>
+          <Link href="/kritik">Kritik</Link>
+          <Link href="/rsvp">RSVP</Link>
         </nav>
         <div className="play-social">
           <a href={cafe.instagram} aria-label="Instagram Seasons Coffee Malang">
