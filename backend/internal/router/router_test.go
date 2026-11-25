@@ -458,16 +458,17 @@ func TestCreateReservation(t *testing.T) {
 }
 
 // TestCritiqueEndpoints menguji alur kritik & saran di atas MariaDB:
-// POST publik 201 + row tersimpan, validasi 400, admin 401 tanpa token.
+// POST publik 201 + row tersimpan di critiques dan critique_menus (multi-menu),
+// validasi 400, admin 401 tanpa token, serta admin list dan menu-stats.
 func TestCritiqueEndpoints(t *testing.T) {
 	h, conn := newMariaDBTestServer(t)
 
 	payload := map[string]any{
 		"name": "Ani", "visited_date": "2026-11-20", "visited_time": "18:30",
-		"menu_name": "Latte", "content": "terlalu manis",
+		"menu_names": []string{"Latte", "Croissant"}, "content": "terlalu manis",
 	}
 
-	// POST valid → 201 + message; row masuk ke database.
+	// POST valid (2 menu) → 201 + message; row masuk ke database dan pivot.
 	rec := postJSON(t, h, "/api/v1/critiques", payload, map[string]string{
 		"X-Forwarded-For": "203.0.113.40",
 	})
@@ -490,10 +491,19 @@ func TestCritiqueEndpoints(t *testing.T) {
 		t.Errorf("row critiques = %d, ingin 1", count)
 	}
 
+	var menuPivotCount int
+	if err := conn.QueryRowContext(context.Background(),
+		`SELECT COUNT(*) FROM critique_menus`).Scan(&menuPivotCount); err != nil {
+		t.Fatalf("hitung critique_menus: %v", err)
+	}
+	if menuPivotCount != 2 {
+		t.Errorf("row critique_menus = %d, ingin 2", menuPivotCount)
+	}
+
 	// Tanpa name → 400.
 	missing := map[string]any{
 		"visited_date": "2026-11-20", "visited_time": "18:30",
-		"menu_name": "Latte", "content": "x",
+		"menu_names": []string{"Latte"}, "content": "x",
 	}
 	rec = postJSON(t, h, "/api/v1/critiques", missing, nil)
 	if rec.Code != http.StatusBadRequest {
@@ -503,11 +513,36 @@ func TestCritiqueEndpoints(t *testing.T) {
 	// Tanggal invalid → 400.
 	badDate := map[string]any{
 		"name": "Ani", "visited_date": "31-12-2026", "visited_time": "18:30",
-		"menu_name": "Latte", "content": "x",
+		"menu_names": []string{"Latte"}, "content": "x",
 	}
 	rec = postJSON(t, h, "/api/v1/critiques", badDate, nil)
 	if rec.Code != http.StatusBadRequest {
 		t.Errorf("POST tanggal invalid = %d, ingin 400", rec.Code)
+	}
+
+	// Tanpa menu_names → 400 (menu names are required).
+	noMenu := map[string]any{
+		"name": "Ani", "visited_date": "2026-11-20", "visited_time": "18:30",
+		"content": "x",
+	}
+	rec = postJSON(t, h, "/api/v1/critiques", noMenu, nil)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("POST tanpa menu_names = %d, ingin 400", rec.Code)
+	}
+	if got := decodeBody[struct {
+		Error string `json:"error"`
+	}](t, rec).Error; got != "menu names are required" {
+		t.Errorf("pesan error tanpa menu_names = %q, ingin 'menu names are required'", got)
+	}
+
+	// menu_names kosong → 400.
+	emptyMenu := map[string]any{
+		"name": "Ani", "visited_date": "2026-11-20", "visited_time": "18:30",
+		"menu_names": []string{" ", ""}, "content": "x",
+	}
+	rec = postJSON(t, h, "/api/v1/critiques", emptyMenu, nil)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("POST menu_names kosong = %d, ingin 400", rec.Code)
 	}
 
 	// Admin tanpa token → 401.
@@ -520,8 +555,7 @@ func TestCritiqueEndpoints(t *testing.T) {
 		t.Errorf("GET menu-stats tanpa token = %d, ingin 401", rec.Code)
 	}
 
-	// Admin dengan token → daftar 1 kritik + stats 1 menu.
-	// Token dibuat langsung: MariaDB fixture tidak seed admin_users.
+	// Admin dengan token → daftar 1 kritik (2 menu) + stats 2 menu (masing-masing count 1).
 	token, _, err := middleware.GenerateToken("test-secret", "admin", time.Hour)
 	if err != nil {
 		t.Fatalf("generate token admin: %v", err)
@@ -531,15 +565,18 @@ func TestCritiqueEndpoints(t *testing.T) {
 		t.Fatalf("GET admin critiques = %d, ingin 200", rec.Code)
 	}
 	var items []struct {
-		ID       int64  `json:"id"`
-		Name     string `json:"name"`
-		MenuName string `json:"menu_name"`
+		ID        int64    `json:"id"`
+		Name      string   `json:"name"`
+		MenuNames []string `json:"menu_names"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &items); err != nil {
 		t.Fatalf("decode list critiques: %v", err)
 	}
-	if len(items) != 1 || items[0].Name != "Ani" || items[0].MenuName != "Latte" {
-		t.Errorf("list critiques = %+v, ingin 1 baris Ani/Latte", items)
+	if len(items) != 1 || items[0].Name != "Ani" || len(items[0].MenuNames) != 2 {
+		t.Fatalf("list critiques = %+v, ingin 1 baris Ani dengan 2 menu", items)
+	}
+	if items[0].MenuNames[0] != "Croissant" || items[0].MenuNames[1] != "Latte" {
+		t.Errorf("menu_names = %+v, ingin [Croissant Latte]", items[0].MenuNames)
 	}
 
 	rec = doRequest(t, h, http.MethodGet, "/api/v1/admin/critiques/menu-stats", token, nil)
@@ -553,8 +590,51 @@ func TestCritiqueEndpoints(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &stats); err != nil {
 		t.Fatalf("decode menu-stats: %v", err)
 	}
-	if len(stats) != 1 || stats[0].MenuName != "Latte" || stats[0].Count != 1 {
-		t.Errorf("menu-stats = %+v, ingin [{Latte 1}]", stats)
+	if len(stats) != 2 || stats[0].Count != 1 || stats[1].Count != 1 {
+		t.Fatalf("menu-stats = %+v, ingin 2 menu masing-masing count 1", stats)
+	}
+
+	// POST kedua untuk Latte → cek ranking stats (Latte count 2, Croissant count 1)
+	postSecond := map[string]any{
+		"name": "Budi", "visited_date": "2026-11-20", "visited_time": "19:00",
+		"menu_names": []string{"Latte"}, "content": "dingin",
+	}
+	rec = postJSON(t, h, "/api/v1/critiques", postSecond, map[string]string{
+		"X-Forwarded-For": "203.0.113.41",
+	})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("POST kritik kedua = %d, ingin 201", rec.Code)
+	}
+
+	rec = doRequest(t, h, http.MethodGet, "/api/v1/admin/critiques/menu-stats", token, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET menu-stats setelah kritik ke-2 = %d, ingin 200", rec.Code)
+	}
+	stats = nil
+	if err := json.Unmarshal(rec.Body.Bytes(), &stats); err != nil {
+		t.Fatalf("decode menu-stats: %v", err)
+	}
+	if len(stats) != 2 || stats[0].MenuName != "Latte" || stats[0].Count != 2 || stats[1].MenuName != "Croissant" || stats[1].Count != 1 {
+		t.Errorf("menu-stats setelah kritik ke-2 = %+v, ingin Latte(2) lalu Croissant(1)", stats)
+	}
+
+	// POST dengan menu duplikat dalam array → harus didedup
+	postDedup := map[string]any{
+		"name": "Cici", "visited_date": "2026-11-20", "visited_time": "19:15",
+		"menu_names": []string{"Americano", "Americano", "  "}, "content": "pahit",
+	}
+	rec = postJSON(t, h, "/api/v1/critiques", postDedup, map[string]string{
+		"X-Forwarded-For": "203.0.113.42",
+	})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("POST kritik dedup = %d, ingin 201", rec.Code)
+	}
+	rec = doRequest(t, h, http.MethodGet, "/api/v1/admin/critiques", token, nil)
+	if err := json.Unmarshal(rec.Body.Bytes(), &items); err != nil {
+		t.Fatalf("decode list critiques: %v", err)
+	}
+	if len(items) != 3 || items[0].Name != "Cici" || len(items[0].MenuNames) != 1 || items[0].MenuNames[0] != "Americano" {
+		t.Errorf("dedup menu_names = %+v, ingin Cici punya 1 menu [Americano]", items[0])
 	}
 }
 

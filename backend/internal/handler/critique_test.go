@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -44,19 +45,33 @@ func TestCreateCritiqueValidation(t *testing.T) {
 	h := newCritiqueHandler()
 
 	cases := []struct {
-		name string
-		body string
+		name      string
+		body      string
+		wantError string
 	}{
-		{"tanpa name", `{"visited_date":"2026-11-20","visited_time":"18:30","menu_name":"Latte","content":"x"}`},
-		{"name kosong", `{"name":"  ","visited_date":"2026-11-20","visited_time":"18:30","menu_name":"Latte","content":"x"}`},
-		{"tanggal invalid", `{"name":"Ani","visited_date":"31-12-2026","visited_time":"18:30","menu_name":"Latte","content":"x"}`},
-		{"jam invalid", `{"name":"Ani","visited_date":"2026-11-20","visited_time":"25:99","menu_name":"Latte","content":"x"}`},
-		{"menu kosong", `{"name":"Ani","visited_date":"2026-11-20","visited_time":"18:30","menu_name":" ","content":"x"}`},
-		{"content kosong", `{"name":"Ani","visited_date":"2026-11-20","visited_time":"18:30","menu_name":"Latte","content":" "}`},
+		{"tanpa name", `{"visited_date":"2026-11-20","visited_time":"18:30","menu_names":["Latte"],"content":"x"}`, "name is required"},
+		{"name kosong", `{"name":"  ","visited_date":"2026-11-20","visited_time":"18:30","menu_names":["Latte"],"content":"x"}`, "name is required"},
+		{"tanggal invalid", `{"name":"Ani","visited_date":"31-12-2026","visited_time":"18:30","menu_names":["Latte"],"content":"x"}`, "invalid date"},
+		{"jam invalid", `{"name":"Ani","visited_date":"2026-11-20","visited_time":"25:99","menu_names":["Latte"],"content":"x"}`, "invalid time"},
+		{"tanpa menu_names", `{"name":"Ani","visited_date":"2026-11-20","visited_time":"18:30","content":"x"}`, "menu names are required"},
+		{"menu_names slice kosong", `{"name":"Ani","visited_date":"2026-11-20","visited_time":"18:30","menu_names":[],"content":"x"}`, "menu names are required"},
+		{"menu_names hanya spasi", `{"name":"Ani","visited_date":"2026-11-20","visited_time":"18:30","menu_names":[" ",""],"content":"x"}`, "menu names are required"},
+		{"legacy menu_name string diabaikan", `{"name":"Ani","visited_date":"2026-11-20","visited_time":"18:30","menu_name":"Latte","content":"x"}`, "menu names are required"},
+		{"content kosong", `{"name":"Ani","visited_date":"2026-11-20","visited_time":"18:30","menu_names":["Latte"],"content":" "}`, "content is required"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			wantCritiqueStatus(t, postCritique(t, h, tc.body), http.StatusBadRequest, tc.name)
+			rec := postCritique(t, h, tc.body)
+			wantCritiqueStatus(t, rec, http.StatusBadRequest, tc.name)
+			var resp struct {
+				Error string `json:"error"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+				t.Fatalf("%s: unmarshal response: %v", tc.name, err)
+			}
+			if resp.Error != tc.wantError {
+				t.Errorf("%s: error %q, ingin %q", tc.name, resp.Error, tc.wantError)
+			}
 		})
 	}
 

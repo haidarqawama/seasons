@@ -8,19 +8,28 @@ import (
 )
 
 // TestCritiqueCreateAndList memastikan Create mengembalikan id dan List
-// mengurutkan kritik terbaru di atas (id menurun).
+// mengurutkan kritik terbaru di atas (id menurun) serta menyertakan menu_names.
 func TestCritiqueCreateAndList(t *testing.T) {
 	conn := migratedTestMariaDB(t)
 	ctx := context.Background()
 	repo := repository.NewCritiqueRepository(conn)
 
-	for i, name := range []string{"Satu", "Dua", "Tiga"} {
+	// Masukkan kritik dengan variasi menu tunggal dan multi-menu.
+	data := []struct {
+		name  string
+		menus []string
+	}{
+		{"Satu", []string{"Latte"}},
+		{"Dua", []string{"Americano", "Croissant"}},
+		{"Tiga", []string{"Matcha", "Waffle", "Latte"}},
+	}
+	for i, d := range data {
 		id, err := repo.Create(ctx, &repository.Critique{
-			Name:        name,
+			Name:        d.name,
 			VisitedDate: "2026-11-20",
 			VisitedTime: "18:30",
-			MenuName:    "Latte",
-			Content:     "kritik " + name,
+			MenuNames:   d.menus,
+			Content:     "kritik " + d.name,
 		})
 		if err != nil {
 			t.Fatalf("create #%d: %v", i+1, err)
@@ -41,6 +50,16 @@ func TestCritiqueCreateAndList(t *testing.T) {
 	if items[0].Name != "Tiga" {
 		t.Errorf("items[0].Name = %q, ingin Tiga (terbaru di atas)", items[0].Name)
 	}
+	if len(items[0].MenuNames) != 3 {
+		t.Errorf("items[0].MenuNames = %+v, ingin 3 menu", items[0].MenuNames)
+	}
+	if items[1].Name != "Dua" || len(items[1].MenuNames) != 2 {
+		t.Errorf("items[1] = %+v, ingin Dua dengan 2 menu", items[1])
+	}
+	if items[2].Name != "Satu" || len(items[2].MenuNames) != 1 || items[2].MenuNames[0] != "Latte" {
+		t.Errorf("items[2] = %+v, ingin Satu dengan 1 menu (Latte)", items[2])
+	}
+
 	for i := 1; i < len(items); i++ {
 		if items[i].ID >= items[i-1].ID {
 			t.Errorf("urutan tidak menurun: id[%d]=%d >= id[%d]=%d",
@@ -52,24 +71,27 @@ func TestCritiqueCreateAndList(t *testing.T) {
 	}
 }
 
-// TestCritiqueMenuStats memastikan ranking per menu: A (2 kritik) di atas
-// B (1 kritik).
+// TestCritiqueMenuStats memastikan ranking per menu: Menu A (3 kritik) di atas
+// Menu B (2 kritik) di atas Menu C (1 kritik), dihitung dari baris pivot critique_menus.
 func TestCritiqueMenuStats(t *testing.T) {
 	conn := migratedTestMariaDB(t)
 	ctx := context.Background()
 	repo := repository.NewCritiqueRepository(conn)
 
-	seed := []struct{ menu, content string }{
-		{"Menu A", "kurang panas"},
-		{"Menu B", "terlalu manis"},
-		{"Menu A", "porsinya kecil"},
+	seed := []struct {
+		menus   []string
+		content string
+	}{
+		{[]string{"Menu A", "Menu B"}, "kurang panas"},
+		{[]string{"Menu A"}, "porsinya kecil"},
+		{[]string{"Menu B", "Menu C", "Menu A"}, "pelayanan lama"},
 	}
 	for i, s := range seed {
 		if _, err := repo.Create(ctx, &repository.Critique{
 			Name:        "Tamu",
 			VisitedDate: "2026-11-20",
 			VisitedTime: "12:00",
-			MenuName:    s.menu,
+			MenuNames:   s.menus,
 			Content:     s.content,
 		}); err != nil {
 			t.Fatalf("create #%d: %v", i+1, err)
@@ -81,8 +103,9 @@ func TestCritiqueMenuStats(t *testing.T) {
 		t.Fatalf("menu stats: %v", err)
 	}
 	want := []repository.MenuStat{
-		{MenuName: "Menu A", Count: 2},
-		{MenuName: "Menu B", Count: 1},
+		{MenuName: "Menu A", Count: 3},
+		{MenuName: "Menu B", Count: 2},
+		{MenuName: "Menu C", Count: 1},
 	}
 	if len(stats) != len(want) {
 		t.Fatalf("jumlah menu = %d, ingin %d: %+v", len(stats), len(want), stats)

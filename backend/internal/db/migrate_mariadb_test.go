@@ -83,6 +83,7 @@ func TestMigrateMariaDBIsIdempotent(t *testing.T) {
 		"reservations":      true,
 		"device_tokens":     true,
 		"critiques":         true,
+		"critique_menus":    true,
 	}
 	got, err := tableSet(t, conn)
 	if err != nil {
@@ -104,8 +105,8 @@ func TestMigrateMariaDBIsIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("baca daftar file migrasi: %v", err)
 	}
-	if len(files) != 4 {
-		t.Errorf("jumlah file migrasi = %d, ingin 4", len(files))
+	if len(files) != 5 {
+		t.Errorf("jumlah file migrasi = %d, ingin 5", len(files))
 	}
 	var recorded int
 	if err := conn.QueryRowContext(ctx,
@@ -196,6 +197,34 @@ func TestMigrateMariaDBCreatesExpectedSchema(t *testing.T) {
 	}
 	if areaCount != 1 {
 		t.Errorf("kolom area pada reservations tidak ada")
+	}
+
+	// Foreign key cascade pada critique_menus.
+	var critiqueFkCount int
+	err = conn.QueryRowContext(ctx,
+		`SELECT COUNT(1) FROM information_schema.referential_constraints
+		 WHERE constraint_schema = DATABASE()
+		   AND table_name = 'critique_menus'
+		   AND delete_rule = 'CASCADE'`).Scan(&critiqueFkCount)
+	if err != nil {
+		t.Fatalf("cek foreign key critique_menus: %v", err)
+	}
+	if critiqueFkCount != 1 {
+		t.Errorf("foreign key cascade pada critique_menus = %d, ingin 1", critiqueFkCount)
+	}
+
+	// Kolom menu_name pada critiques harus sudah di-drop.
+	var menuNameCount int
+	err = conn.QueryRowContext(ctx,
+		`SELECT COUNT(1) FROM information_schema.columns
+		 WHERE table_schema = DATABASE()
+		   AND table_name = 'critiques'
+		   AND column_name = 'menu_name'`).Scan(&menuNameCount)
+	if err != nil {
+		t.Fatalf("cek kolom menu_name pada critiques: %v", err)
+	}
+	if menuNameCount != 0 {
+		t.Errorf("kolom menu_name pada critiques masih ada (%d kolom)", menuNameCount)
 	}
 }
 

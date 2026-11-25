@@ -9,11 +9,11 @@ import (
 
 // critiqueRequest adalah body masuk POST /api/v1/critiques.
 type critiqueRequest struct {
-	Name        *string `json:"name"`
-	VisitedDate *string `json:"visited_date"`
-	VisitedTime *string `json:"visited_time"`
-	MenuName    *string `json:"menu_name"`
-	Content     *string `json:"content"`
+	Name        *string  `json:"name"`
+	VisitedDate *string  `json:"visited_date"`
+	VisitedTime *string  `json:"visited_time"`
+	MenuNames   []string `json:"menu_names"`
+	Content     *string  `json:"content"`
 }
 
 // critiqueRateLimit adalah kuota request kritik per IP dalam satu menit.
@@ -80,12 +80,20 @@ func (h *Handler) CreateCritique(w http.ResponseWriter, r *http.Request) {
 	if req.VisitedTime != nil {
 		c.VisitedTime = trim(*req.VisitedTime)
 	}
-	if req.MenuName != nil {
-		c.MenuName = trim(*req.MenuName)
-	}
 	if req.Content != nil {
 		c.Content = trim(*req.Content)
 	}
+
+	var menuNames []string
+	seen := make(map[string]bool)
+	for _, name := range req.MenuNames {
+		trimmed := trim(name)
+		if trimmed != "" && !seen[trimmed] {
+			seen[trimmed] = true
+			menuNames = append(menuNames, trimmed)
+		}
+	}
+	c.MenuNames = menuNames
 
 	if c.Name == "" {
 		writeError(w, http.StatusBadRequest, "name is required")
@@ -107,8 +115,8 @@ func (h *Handler) CreateCritique(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid time")
 		return
 	}
-	if c.MenuName == "" {
-		writeError(w, http.StatusBadRequest, "menu name is required")
+	if len(c.MenuNames) == 0 {
+		writeError(w, http.StatusBadRequest, "menu names are required")
 		return
 	}
 	if c.Content == "" {
