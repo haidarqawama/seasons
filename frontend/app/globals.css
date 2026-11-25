@@ -3852,7 +3852,16 @@ button.board-row:focus-visible {
     height: 56px;
   }
   .play-nav nav {
-    display: none;
+    display: flex;
+    gap: 16px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+  .play-nav nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
   }
   .play-hero {
     padding-top: 78px;
