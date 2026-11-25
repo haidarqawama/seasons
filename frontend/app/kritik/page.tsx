@@ -25,6 +25,11 @@ const CRITIQUE_INITIAL: CritiqueForm = {
   content: "",
 };
 
+type MenuCategoryGroup = {
+  name: string;
+  items: string[];
+};
+
 export default function KritikPage() {
   const [status, setStatus] = useState<CritiqueStatus>("idle");
   const [message, setMessage] = useState("");
@@ -32,8 +37,8 @@ export default function KritikPage() {
   const messageRef = useRef<HTMLParagraphElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
 
-  // Menu items dari backend.
-  const [menuItems, setMenuItems] = useState<string[]>([]);
+  // Menu items dari backend (dikelompokkan per kategori).
+  const [menuCategories, setMenuCategories] = useState<MenuCategoryGroup[]>([]);
   const [menuError, setMenuError] = useState("");
 
   useEffect(() => {
@@ -43,10 +48,13 @@ export default function KritikPage() {
         const data = (await res.json()) as {
           categories: { name: string; items: { name: string }[] }[];
         };
-        const names = data.categories.flatMap((c) =>
-          c.items.map((it) => it.name),
-        );
-        setMenuItems(names);
+        const groups = (data.categories || [])
+          .map((c) => ({
+            name: c.name,
+            items: (c.items || []).map((it) => it.name).filter(Boolean),
+          }))
+          .filter((g) => g.items.length > 0);
+        setMenuCategories(groups);
       })
       .catch(() => setMenuError("Gagal memuat daftar menu."));
   }, []);
@@ -194,15 +202,22 @@ export default function KritikPage() {
                   rejected && form.menu_names.length === 0 ? true : undefined
                 }
               >
-                {menuItems.map((name) => (
-                  <label key={name} className="rsvp-checkbox-item">
-                    <input
-                      type="checkbox"
-                      checked={form.menu_names.includes(name)}
-                      onChange={() => toggleMenu(name)}
-                    />
-                    <span>{name}</span>
-                  </label>
+                {menuCategories.map((group) => (
+                  <div key={group.name} className="rsvp-checkbox-category">
+                    <p className="rsvp-checkbox-cat-title">{group.name}</p>
+                    <div className="rsvp-checkbox-cat-grid">
+                      {group.items.map((name) => (
+                        <label key={name} className="rsvp-checkbox-item">
+                          <input
+                            type="checkbox"
+                            checked={form.menu_names.includes(name)}
+                            onChange={() => toggleMenu(name)}
+                          />
+                          <span>{name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
               {menuError && (

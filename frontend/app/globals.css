@@ -3281,14 +3281,33 @@ button.board-row:focus-visible {
 }
 /* Checkbox group (pilih multi-menu) */
 .rsvp-checkbox-group {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 12px;
-  max-height: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 240px;
   overflow-y: auto;
-  padding: 10px 12px;
+  padding: 12px;
   background: #fff;
   border: 1px solid var(--ink);
+}
+.rsvp-checkbox-category {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rsvp-checkbox-cat-title {
+  font: 600 11px/1 var(--font-text) !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  color: var(--orange);
+  padding-bottom: 4px;
+  border-bottom: 1px dashed rgba(23, 59, 53, 0.2);
+  margin: 0;
+}
+.rsvp-checkbox-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
 }
 .rsvp-checkbox-item {
   display: flex !important;
