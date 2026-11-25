@@ -13,7 +13,7 @@ type CritiqueForm = {
   name: string;
   visited_date: string;
   visited_time: string;
-  menu_name: string;
+  menu_names: string[];
   content: string;
 };
 
@@ -21,7 +21,7 @@ const CRITIQUE_INITIAL: CritiqueForm = {
   name: "",
   visited_date: "",
   visited_time: "",
-  menu_name: "",
+  menu_names: [],
   content: "",
 };
 
@@ -67,10 +67,27 @@ export default function KritikPage() {
     value: CritiqueForm[K],
   ) => setForm((cur) => ({ ...cur, [key]: value }));
 
+  const toggleMenu = (name: string) => {
+    setForm((cur) => {
+      const exists = cur.menu_names.includes(name);
+      return {
+        ...cur,
+        menu_names: exists
+          ? cur.menu_names.filter((n) => n !== name)
+          : [...cur.menu_names, name],
+      };
+    });
+  };
+
   const rejected = status === "error" && message !== CRITIQUE_NETWORK_ERROR;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (form.menu_names.length === 0) {
+      setStatus("error");
+      setMessage("Pilih minimal satu menu.");
+      return;
+    }
     setStatus("loading");
     setMessage("");
     try {
@@ -170,22 +187,24 @@ export default function KritikPage() {
               </div>
             </div>
             <div className="rsvp-field">
-              <label htmlFor="critique-menu">Menu yang dipesan</label>
-              <select
-                id="critique-menu"
-                name="menu_name"
-                required
-                aria-invalid={rejected || undefined}
-                value={form.menu_name}
-                onChange={(e) => updateField("menu_name", e.target.value)}
+              <label>Menu yang dipesan</label>
+              <div
+                className="rsvp-checkbox-group"
+                aria-invalid={
+                  rejected && form.menu_names.length === 0 ? true : undefined
+                }
               >
-                <option value="">Pilih menu…</option>
                 {menuItems.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
+                  <label key={name} className="rsvp-checkbox-item">
+                    <input
+                      type="checkbox"
+                      checked={form.menu_names.includes(name)}
+                      onChange={() => toggleMenu(name)}
+                    />
+                    <span>{name}</span>
+                  </label>
                 ))}
-              </select>
+              </div>
               {menuError && (
                 <p className="rsvp-message is-error" style={{ marginTop: 6 }}>
                   {menuError}
