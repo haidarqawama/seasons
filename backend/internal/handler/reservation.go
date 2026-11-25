@@ -138,6 +138,18 @@ func (h *Handler) CreateReservation(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "reservation time must be between 10:00 and 23:00")
 		return
 	}
+	// Reservasi minimal 1 jam ke depan. Jam reservasi adalah WIB, jadi
+	// dibandingkan sebagai waktu absolut terhadap waktu sekarang server.
+	wib := time.FixedZone("WIB", 7*3600)
+	resAt, err := time.ParseInLocation("2006-01-02 15:04", res.ReservedDate+" "+res.ReservedTime, wib)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid time")
+		return
+	}
+	if resAt.Before(time.Now().Add(time.Hour)) {
+		writeError(w, http.StatusBadRequest, "reservation must be at least 1 hour from now")
+		return
+	}
 	if res.Area == "" {
 		writeError(w, http.StatusBadRequest, "area is required")
 		return

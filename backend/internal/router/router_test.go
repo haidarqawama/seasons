@@ -423,6 +423,7 @@ func TestCreateReservation(t *testing.T) {
 		{"jam 00.00 lewat batas", map[string]any{"name": "Budi", "phone": "08123", "party_size": 4, "reserved_date": tomorrow, "reserved_time": "00:30", "area": "Indoor"}},
 		{"area kosong", map[string]any{"name": "Budi", "phone": "08123", "party_size": 4, "reserved_date": tomorrow, "reserved_time": "18:30", "area": ""}},
 		{"area tidak valid", map[string]any{"name": "Budi", "phone": "08123", "party_size": 4, "reserved_date": tomorrow, "reserved_time": "18:30", "area": "Rooftop"}},
+		{"kurang dari 1 jam ke depan", map[string]any{"name": "Budi", "phone": "08123", "party_size": 4, "reserved_date": time.Now().Add(30 * time.Minute).Format("2006-01-02"), "reserved_time": time.Now().Add(30 * time.Minute).Format("15:04"), "area": "Indoor"}},
 	}
 	for _, tc := range invalid {
 		if rec := postJSON(t, h, "/api/v1/reservations", tc.body, nil); rec.Code != http.StatusBadRequest {

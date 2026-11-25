@@ -187,7 +187,12 @@ func (s *Sender) Send(ctx context.Context, deviceToken, title, body string, data
 		"message": map[string]any{
 			"token":        deviceToken,
 			"notification": map[string]string{"title": title, "body": body},
-			"data":         data,
+			// Small icon monochrome (drawable ic_notification di APK kasir);
+			// default icon launcher tampak kotak putih di status bar.
+			"android": map[string]any{
+				"notification": map[string]string{"icon": "ic_notification"},
+			},
+			"data": data,
 		},
 	})
 	if err != nil {
