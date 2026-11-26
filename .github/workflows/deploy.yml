@@ -12,10 +12,45 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Buat file env Compose dari secret
+        shell: bash
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          MARIADB_ROOT_PASSWORD: ${{ secrets.MARIADB_ROOT_PASSWORD }}
+          DB_MIGRATE_USER: ${{ secrets.DB_MIGRATE_USER }}
+          DB_MIGRATE_PASSWORD: ${{ secrets.DB_MIGRATE_PASSWORD }}
+        run: |
+          set -eu
+          umask 077
+          cat > .env <<EOF
+          JWT_SECRET=$JWT_SECRET
+          ADMIN_PASSWORD=$ADMIN_PASSWORD
+          DB_HOST=seasons-db
+          DB_PORT=3306
+          DB_USER=$DB_USER
+          DB_PASSWORD=$DB_PASSWORD
+          DB_NAME=seasons
+          CORS_ORIGINS=https://example.com
+          SEED_ON_START=false
+          EOF
+          cat > db-admin.env <<EOF
+          MARIADB_ROOT_PASSWORD=$MARIADB_ROOT_PASSWORD
+          DB_MIGRATE_USER=$DB_MIGRATE_USER
+          DB_MIGRATE_PASSWORD=$DB_MIGRATE_PASSWORD
+          EOF
+          chmod 600 .env db-admin.env
+
       - name: Build & start container
         run: |
+          docker compose config
           docker compose build
           docker compose up -d
+
+      - name: Cek status container
+        run: docker compose ps -a
 
       - name: Cleanup dangling images
         run: docker image prune -f
