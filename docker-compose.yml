@@ -25,20 +25,24 @@ services:
     container_name: seasons-api
     # Hanya kredensial runtime (DML), JWT, admin, DB_NAME — TANPA root/migrasi.
     env_file: .env
+    # File service account Firebase disalin operator ke host /opt/seasons;
+    # di dalam container terbaca sebagai /fcm/... (read-only).
+    volumes:
+      - /opt/seasons:/fcm:ro
     environment:
       # Di dalam Compose, API selalu menunjuk service DB di jaringan privat
       # (nilai DB_HOST di .env hanya untuk dev lokal di luar Compose).
       DB_HOST: seasons-db
       DB_PORT: "3306"
-      # Konten cutover diisi lewat import-sqlite, bukan seed contoh. Seed
-      # sebelum import membuat target non-kosong sehingga importer menolak;
-      # seed tetap tersedia untuk dev lokal di luar Compose.
-      SEED_ON_START: "false"
+      # Sementara DB masih kosong (server baru tanpa data lama) seed perlu
+      # jalan sekali supaya menu terisi. Setelah itu kembalikan ke "false".
+      SEED_ON_START: "true"
+      # Path di DALAM container (bukan path host /opt/seasons/...).
+      FCM_SERVICE_ACCOUNT_PATH: /fcm/firebase-service-account.json
       # Guard :? membuat compose gagal bila .env kosong; env_file tetap
       # sumber nilai di dalam container.
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi di .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD wajib diisi di .env}
-      FCM_SERVICE_ACCOUNT_PATH: /fcm/firebase-service-account.json
     depends_on:
       seasons-db:
         condition: service_healthy
@@ -49,8 +53,6 @@ services:
     networks:
       - edge
       - data
-    volumes:
-      - /opt/seasons:/fcm:ro
   seasons-db:
     image: mariadb:10.11
     container_name: seasons-db
