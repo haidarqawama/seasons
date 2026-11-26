@@ -38,6 +38,7 @@ services:
       # sumber nilai di dalam container.
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi di .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD wajib diisi di .env}
+      FCM_SERVICE_ACCOUNT_PATH: /fcm/firebase-service-account.json
     depends_on:
       seasons-db:
         condition: service_healthy
