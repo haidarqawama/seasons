@@ -3238,11 +3238,12 @@ button.board-row:focus-visible {
 .rsvp-row {
   display: grid;
   gap: 16px;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 .rsvp-field {
   display: grid;
   gap: 7px;
+  min-width: 0;
 }
 .rsvp-field label {
   font: 11px var(--font-mono);
@@ -3254,6 +3255,8 @@ button.board-row:focus-visible {
 .rsvp-field select,
 .rsvp-field textarea {
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   min-height: 44px;
   padding: 10px 12px;
   background: #fff;
