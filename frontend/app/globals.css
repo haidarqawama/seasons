@@ -3255,6 +3255,7 @@ button.board-row:focus-visible {
 .rsvp-field select,
 .rsvp-field textarea {
   width: 100%;
+  max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
   min-height: 44px;
