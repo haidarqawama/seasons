@@ -48,6 +48,8 @@ services:
     networks:
       - edge
       - data
+    volumes:
+      - /opt/seasons:/fcm:ro
   seasons-db:
     image: mariadb:10.11
     container_name: seasons-db
