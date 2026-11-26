@@ -51,7 +51,7 @@ class _KasirAppState extends State<KasirApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Kasir Seasons',
+      title: 'Seasons',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
@@ -81,7 +81,7 @@ class _SplashScreen extends StatelessWidget {
           children: [
             const BrandMark(),
             const SizedBox(height: 20),
-            Text('Kasir Seasons', style: text.titleLarge),
+            Text('Seasons', style: text.titleLarge),
             const SizedBox(height: 20),
             SizedBox(
               height: 26,
