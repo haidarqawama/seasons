@@ -1,0 +1,209 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:seasons/services/api_client.dart';
+import 'package:seasons/screens/login_screen.dart';
+import 'package:seasons/screens/reservations_screen.dart';
+
+String _today() {
+  final now = DateTime.now();
+  return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+}
+
+String _tomorrow() {
+  final d = DateTime.now().add(const Duration(days: 1));
+  return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+}
+
+const _urlLauncherChannel = MethodChannel('plugins.flutter.io/url_launcher');
+
+void _mockUrlLauncher(List<String> launchedUris) {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(_urlLauncherChannel, (call) async {
+        if (call.method != 'launch') return null;
+        final arguments = call.arguments as Map<Object?, Object?>;
+        launchedUris.add(arguments['url'] as String);
+        return true;
+      });
+}
+
+http.Response _reservationResponse(String phone) => http.Response(
+  '{"items":[{"id":1,"name":"Rani","phone":"$phone","party_size":2,"reserved_date":"${_today()}","reserved_time":"10:00","area":"Indoor","note":"","status":"new","created_at":"2026-11-22T09:00:00Z"}]}',
+  200,
+);
+
+void main() {
+  testWidgets('2 reservasi tampil, filter Hari ini/Semua, Keluar', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'jwt_token': 'fake-token'});
+
+    http.Request? lastReq;
+    final client = MockClient((req) async {
+      lastReq = req;
+      final date = req.url.queryParameters['date'];
+      if (date == _today()) {
+        return http.Response(
+          '{"items":[{"id":1,"name":"Budi","phone":"08123","party_size":4,"reserved_date":"$_today()","reserved_time":"10:00","area":"Indoor","note":"","status":"new","created_at":"2026-11-22T09:00:00Z"}]}',
+          200,
+        );
+      }
+      return http.Response(
+        '{"items":[{"id":1,"name":"Budi","phone":"08123","party_size":4,"reserved_date":"$_today()","reserved_time":"10:00","area":"Indoor","note":"","status":"new","created_at":"2026-11-22T09:00:00Z"},{"id":2,"name":"Siti","phone":"08124","party_size":2,"reserved_date":"$_tomorrow()","reserved_time":"11:00","area":"Outdoor","note":"","status":"new","created_at":"2026-11-22T09:00:00Z"}]}',
+        200,
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReservationsScreen(apiClient: ApiClient(client: client)),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+
+    // Default Hari ini → 1 entri
+    expect(find.text('Budi'), findsOneWidget);
+    expect(find.textContaining('4 orang'), findsOneWidget);
+    expect(find.text('08123'), findsOneWidget);
+    expect(find.text('Indoor'), findsOneWidget);
+    expect(find.text('Area'), findsOneWidget);
+    expect(find.text('Siti'), findsNothing);
+
+    // Semua → 2 entri
+    await tester.tap(find.text('Semua'));
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+    await tester.scrollUntilVisible(
+      find.text('Siti'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Budi'), findsOneWidget);
+    expect(find.text('Siti'), findsOneWidget);
+    expect(find.textContaining('4 orang'), findsOneWidget);
+    expect(find.textContaining('2 orang'), findsOneWidget);
+
+    // Filter Hari ini memanggil API dengan date = hari ini
+    await tester.tap(find.text('Hari ini'));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    expect(lastReq?.url.queryParameters['date'], _today());
+
+    // Keluar → AuthStore kosong + kembali login
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keluar'));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    expect(find.byType(LoginScreen), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('jwt_token'), isNull);
+  });
+
+  testWidgets('nomor whitespace tidak memanggil launcher', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'jwt_token': 'fake-token'});
+
+    final launchedUris = <String>[];
+    _mockUrlLauncher(launchedUris);
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_urlLauncherChannel, null),
+    );
+
+    final client = MockClient((_) async => _reservationResponse('   '));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReservationsScreen(apiClient: ApiClient(client: client)),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+
+    expect(find.text('Nomor telepon belum diisi'), findsOneWidget);
+    final button = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Hubungi'),
+    );
+    expect(button.onPressed, isNull);
+    await tester.tap(find.text('Hubungi'));
+    await tester.pumpAndSettle();
+    expect(launchedUris, isEmpty);
+  });
+
+  testWidgets('ketuk nomor dan Hubungi membuka URI tel yang dinormalisasi', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'jwt_token': 'fake-token'});
+
+    final launchedUris = <String>[];
+    _mockUrlLauncher(launchedUris);
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_urlLauncherChannel, null),
+    );
+
+    const phone = '  +628123456  ';
+    final client = MockClient((_) async => _reservationResponse(phone));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReservationsScreen(apiClient: ApiClient(client: client)),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+
+    final expectedUri = Uri(scheme: 'tel', path: phone.trim()).toString();
+    await tester.tap(find.text(phone));
+    await tester.pumpAndSettle();
+    expect(launchedUris, [expectedUri]);
+
+    await tester.tap(find.text('Hubungi'));
+    await tester.pumpAndSettle();
+    expect(launchedUris, [expectedUri, expectedUri]);
+  });
+
+  testWidgets('Backend error 500 → pesan gagal memuat + coba lagi', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'jwt_token': 'fake-token'});
+
+    final errorClient = MockClient((req) async {
+      return http.Response('{"error":"server error"}', 500);
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReservationsScreen(apiClient: ApiClient(client: errorClient)),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+    // Flush the async setState rebuild from initState's _fetch (pumpAndSettle
+    // sometimes settles before a rebuild scheduled from a microtask completes).
+    for (var i = 0; i < 10; i += 1) {
+      await tester.pump(const Duration(milliseconds: 200));
+      if (find
+          .text('Gagal memuat reservasi', skipOffstage: false)
+          .evaluate()
+          .isNotEmpty)
+        break;
+    }
+
+    expect(
+      find.text(
+        'Gagal memuat reservasi. Ketuk untuk coba lagi.',
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+    );
+
+    // Tombol coba lagi meminta ulang
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+    expect(
+      find.text(
+        'Gagal memuat reservasi. Ketuk untuk coba lagi.',
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+    );
+  });
+}
