@@ -110,14 +110,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           textAlign: TextAlign.center,
                           style: text.headlineMedium,
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Kelola reservasi kedai dengan cepat',
-                          textAlign: TextAlign.center,
-                          style: text.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
                         const SizedBox(height: 28),
                         Container(
                           padding: const EdgeInsets.all(20),
