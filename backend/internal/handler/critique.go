@@ -129,9 +129,15 @@ func (h *Handler) CreateCritique(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := h.critiques.Create(r.Context(), &c); err != nil {
+	id, err := h.critiques.Create(r.Context(), &c)
+	if err != nil {
 		h.serverError(w, "failed to save critique", err)
 		return
+	}
+	c.ID = id
+	// Push fire-and-forget: respons guest tidak menunggu notifikasi.
+	if h.notifier != nil {
+		go h.notifier.notifyCritique(c)
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{
 		"message": "critique saved successfully",
