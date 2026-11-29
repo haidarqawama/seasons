@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../screens/reservations_screen.dart';
+import '../screens/home_screen.dart';
 import '../services/api_client.dart';
 import '../services/auth_store.dart';
 import '../services/notification_service.dart';
@@ -53,7 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => ReservationsScreen(apiClient: widget.apiClient),
+          builder: (_) => HomeScreen(),
         ),
       );
     } catch (e) {

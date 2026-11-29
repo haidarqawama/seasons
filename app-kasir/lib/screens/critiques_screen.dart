@@ -98,10 +98,24 @@ class _CritiquesScreenState extends State<CritiquesScreen> {
     );
   }
 
+  /// Bungkus state non-daftar agar tetap bisa di-scroll — hindari overflow
+  /// vertikal saat landscape / layar pendek.
+  Widget _scrollState(Widget child) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(child: child),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBody(ColorScheme scheme, TextTheme text) {
     if (_loading) {
-      return Center(
-        child: Column(
+      return _scrollState(
+        Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
@@ -122,8 +136,8 @@ class _CritiquesScreenState extends State<CritiquesScreen> {
       );
     }
     if (_error != null) {
-      return Center(
-        child: Padding(
+      return _scrollState(
+        Padding(
           padding: const EdgeInsets.fromLTRB(28, 24, 28, 40),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -162,8 +176,8 @@ class _CritiquesScreenState extends State<CritiquesScreen> {
       );
     }
     if (_critiques.isEmpty && _stats.isEmpty) {
-      return Center(
-        child: Padding(
+      return _scrollState(
+        Padding(
           padding: const EdgeInsets.fromLTRB(28, 24, 28, 40),
           child: Column(
             mainAxisSize: MainAxisSize.min,

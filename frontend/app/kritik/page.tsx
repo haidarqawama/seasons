@@ -144,7 +144,7 @@ export default function KritikPage() {
               <em>your feedback.</em>
             </h2>
             <p className="rsvp-lead">
-              Bantu kami jadi lebih baik — ceritakan pengalaman kunjunganmu.
+              Help us do better — share your experience with us.
             </p>
             <p style={{ marginTop: "1.5rem" }}>
               <Link href="/" className="play-button">
