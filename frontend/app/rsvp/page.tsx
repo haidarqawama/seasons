@@ -3,6 +3,15 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import {
+  RSVP_AREAS,
+  allAreasFull,
+  defaultAreaStatus,
+  formatAreaOptionLabel,
+  parseAreaStatus,
+  type AreaStatusMap,
+} from "@/lib/areaStatus";
+
 // Salin status form RSVP — dipakai apa adanya sesuai spesifikasi.
 const RSVP_SUCCESS = "RSVP sent! Our team has been notified.";
 const RSVP_NETWORK_ERROR =
@@ -20,14 +29,6 @@ const RSVP_TIMES: { value: string; label: string }[] = (() => {
   }
   return times;
 })();
-
-// Opsi area tempat duduk — value harus sama persis dengan validasi backend.
-const RSVP_AREAS = [
-  "Indoor",
-  "Outdoor",
-  "Indoor Smoking",
-  "Co-working Space",
-] as const;
 
 // YYYY-MM-DD → DD/MM/YYYY (tampilan tanggal di form).
 const isoToDmy = (iso: string): string => {
@@ -62,8 +63,32 @@ export default function RsvpPage() {
   const [rsvpMessage, setRsvpMessage] = useState("");
   const [rsvpForm, setRsvpForm] = useState<RsvpForm>(RSVP_INITIAL);
   const [rsvpMinDate, setRsvpMinDate] = useState("");
+  const [areaStatus, setAreaStatus] = useState<AreaStatusMap>(defaultAreaStatus);
   const rsvpMessageRef = useRef<HTMLParagraphElement>(null);
   const rsvpNameRef = useRef<HTMLInputElement>(null);
+
+  // Muat status ketersediaan area dari backend saat halaman dibuka.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/v1/site", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          settings?: Record<string, unknown>;
+        };
+        if (!active) return;
+        setAreaStatus(parseAreaStatus(data?.settings?.area_status));
+      } catch {
+        // Fallback: semua area tetap tersedia agar tamu tidak terblokir gangguan jaringan.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const allFull = allAreasFull(areaStatus);
 
   // Fokus kembali ke elemen pesan setelah sukses.
   useEffect(() => {
@@ -116,6 +141,7 @@ export default function RsvpPage() {
 
   const submitRsvp = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (allFull) return;
     setRsvpStatus("loading");
     setRsvpMessage("");
     try {
@@ -159,7 +185,11 @@ export default function RsvpPage() {
   return (
     <div className="playground">
       <section id="rsvp" className="rsvp-section">
-        <div className="rsvp-grid">
+        <div
+          className={`rsvp-grid${allFull ? " is-all-full" : ""}`}
+          aria-hidden={allFull || undefined}
+          inert={allFull || undefined}
+        >
             <div className="rsvp-info">
               <p className="play-label">RESERVATION</p>
               <h2>
@@ -300,11 +330,18 @@ export default function RsvpPage() {
                     }
                   >
                     <option value="">Select area…</option>
-                    {RSVP_AREAS.map((area) => (
-                      <option key={area} value={area}>
-                        {area}
-                      </option>
-                    ))}
+                    {RSVP_AREAS.map((area) => {
+                      const entry = areaStatus[area];
+                      return (
+                        <option
+                          key={area}
+                          value={area}
+                          disabled={entry.state === "full"}
+                        >
+                          {formatAreaOptionLabel(area, entry)}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
               </div>
@@ -361,6 +398,27 @@ export default function RsvpPage() {
               </p>
             </form>
         </div>
+        {allFull && (
+          <div
+            className="rsvp-full-overlay"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="rsvp-full-title"
+          >
+            <div className="rsvp-full-card">
+              <p className="play-label">RESERVATION</p>
+              <h2 id="rsvp-full-title">Maaf, semua area sedang penuh</h2>
+              <p className="rsvp-full-desc">
+                Seluruh area duduk saat ini sedang terisi penuh. Silakan cek
+                kembali beberapa saat lagi atau hubungi tim kami langsung di
+                outlet.
+              </p>
+              <Link href="/" className="play-button">
+                ← Back to home
+              </Link>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'area_settings_screen.dart';
 import 'critiques_screen.dart';
 import 'reservations_screen.dart';
 
-/// Layar utama dengan bottom navigation bar: Reservasi (utama) + Kritik & Saran.
+/// Layar utama dengan bottom navigation bar: Reservasi, Kritik & Saran, dan
+/// Pengaturan area.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -17,6 +19,7 @@ class _HomeScreenState extends State<HomeScreen> {
   static final List<Widget> _pages = <Widget>[
     const ReservationsScreen(),
     const CritiquesScreen(),
+    const AreaSettingsScreen(),
   ];
 
   @override
@@ -47,6 +50,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icon(Icons.feedback_outlined),
             selectedIcon: Icon(Icons.feedback),
             label: 'Kritik & Saran',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.tune_outlined),
+            selectedIcon: Icon(Icons.tune),
+            label: 'Pengaturan',
           ),
         ],
       ),

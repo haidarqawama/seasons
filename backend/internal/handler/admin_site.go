@@ -5,13 +5,22 @@ import (
 	"strings"
 )
 
-// AdminGetSite mengembalikan seluruh site settings.
+// AdminGetSite mengembalikan seluruh site settings, termasuk area_status
+// dengan default bila belum pernah diisi.
 // GET /api/v1/admin/site
 func (h *Handler) AdminGetSite(w http.ResponseWriter, r *http.Request) {
 	settings, err := h.site.All(r.Context())
 	if err != nil {
 		h.serverError(w, "gagal memuat site settings", err)
 		return
+	}
+	if _, ok := settings[areaStatusKey]; !ok {
+		areas, err := marshalAreaStatus(defaultAreaStatus())
+		if err != nil {
+			h.serverError(w, "gagal menyiapkan status area", err)
+			return
+		}
+		settings[areaStatusKey] = areas
 	}
 	writeJSON(w, http.StatusOK, settings)
 }
@@ -45,12 +54,23 @@ func (h *Handler) AdminUpdateSite(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "key terlalu panjang (maks 64 karakter): "+key)
 			return
 		}
+		value = strings.TrimSpace(value)
+		if key == areaStatusKey {
+			// Status area divalidasi ketat: nama area dan state harus sah,
+			// keterangan wajib saat hampir penuh.
+			normalized, err := parseAreaPayload(value)
+			if err != nil {
+				writeError(w, http.StatusBadRequest, err.Error())
+				return
+			}
+			value = normalized
+		}
 		if len(value) > 10000 {
 			writeError(w, http.StatusBadRequest, `nilai untuk key "`+key+`" terlalu panjang (maks 10000 karakter)`)
 			return
 		}
 		keys = append(keys, key)
-		values = append(values, strings.TrimSpace(value))
+		values = append(values, value)
 	}
 
 	for i, key := range keys {

@@ -167,6 +167,63 @@ class ApiClient {
     }
   }
 
+  /// `GET /api/v1/admin/site` — seluruh site settings.
+  ///
+  /// Key `area_status` berisi string JSON status per area (lihat
+  /// `area_settings_screen.dart`). Key bisa belum ada kalau backend lama.
+  Future<Map<String, String>> fetchSiteSettings({
+    required String token,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/api/v1/admin/site');
+    try {
+      final res = await _client
+          .get(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+          )
+          .timeout(_connectionTimeout);
+      if (res.statusCode != 200) {
+        throw ApiException(res.statusCode, _errorFromBody(res.body));
+      }
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      return data.map((key, value) => MapEntry(key, '$value'));
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ConnectionException(e);
+    }
+  }
+
+  /// `PUT /api/v1/admin/site` — simpan sebagian site settings (key-value).
+  Future<void> updateSiteSettings({
+    required String token,
+    required Map<String, String> patch,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/api/v1/admin/site');
+    try {
+      final res = await _client
+          .put(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(patch),
+          )
+          .timeout(_connectionTimeout);
+      if (res.statusCode != 200) {
+        throw ApiException(res.statusCode, _errorFromBody(res.body));
+      }
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ConnectionException(e);
+    }
+  }
+
   /// `GET /api/v1/admin/critiques/menu-stats` — jumlah kritik per menu,
   /// sudah terurut count DESC dari backend.
   Future<List<Map<String, dynamic>>> fetchMenuStats({

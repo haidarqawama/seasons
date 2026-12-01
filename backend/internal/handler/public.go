@@ -16,12 +16,22 @@ func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
 }
 
 // PublicSite mengembalikan seluruh site settings sebagai objek key-value.
+// Key area_status selalu ikut dikirim (default tersedia semua bila belum pernah
+// diatur) supaya klien tidak perlu menangani kondisi key hilang.
 // GET /api/v1/site
 func (h *Handler) PublicSite(w http.ResponseWriter, r *http.Request) {
 	settings, err := h.site.All(r.Context())
 	if err != nil {
 		h.serverError(w, "gagal memuat site settings", err)
 		return
+	}
+	if _, ok := settings[areaStatusKey]; !ok {
+		areas, err := marshalAreaStatus(defaultAreaStatus())
+		if err != nil {
+			h.serverError(w, "gagal menyiapkan status area", err)
+			return
+		}
+		settings[areaStatusKey] = areas
 	}
 	writeJSON(w, http.StatusOK, settings)
 }
