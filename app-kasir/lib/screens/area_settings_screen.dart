@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../services/api_client.dart';
 import '../services/auth_store.dart';
@@ -25,11 +24,35 @@ const kAreaStates = <String, String>{
 /// Batas keterangan "hampir penuh" — sama dengan `areaNoteMaxRunes` backend.
 const kAreaNoteMaxLength = 80;
 
+/// Pilihan jumlah meja/kursi/area untuk keterangan "hampir penuh".
+const kNoteMejaOptions = <int>[1, 2];
+const kNoteKursiOptions = <int>[2, 4];
+const kNoteAreaOptions = <int>[1, 2, 3, 4];
+
+/// Susun keterangan dari pilihan terstruktur.
+String buildAreaNote(int meja, int kursi, int area) =>
+    '$meja meja $kursi kursi (tersedia $area area)';
+
+int _pickOption(RegExp re, String text, List<int> allowed, int fallback) {
+  final match = re.firstMatch(text);
+  final value = match == null ? null : int.tryParse(match.group(1)!);
+  return value != null && allowed.contains(value) ? value : fallback;
+}
+
 /// Satu baris status area di form.
 class AreaFormValue {
-  AreaFormValue({required this.state, this.note = ''});
+  AreaFormValue({
+    required this.state,
+    this.note = '',
+    this.meja = 1,
+    this.kursi = 2,
+    this.area = 1,
+  });
   String state;
   String note;
+  int meja;
+  int kursi;
+  int area;
 }
 
 /// Decode string JSON `area_status` jadi form values.
@@ -47,9 +70,28 @@ Map<String, AreaFormValue> parseAreaForm(String? raw) {
       if (entry is! Map) continue;
       final state = entry['state'];
       final note = entry['note'];
+      final noteText = note is String ? note : '';
       result[name] = AreaFormValue(
         state: kAreaStates.containsKey(state) ? state as String : 'available',
-        note: note is String ? note : '',
+        note: noteText,
+        meja: _pickOption(
+          RegExp(r'(\d+)\s*meja', caseSensitive: false),
+          noteText,
+          kNoteMejaOptions,
+          1,
+        ),
+        kursi: _pickOption(
+          RegExp(r'(\d+)\s*kursi', caseSensitive: false),
+          noteText,
+          kNoteKursiOptions,
+          2,
+        ),
+        area: _pickOption(
+          RegExp(r'(\d+)\s*area', caseSensitive: false),
+          noteText,
+          kNoteAreaOptions,
+          1,
+        ),
       );
     }
   } on FormatException {
@@ -66,7 +108,11 @@ String encodeAreaForm(Map<String, AreaFormValue> values) {
       name: {
         'state': values[name]?.state ?? 'available',
         if ((values[name]?.state ?? 'available') == 'low')
-          'note': values[name]?.note.trim() ?? '',
+          'note': buildAreaNote(
+            values[name]?.meja ?? 1,
+            values[name]?.kursi ?? 2,
+            values[name]?.area ?? 1,
+          ),
       },
   };
   return jsonEncode(payload);
@@ -87,9 +133,6 @@ class _AreaSettingsScreenState extends State<AreaSettingsScreen> {
   final _authStore = AuthStore();
 
   Map<String, AreaFormValue> _areas = parseAreaForm(null);
-  final Map<String, TextEditingController> _noteControllers = {
-    for (final name in kAreaNames) name: TextEditingController(),
-  };
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -99,14 +142,6 @@ class _AreaSettingsScreenState extends State<AreaSettingsScreen> {
     super.initState();
     _api = widget.apiClient ?? ApiClient();
     _load();
-  }
-
-  @override
-  void dispose() {
-    for (final c in _noteControllers.values) {
-      c.dispose();
-    }
-    super.dispose();
   }
 
   Future<void> _load() async {
@@ -119,9 +154,6 @@ class _AreaSettingsScreenState extends State<AreaSettingsScreen> {
       final settings = await _api.fetchSiteSettings(token: token);
       if (!mounted) return;
       final parsed = parseAreaForm(settings['area_status']);
-      for (final name in kAreaNames) {
-        _noteControllers[name]!.text = parsed[name]!.note;
-      }
       setState(() {
         _areas = parsed;
         _loading = false;
@@ -136,16 +168,6 @@ class _AreaSettingsScreenState extends State<AreaSettingsScreen> {
   }
 
   Future<void> _save() async {
-    // Validasi client-side: keterangan wajib saat hampir penuh.
-    for (final name in kAreaNames) {
-      final value = _areas[name]!;
-      if (value.state == 'low' && value.note.trim().isEmpty) {
-        setState(() {
-          _error = 'Isi keterangan untuk $name (contoh: sisa 2 kursi 1 meja).';
-        });
-        return;
-      }
-    }
     setState(() {
       _saving = true;
       _error = null;
@@ -248,22 +270,76 @@ class _AreaSettingsScreenState extends State<AreaSettingsScreen> {
                 },
               ),
             if (value.state == 'low') ...[
-              const SizedBox(height: 4),
-              TextField(
-                maxLength: kAreaNoteMaxLength,
-                maxLengthEnforcement: MaxLengthEnforcement.enforced,
-                decoration: const InputDecoration(
-                  labelText: 'Keterangan sisa tempat',
-                  hintText: 'contoh: sisa 2 kursi 1 meja',
-                  border: OutlineInputBorder(),
-                ),
-                controller: _noteControllers[name],
-                onChanged: (next) => value.note = next,
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _noteDropdown(
+                      label: 'Meja',
+                      value: value.meja,
+                      options: kNoteMejaOptions,
+                      onChanged: (next) {
+                        if (next == null) return;
+                        setState(() => value.meja = next);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _noteDropdown(
+                      label: 'Kursi',
+                      value: value.kursi,
+                      options: kNoteKursiOptions,
+                      onChanged: (next) {
+                        if (next == null) return;
+                        setState(() => value.kursi = next);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _noteDropdown(
+                      label: 'Area',
+                      value: value.area,
+                      options: kNoteAreaOptions,
+                      onChanged: (next) {
+                        if (next == null) return;
+                        setState(() => value.area = next);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                buildAreaNote(value.meja, value.kursi, value.area),
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
           ],
         ),
       ),
+    );
+  }
+
+  Widget _noteDropdown({
+    required String label,
+    required int value,
+    required List<int> options,
+    required ValueChanged<int?> onChanged,
+  }) {
+    return DropdownButtonFormField<int>(
+      initialValue: value,
+      isDense: true,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      ),
+      items: [
+        for (final n in options) DropdownMenuItem<int>(value: n, child: Text('$n')),
+      ],
+      onChanged: onChanged,
     );
   }
 }

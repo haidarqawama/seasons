@@ -27,23 +27,31 @@ void main() {
 
   test('parseAreaForm mempertahankan state sah + note dan encodeAreaForm bersih', () {
     final raw = jsonEncode({
-      'Indoor': {'state': 'low', 'note': 'sisa 2 kursi 1 meja'},
+      'Indoor': {
+        'state': 'low',
+        'note': '2 meja 4 kursi (tersedia 3 area)',
+      },
       'Outdoor': {'state': 'full', 'note': 'diabaikan'},
       'Indoor Smoking': {'state': 'ngawur'},
     });
     final parsed = parseAreaForm(raw);
     expect(parsed['Indoor']!.state, 'low');
-    expect(parsed['Indoor']!.note, 'sisa 2 kursi 1 meja');
+    expect(parsed['Indoor']!.meja, 2);
+    expect(parsed['Indoor']!.kursi, 4);
+    expect(parsed['Indoor']!.area, 3);
     expect(parsed['Outdoor']!.state, 'full');
     expect(parsed['Indoor Smoking']!.state, 'available');
     expect(parsed['Co-working Space']!.state, 'available');
 
     final encoded = jsonDecode(encodeAreaForm(parsed)) as Map<String, dynamic>;
-    expect(encoded['Indoor'], {'state': 'low', 'note': 'sisa 2 kursi 1 meja'});
+    expect(encoded['Indoor'], {
+      'state': 'low',
+      'note': '2 meja 4 kursi (tersedia 3 area)',
+    });
     expect(encoded['Outdoor'], {'state': 'full'});
   });
 
-  testWidgets('AreaSettingsScreen muat data, pilih low + isi note, lalu simpan', (
+  testWidgets('AreaSettingsScreen muat data, pilih low + dropdown, lalu simpan', (
     tester,
   ) async {
     Map<String, dynamic>? savedPatch;
@@ -86,11 +94,10 @@ void main() {
     await tester.tap(find.text('Hampir penuh').first);
     await tester.pumpAndSettle();
 
-    // Isi kolom keterangan.
-    await tester.enterText(
-      find.byType(TextField).first,
-      'sisa 2 kursi 1 meja',
-    );
+    // Ubah pilihan Meja ke 2 (Kursi=2, Area=1 tetap default).
+    await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, 'Meja'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2').last);
     await tester.pumpAndSettle();
 
     // Simpan.
@@ -101,7 +108,10 @@ void main() {
     expect(savedPatch, isNotNull);
     final decoded =
         jsonDecode(savedPatch!['area_status'] as String) as Map<String, dynamic>;
-    expect(decoded['Indoor'], {'state': 'low', 'note': 'sisa 2 kursi 1 meja'});
+    expect(decoded['Indoor'], {
+      'state': 'low',
+      'note': '2 meja 2 kursi (tersedia 1 area)',
+    });
     expect(decoded['Outdoor'], {'state': 'full'});
     expect(find.text('Status area tersimpan.'), findsOneWidget);
   });

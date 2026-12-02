@@ -3330,14 +3330,20 @@ button.board-row:focus-visible {
 }
 .rsvp-field select::picker(select) {
   max-height: 333px;
-  width: anchor-size(width);
+  min-width: anchor-size(width);
+  width: max-content;
+  max-width: min(92vw, 460px);
   overflow-y: auto;
+  overflow-x: hidden;
   background: #fff;
   color: var(--ink);
   border: 1px solid var(--ink);
 }
 .rsvp-field select option {
-  padding: 8px 12px;
+  padding: 10px 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 .rsvp-field select option:disabled {
   color: #8a9694;
