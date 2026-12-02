@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-const CRITIQUE_SUCCESS = "Kritik & saran berhasil dikirim. Terima kasih!";
+const CRITIQUE_SUCCESS = "Feedback submitted successfully. Thank you!";
 const CRITIQUE_NETWORK_ERROR =
-  "Gagal mengirim. Periksa koneksi dan coba lagi.";
+  "Failed to submit. Check your connection and try again.";
 
 type CritiqueStatus = "idle" | "loading" | "success" | "error";
 
@@ -56,7 +56,7 @@ export default function KritikPage() {
           .filter((g) => g.items.length > 0);
         setMenuCategories(groups);
       })
-      .catch(() => setMenuError("Gagal memuat daftar menu."));
+      .catch(() => setMenuError("Failed to load menu list."));
   }, []);
 
   // Fokus ke pesan setelah sukses.
@@ -93,7 +93,7 @@ export default function KritikPage() {
     event.preventDefault();
     if (form.menu_names.length === 0) {
       setStatus("error");
-      setMessage("Pilih minimal satu menu.");
+      setMessage("Choose at least one menu item.");
       return;
     }
     setStatus("loading");
@@ -137,7 +137,7 @@ export default function KritikPage() {
       <section className="rsvp-section">
         <div className="rsvp-grid">
           <div className="rsvp-info">
-            <p className="play-label">KRITIK &amp; SARAN</p>
+            <p className="play-label">Drop your thoughts</p>
             <h2>
               We value
               <br />
@@ -154,7 +154,7 @@ export default function KritikPage() {
           </div>
           <form className="rsvp-form" onSubmit={submit}>
             <div className="rsvp-field">
-              <label htmlFor="critique-name">Nama</label>
+              <label htmlFor="critique-name">Name</label>
               <input
                 id="critique-name"
                 name="name"
@@ -169,7 +169,7 @@ export default function KritikPage() {
             </div>
             <div className="rsvp-row">
               <div className="rsvp-field">
-                <label htmlFor="critique-date">Tanggal kunjungan</label>
+                <label htmlFor="critique-date">Date of Visit</label>
                 <input
                   id="critique-date"
                   name="visited_date"
@@ -182,7 +182,7 @@ export default function KritikPage() {
                 />
               </div>
               <div className="rsvp-field">
-                <label htmlFor="critique-time">Jam kunjungan</label>
+                <label htmlFor="critique-time">Time of Visit</label>
                 <input
                   id="critique-time"
                   name="visited_time"
@@ -195,7 +195,7 @@ export default function KritikPage() {
               </div>
             </div>
             <div className="rsvp-field">
-              <label>Menu yang dipesan</label>
+              <label>Ordered Items</label>
               <div
                 className="rsvp-checkbox-group"
                 aria-invalid={
@@ -227,7 +227,7 @@ export default function KritikPage() {
               )}
             </div>
             <div className="rsvp-field">
-              <label htmlFor="critique-content">Kritik &amp; Saran</label>
+              <label htmlFor="critique-content">Feedback</label>
               <textarea
                 id="critique-content"
                 name="content"
@@ -245,7 +245,7 @@ export default function KritikPage() {
                   className="play-button rsvp-reset"
                   onClick={reset}
                 >
-                  Kirim lagi
+                  Send again
                 </button>
               ) : (
                 <button
@@ -254,7 +254,7 @@ export default function KritikPage() {
                   disabled={status === "loading"}
                   aria-busy={status === "loading"}
                 >
-                  {status === "loading" ? "Mengirim…" : "Kirim"}
+                  {status === "loading" ? "Sending…" : "Send"}
                 </button>
               )}
             </div>

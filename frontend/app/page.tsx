@@ -349,8 +349,8 @@ export default function Home() {
           />
         </a>
         <nav aria-label="Main navigation">
-          <Link href="/kritik">Kritik & Saran</Link>
-          <Link href="/rsvp">Reservasi</Link>
+          <Link href="/feedback">Drop your thoughts</Link>
+          <Link href="/rsvp">Reservation</Link>
         </nav>
         <div className="play-social">
           <a href={cafe.instagram} aria-label="Instagram Seasons Coffee Malang">
@@ -389,10 +389,10 @@ export default function Home() {
         {mobileMenuOpen && (
           <div className="play-mobile-dropdown">
             <Link href="/kritik" onClick={() => setMobileMenuOpen(false)}>
-              Kritik &amp; Saran
+              Drop your thoughts
             </Link>
             <Link href="/rsvp" onClick={() => setMobileMenuOpen(false)}>
-              Reservasi (RSVP)
+              Reservation
             </Link>
           </div>
         )}

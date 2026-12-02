@@ -74,11 +74,9 @@ export default function RsvpPage() {
       try {
         const res = await fetch("/api/v1/site", { cache: "no-store" });
         if (!res.ok) return;
-        const data = (await res.json()) as {
-          settings?: Record<string, unknown>;
-        };
+        const data = (await res.json()) as Record<string, unknown>;
         if (!active) return;
-        setAreaStatus(parseAreaStatus(data?.settings?.area_status));
+        setAreaStatus(parseAreaStatus(data?.area_status));
       } catch {
         // Fallback: semua area tetap tersedia agar tamu tidak terblokir gangguan jaringan.
       }
