@@ -25,20 +25,24 @@ void main() {
     }
   });
 
-  test('parseAreaForm mempertahankan state sah + note dan encodeAreaForm bersih', () {
+  test('parseAreaForm mempertahankan state sah + note per baris dan encodeAreaForm bersih', () {
     final raw = jsonEncode({
       'Indoor': {
         'state': 'low',
-        'note': '2 meja 4 kursi (tersedia 3 area)',
+        'note': '1 meja 2 kursi (1 area), 2 meja 4 kursi (2 area)',
       },
       'Outdoor': {'state': 'full', 'note': 'diabaikan'},
       'Indoor Smoking': {'state': 'ngawur'},
     });
     final parsed = parseAreaForm(raw);
     expect(parsed['Indoor']!.state, 'low');
-    expect(parsed['Indoor']!.meja, 2);
-    expect(parsed['Indoor']!.kursi, 4);
-    expect(parsed['Indoor']!.area, 3);
+    expect(parsed['Indoor']!.slots.length, 2);
+    expect(parsed['Indoor']!.slots[0].meja, 1);
+    expect(parsed['Indoor']!.slots[0].kursi, 2);
+    expect(parsed['Indoor']!.slots[0].area, 1);
+    expect(parsed['Indoor']!.slots[1].meja, 2);
+    expect(parsed['Indoor']!.slots[1].kursi, 4);
+    expect(parsed['Indoor']!.slots[1].area, 2);
     expect(parsed['Outdoor']!.state, 'full');
     expect(parsed['Indoor Smoking']!.state, 'available');
     expect(parsed['Co-working Space']!.state, 'available');
@@ -46,12 +50,12 @@ void main() {
     final encoded = jsonDecode(encodeAreaForm(parsed)) as Map<String, dynamic>;
     expect(encoded['Indoor'], {
       'state': 'low',
-      'note': '2 meja 4 kursi (tersedia 3 area)',
+      'note': '1 meja 2 kursi (1 area), 2 meja 4 kursi (2 area)',
     });
     expect(encoded['Outdoor'], {'state': 'full'});
   });
 
-  testWidgets('AreaSettingsScreen muat data, pilih low + dropdown, lalu simpan', (
+  testWidgets('AreaSettingsScreen muat data, pilih low + tambah baris + dropdown, lalu simpan', (
     tester,
   ) async {
     Map<String, dynamic>? savedPatch;
@@ -94,8 +98,27 @@ void main() {
     await tester.tap(find.text('Hampir penuh').first);
     await tester.pumpAndSettle();
 
-    // Ubah pilihan Meja ke 2 (Kursi=2, Area=1 tetap default).
-    await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, 'Meja'));
+    // Tambah baris kedua lalu ubah Meja=2, Kursi=4, Area=2 pada baris kedua.
+    await tester.tap(find.text('Tambah'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.widgetWithText(DropdownButtonFormField<int>, 'Meja').last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.widgetWithText(DropdownButtonFormField<int>, 'Kursi').last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('4').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.widgetWithText(DropdownButtonFormField<int>, 'Area').last,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('2').last);
     await tester.pumpAndSettle();
@@ -110,7 +133,7 @@ void main() {
         jsonDecode(savedPatch!['area_status'] as String) as Map<String, dynamic>;
     expect(decoded['Indoor'], {
       'state': 'low',
-      'note': '2 meja 2 kursi (tersedia 1 area)',
+      'note': '1 meja 2 kursi (1 area), 2 meja 4 kursi (2 area)',
     });
     expect(decoded['Outdoor'], {'state': 'full'});
     expect(find.text('Status area tersimpan.'), findsOneWidget);

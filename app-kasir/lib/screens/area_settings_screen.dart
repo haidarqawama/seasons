@@ -28,10 +28,23 @@ const kAreaNoteMaxLength = 80;
 const kNoteMejaOptions = <int>[1, 2];
 const kNoteKursiOptions = <int>[2, 4];
 const kNoteAreaOptions = <int>[1, 2, 3, 4];
+const kMaxNoteSlots = 3;
 
-/// Susun keterangan dari pilihan terstruktur.
-String buildAreaNote(int meja, int kursi, int area) =>
-    '$meja meja $kursi kursi (tersedia $area area)';
+/// Satu kombinasi sisa meja + kursi + area.
+class NoteSlot {
+  NoteSlot({this.meja = 1, this.kursi = 2, this.area = 1});
+  int meja;
+  int kursi;
+  int area;
+}
+
+/// Susun keterangan dari pilihan terstruktur per baris.
+String buildAreaNote(List<NoteSlot> slots) {
+  final active = slots.isEmpty ? [NoteSlot()] : slots;
+  return active
+      .map((s) => '${s.meja} meja ${s.kursi} kursi (${s.area} area)')
+      .join(', ');
+}
 
 int _pickOption(RegExp re, String text, List<int> allowed, int fallback) {
   final match = re.firstMatch(text);
@@ -39,20 +52,47 @@ int _pickOption(RegExp re, String text, List<int> allowed, int fallback) {
   return value != null && allowed.contains(value) ? value : fallback;
 }
 
+List<NoteSlot> _parseSlots(String text) {
+  final fallbackArea = _pickOption(
+    RegExp(r'(\d+)\s*area', caseSensitive: false),
+    text,
+    kNoteAreaOptions,
+    1,
+  );
+  final matches = RegExp(
+    r'(\d+)\s*meja\s*(\d+)\s*kursi(?:\s*\((\d+)\s*area\))?',
+    caseSensitive: false,
+  ).allMatches(text);
+  final slots = <NoteSlot>[];
+  for (final m in matches) {
+    if (slots.length >= kMaxNoteSlots) break;
+    final meja = int.tryParse(m.group(1)!);
+    final kursi = int.tryParse(m.group(2)!);
+    final areaRaw = m.group(3);
+    final area = areaRaw == null ? null : int.tryParse(areaRaw);
+    slots.add(
+      NoteSlot(
+        meja: meja != null && kNoteMejaOptions.contains(meja) ? meja : 1,
+        kursi: kursi != null && kNoteKursiOptions.contains(kursi) ? kursi : 2,
+        area: area != null && kNoteAreaOptions.contains(area)
+            ? area
+            : fallbackArea,
+      ),
+    );
+  }
+  return slots.isEmpty ? [NoteSlot()] : slots;
+}
+
 /// Satu baris status area di form.
 class AreaFormValue {
   AreaFormValue({
     required this.state,
     this.note = '',
-    this.meja = 1,
-    this.kursi = 2,
-    this.area = 1,
-  });
+    List<NoteSlot>? slots,
+  }) : slots = slots ?? [NoteSlot()];
   String state;
   String note;
-  int meja;
-  int kursi;
-  int area;
+  List<NoteSlot> slots;
 }
 
 /// Decode string JSON `area_status` jadi form values.
@@ -74,24 +114,7 @@ Map<String, AreaFormValue> parseAreaForm(String? raw) {
       result[name] = AreaFormValue(
         state: kAreaStates.containsKey(state) ? state as String : 'available',
         note: noteText,
-        meja: _pickOption(
-          RegExp(r'(\d+)\s*meja', caseSensitive: false),
-          noteText,
-          kNoteMejaOptions,
-          1,
-        ),
-        kursi: _pickOption(
-          RegExp(r'(\d+)\s*kursi', caseSensitive: false),
-          noteText,
-          kNoteKursiOptions,
-          2,
-        ),
-        area: _pickOption(
-          RegExp(r'(\d+)\s*area', caseSensitive: false),
-          noteText,
-          kNoteAreaOptions,
-          1,
-        ),
+        slots: _parseSlots(noteText),
       );
     }
   } on FormatException {
@@ -108,11 +131,7 @@ String encodeAreaForm(Map<String, AreaFormValue> values) {
       name: {
         'state': values[name]?.state ?? 'available',
         if ((values[name]?.state ?? 'available') == 'low')
-          'note': buildAreaNote(
-            values[name]?.meja ?? 1,
-            values[name]?.kursi ?? 2,
-            values[name]?.area ?? 1,
-          ),
+          'note': buildAreaNote(values[name]?.slots ?? [NoteSlot()]),
       },
   };
   return jsonEncode(payload);
@@ -271,48 +290,74 @@ class _AreaSettingsScreenState extends State<AreaSettingsScreen> {
               ),
             if (value.state == 'low') ...[
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: _noteDropdown(
-                      label: 'Meja',
-                      value: value.meja,
-                      options: kNoteMejaOptions,
-                      onChanged: (next) {
-                        if (next == null) return;
-                        setState(() => value.meja = next);
-                      },
-                    ),
+              for (var i = 0; i < value.slots.length; i++)
+                Padding(
+                  key: ObjectKey(value.slots[i]),
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _noteDropdown(
+                          label: 'Meja',
+                          value: value.slots[i].meja,
+                          options: kNoteMejaOptions,
+                          onChanged: (next) {
+                            if (next == null) return;
+                            setState(() => value.slots[i].meja = next);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _noteDropdown(
+                          label: 'Kursi',
+                          value: value.slots[i].kursi,
+                          options: kNoteKursiOptions,
+                          onChanged: (next) {
+                            if (next == null) return;
+                            setState(() => value.slots[i].kursi = next);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _noteDropdown(
+                          label: 'Area',
+                          value: value.slots[i].area,
+                          options: kNoteAreaOptions,
+                          onChanged: (next) {
+                            if (next == null) return;
+                            setState(() => value.slots[i].area = next);
+                          },
+                        ),
+                      ),
+                      if (value.slots.length > 1) ...[
+                        const SizedBox(width: 4),
+                        IconButton(
+                          tooltip: 'Hapus baris',
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () {
+                            setState(() => value.slots.removeAt(i));
+                          },
+                        ),
+                      ],
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _noteDropdown(
-                      label: 'Kursi',
-                      value: value.kursi,
-                      options: kNoteKursiOptions,
-                      onChanged: (next) {
-                        if (next == null) return;
-                        setState(() => value.kursi = next);
-                      },
-                    ),
+                ),
+              if (value.slots.length < kMaxNoteSlots)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () {
+                      setState(() => value.slots.add(NoteSlot()));
+                    },
+                    icon: const Icon(Icons.add),
+                    label: const Text('Tambah'),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _noteDropdown(
-                      label: 'Area',
-                      value: value.area,
-                      options: kNoteAreaOptions,
-                      onChanged: (next) {
-                        if (next == null) return;
-                        setState(() => value.area = next);
-                      },
-                    ),
-                  ),
-                ],
-              ),
+                ),
               const SizedBox(height: 6),
               Text(
-                buildAreaNote(value.meja, value.kursi, value.area),
+                buildAreaNote(value.slots),
                 style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],

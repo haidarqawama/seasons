@@ -55,11 +55,11 @@ test("formatAreaOptionLabel formats available, low, and full options", () => {
   assert.equal(
     formatAreaOptionLabel("Co-working Space", {
       state: "low",
-      note: "2 meja 4 kursi (tersedia 4 area)",
+      note: "1 meja 2 kursi, 2 meja 4 kursi (tersedia 4 area)",
     }),
-    "Co-working Space — 2 meja 4 kursi (tersedia 4 area)",
+    "Co-working Space — 1 meja 2 kursi, 2 meja 4 kursi (tersedia 4 area)",
   );
-  const longNote = "sisa 1 meja 2 kursi, 2 meja 1 kursi sangat panjang sekali";
+  const longNote = "x".repeat(90);
   const formatted = formatAreaOptionLabel("Co-working Space", {
     state: "low",
     note: longNote,

@@ -54,7 +54,7 @@ export function parseAreaStatus(raw: unknown): AreaStatusMap {
   return out;
 }
 
-const MAX_NOTE_LABEL = 36;
+const MAX_NOTE_LABEL = 80;
 
 export function formatAreaOptionLabel(area: AreaName, entry: AreaEntry): string {
   if (entry.state === "full") return `${area} — Full`;
