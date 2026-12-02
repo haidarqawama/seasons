@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ViewTransition, useEffect, useRef, useState, type FormEvent } from "react";
 
 import {
   RSVP_AREAS,
@@ -181,7 +181,20 @@ export default function RsvpPage() {
   };
 
   return (
-    <div className="playground">
+    <ViewTransition
+      enter={{
+        "nav-forward": "nav-forward",
+        "nav-back": "nav-back",
+        default: "nav-fade",
+      }}
+      exit={{
+        "nav-forward": "nav-forward",
+        "nav-back": "nav-back",
+        default: "nav-fade",
+      }}
+      default="none"
+    >
+      <div className="playground">
       <section id="rsvp" className="rsvp-section">
         <div
           className={`rsvp-grid${allFull ? " is-all-full" : ""}`}
@@ -200,7 +213,11 @@ export default function RsvpPage() {
                 away. Open daily, 10.00–01.00 WIB.
               </p>
               <p style={{ marginTop: "1.5rem" }}>
-                <Link href="/" className="play-button">
+                <Link
+                  href="/"
+                  transitionTypes={["nav-back"]}
+                  className="play-button"
+                >
                   ← Back to home
                 </Link>
               </p>
@@ -411,13 +428,18 @@ export default function RsvpPage() {
                 kembali beberapa saat lagi atau hubungi tim kami langsung di
                 outlet.
               </p>
-              <Link href="/" className="play-button">
+              <Link
+                href="/"
+                transitionTypes={["nav-back"]}
+                className="play-button"
+              >
                 ← Back to home
               </Link>
             </div>
           </div>
         )}
       </section>
-    </div>
+      </div>
+    </ViewTransition>
   );
 }

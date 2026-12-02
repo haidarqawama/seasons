@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, type MouseEvent } from "react";
+import { ViewTransition, useEffect, useState, type MouseEvent } from "react";
 import { cafe, menuTabs, reviews, rupiah } from "@/lib/menu";
 
 const photos = {
@@ -328,7 +328,20 @@ export default function Home() {
   };
 
   return (
-    <div className="playground" id="top">
+    <ViewTransition
+      enter={{
+        "nav-forward": "nav-forward",
+        "nav-back": "nav-back",
+        default: "nav-fade",
+      }}
+      exit={{
+        "nav-forward": "nav-forward",
+        "nav-back": "nav-back",
+        default: "nav-fade",
+      }}
+      default="none"
+    >
+      <div className="playground" id="top">
       <header className={`play-nav ${navScrolled ? "play-nav-scrolled" : ""}`}>
         <a href="#top" className="play-logo" onClick={scrollToSection}>
           <Image
@@ -349,8 +362,12 @@ export default function Home() {
           />
         </a>
         <nav aria-label="Main navigation">
-          <Link href="/feedback">Drop your thoughts</Link>
-          <Link href="/rsvp">Reservation</Link>
+          <Link href="/feedback" transitionTypes={["nav-forward"]}>
+            Drop your thoughts
+          </Link>
+          <Link href="/rsvp" transitionTypes={["nav-forward"]}>
+            Reservation
+          </Link>
         </nav>
         <div className="play-social">
           <a href={cafe.instagram} aria-label="Instagram Seasons Coffee Malang">
@@ -388,10 +405,18 @@ export default function Home() {
         </div>
         {mobileMenuOpen && (
           <div className="play-mobile-dropdown">
-            <Link href="/feedback" onClick={() => setMobileMenuOpen(false)}>
+            <Link
+              href="/feedback"
+              transitionTypes={["nav-forward"]}
+              onClick={() => setMobileMenuOpen(false)}
+            >
               Drop your thoughts
             </Link>
-            <Link href="/rsvp" onClick={() => setMobileMenuOpen(false)}>
+            <Link
+              href="/rsvp"
+              transitionTypes={["nav-forward"]}
+              onClick={() => setMobileMenuOpen(false)}
+            >
               Reservation
             </Link>
           </div>
@@ -739,6 +764,7 @@ export default function Home() {
         <a href={cafe.instagram}>{cafe.instagramHandle}</a>
         <span>Jl. Srikaya No. 5, Malang</span>
       </footer>
-    </div>
+      </div>
+    </ViewTransition>
   );
 }

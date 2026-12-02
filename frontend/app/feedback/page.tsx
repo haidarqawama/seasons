@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ViewTransition, useEffect, useRef, useState, type FormEvent } from "react";
 
 const CRITIQUE_SUCCESS = "Feedback submitted successfully. Thank you!";
 const CRITIQUE_NETWORK_ERROR =
@@ -133,7 +133,20 @@ export default function KritikPage() {
   };
 
   return (
-    <div className="playground">
+    <ViewTransition
+      enter={{
+        "nav-forward": "nav-forward",
+        "nav-back": "nav-back",
+        default: "nav-fade",
+      }}
+      exit={{
+        "nav-forward": "nav-forward",
+        "nav-back": "nav-back",
+        default: "nav-fade",
+      }}
+      default="none"
+    >
+      <div className="playground">
       <section className="rsvp-section">
         <div className="rsvp-grid">
           <div className="rsvp-info">
@@ -147,7 +160,11 @@ export default function KritikPage() {
               Help us do better — share your experience with us.
             </p>
             <p style={{ marginTop: "1.5rem" }}>
-              <Link href="/" className="play-button">
+              <Link
+                href="/"
+                transitionTypes={["nav-back"]}
+                className="play-button"
+              >
                 ← Back to home
               </Link>
             </p>
@@ -312,6 +329,7 @@ export default function KritikPage() {
           </form>
         </div>
       </section>
-    </div>
+      </div>
+    </ViewTransition>
   );
 }
