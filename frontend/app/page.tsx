@@ -388,7 +388,7 @@ export default function Home() {
         </div>
         {mobileMenuOpen && (
           <div className="play-mobile-dropdown">
-            <Link href="/kritik" onClick={() => setMobileMenuOpen(false)}>
+            <Link href="/feedback" onClick={() => setMobileMenuOpen(false)}>
               Drop your thoughts
             </Link>
             <Link href="/rsvp" onClick={() => setMobileMenuOpen(false)}>

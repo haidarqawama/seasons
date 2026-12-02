@@ -140,6 +140,34 @@ class ApiClient {
     }
   }
 
+  /// `PATCH /api/v1/admin/reservations/{id}` — ubah status reservasi.
+  Future<void> updateReservationStatus({
+    required String token,
+    required int id,
+    required String status,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/api/v1/admin/reservations/$id');
+    try {
+      final res = await _client
+          .patch(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({'status': status}),
+          )
+          .timeout(_connectionTimeout);
+      if (res.statusCode != 200) {
+        throw ApiException(res.statusCode, _errorFromBody(res.body));
+      }
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ConnectionException(e);
+    }
+  }
+
   /// `GET /api/v1/admin/critiques` — daftar kritik & saran terbaru.
   Future<List<Map<String, dynamic>>> fetchCritiques({
     required String token,

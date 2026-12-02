@@ -3,6 +3,7 @@ package handler
 import (
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -196,4 +197,39 @@ func (h *Handler) AdminListReservations(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+// AdminUpdateReservationStatus mengubah status reservasi (misal new -> confirmed).
+// PATCH /api/v1/admin/reservations/{id}
+func (h *Handler) AdminUpdateReservationStatus(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(w, http.StatusBadRequest, "id tidak valid")
+		return
+	}
+
+	var body struct {
+		Status string `json:"status"`
+	}
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	status := strings.TrimSpace(body.Status)
+	switch status {
+	case "new", "confirmed", "done", "cancelled":
+	default:
+		writeError(w, http.StatusBadRequest, "status tidak valid")
+		return
+	}
+
+	found, err := h.reservations.UpdateStatus(r.Context(), id, status)
+	if err != nil {
+		h.serverError(w, "gagal memperbarui status reservasi", err)
+		return
+	}
+	if !found {
+		writeError(w, http.StatusNotFound, "reservasi tidak ditemukan")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"id": id, "status": status})
 }

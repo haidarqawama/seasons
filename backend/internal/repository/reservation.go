@@ -72,3 +72,18 @@ func (r *ReservationRepository) List(ctx context.Context, date string) ([]model.
 	}
 	return out, rows.Err()
 }
+
+// UpdateStatus mengubah status reservasi berdasarkan id; mengembalikan false jika tidak ditemukan.
+func (r *ReservationRepository) UpdateStatus(ctx context.Context, id int64, status string) (bool, error) {
+	out, err := r.db.ExecContext(ctx,
+		`UPDATE reservations SET status = ? WHERE id = ?`,
+		status, id)
+	if err != nil {
+		return false, fmt.Errorf("update status reservations: %w", err)
+	}
+	affected, err := out.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("cek rows affected reservations: %w", err)
+	}
+	return affected > 0, nil
+}

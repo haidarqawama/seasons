@@ -29,6 +29,8 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   Timer? _refreshTimer;
   final _scrollController = ScrollController();
   String _filter = 'Hari ini'; // 'Hari ini' | 'Semua'
+  String? _selectedDate; // YYYY-MM-DD saat filter == 'Semua'
+  final Set<int> _acceptingIds = {};
 
   @override
   void initState() {
@@ -61,14 +63,15 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
   Future<void> _fetch() async {
     try {
-      final date = _filter == 'Hari ini' ? _todayIso() : null;
+      final date = _filter == 'Hari ini' ? _todayIso() : _selectedDate;
       final list = await _api.fetchReservations(
         token: await _authStore.read() ?? '',
         date: date,
       );
       if (!mounted) return;
+      final mapped = list.map((r) => _toMap(r)).toList();
       setState(() {
-        _items = list.map((r) => _toMap(r)).toList();
+        _items = _filter == 'Hari ini' ? _sortToday(mapped) : mapped;
         _error = null;
         _loading = false;
       });
@@ -89,14 +92,89 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     }
   }
 
-  String _todayIso() {
-    final now = DateTime.now();
-    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  List<Map<String, dynamic>> _sortToday(List<Map<String, dynamic>> items) {
+    final pending = <Map<String, dynamic>>[];
+    final ready = <Map<String, dynamic>>[];
+    for (final item in items) {
+      if ((item['status'] as String? ?? 'new') == 'new') {
+        pending.add(item);
+      } else {
+        ready.add(item);
+      }
+    }
+    return [...pending, ...ready];
   }
 
+  String _isoDate(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  String _todayIso() => _isoDate(DateTime.now());
+
   Future<void> _setFilter(String filter) async {
-    setState(() => _filter = filter);
+    setState(() {
+      _filter = filter;
+      if (filter == 'Hari ini') _selectedDate = null;
+    });
     await _load();
+  }
+
+  Future<void> _pickDate() async {
+    final initial =
+        _selectedDate != null ? DateTime.tryParse(_selectedDate!) : null;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial ?? DateTime.now(),
+      firstDate: DateTime(2024),
+      lastDate: DateTime(2030),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _selectedDate = _isoDate(picked));
+    await _load();
+  }
+
+  Future<void> _clearDate() async {
+    setState(() => _selectedDate = null);
+    await _load();
+  }
+
+  Future<void> _acceptReservation(int id) async {
+    if (_acceptingIds.contains(id)) return;
+    setState(() => _acceptingIds.add(id));
+    try {
+      await _api.updateReservationStatus(
+        token: await _authStore.read() ?? '',
+        id: id,
+        status: 'confirmed',
+      );
+      if (!mounted) return;
+      setState(() {
+        _acceptingIds.remove(id);
+        final updated = _items.map((item) {
+          if (item['id'] == id) {
+            return {...item, 'status': 'confirmed'};
+          }
+          return item;
+        }).toList();
+        _items = _filter == 'Hari ini' ? _sortToday(updated) : updated;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tempat sudah disiapkan')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _acceptingIds.remove(id));
+      if (e is ApiException && e.statusCode == 401) {
+        await _authStore.clear();
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+        );
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal memperbarui status reservasi')),
+      );
+    }
   }
 
   Map<String, dynamic> _toMap(Reservation r) => {
@@ -289,22 +367,41 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   Widget _filterBar(ColorScheme scheme, TextTheme text) {
     return Row(
       children: [
-        _FilterChip(
-          label: 'Hari ini',
-          selected: _filter == 'Hari ini',
-          onTap: () => _setFilter('Hari ini'),
-          scheme: scheme,
-          text: text,
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _FilterChip(
+                  label: 'Hari ini',
+                  selected: _filter == 'Hari ini',
+                  onTap: () => _setFilter('Hari ini'),
+                  scheme: scheme,
+                  text: text,
+                ),
+                const SizedBox(width: 8),
+                _FilterChip(
+                  label: 'Semua',
+                  selected: _filter == 'Semua',
+                  onTap: () => _setFilter('Semua'),
+                  scheme: scheme,
+                  text: text,
+                ),
+                if (_filter == 'Semua') ...[
+                  const SizedBox(width: 8),
+                  _DateFilterChip(
+                    selectedDate: _selectedDate,
+                    onPick: _pickDate,
+                    onClear: _clearDate,
+                    scheme: scheme,
+                    text: text,
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
         const SizedBox(width: 8),
-        _FilterChip(
-          label: 'Semua',
-          selected: _filter == 'Semua',
-          onTap: () => _setFilter('Semua'),
-          scheme: scheme,
-          text: text,
-        ),
-        const Spacer(),
         IconButton(
           tooltip: 'Muat ulang',
           onPressed: _loading ? null : _load,
@@ -359,14 +456,22 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         sliver: SliverList.builder(
           itemCount: _items.length,
-          itemBuilder: (context, index) => Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _ReservationCard(
-              reservation: _items[index],
-              scheme: scheme,
-              text: text,
-            ),
-          ),
+          itemBuilder: (context, index) {
+            final item = _items[index];
+            final id = item['id'] as int? ?? 0;
+            final status = item['status'] as String? ?? 'new';
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _ReservationCard(
+                reservation: item,
+                scheme: scheme,
+                text: text,
+                showAccept: _filter == 'Hari ini' && status == 'new',
+                accepting: _acceptingIds.contains(id),
+                onAccept: id > 0 ? () => _acceptReservation(id) : null,
+              ),
+            );
+          },
         ),
       ),
     ];
@@ -416,15 +521,96 @@ class _FilterChip extends StatelessWidget {
 }
 
 /// Kartu satu reservasi.
+class _DateFilterChip extends StatelessWidget {
+  final String? selectedDate;
+  final VoidCallback onPick;
+  final VoidCallback onClear;
+  final ColorScheme scheme;
+  final TextTheme text;
+
+  const _DateFilterChip({
+    required this.selectedDate,
+    required this.onPick,
+    required this.onClear,
+    required this.scheme,
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final active = selectedDate != null;
+    return Material(
+      color: active ? scheme.secondaryContainer : scheme.surfaceContainerLowest,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: active ? scheme.secondary : scheme.outlineVariant,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            onTap: onPick,
+            borderRadius: BorderRadius.circular(100),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(12, 9, active ? 6 : 12, 9),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.calendar_today_rounded,
+                    size: 15,
+                    color: active
+                        ? scheme.onSecondaryContainer
+                        : scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    active ? tanggalPendek(selectedDate!) : 'Pilih tanggal',
+                    style: text.labelLarge?.copyWith(
+                      color: active
+                          ? scheme.onSecondaryContainer
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (active)
+            InkWell(
+              onTap: onClear,
+              borderRadius: BorderRadius.circular(100),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(2, 8, 10, 8),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 16,
+                  color: scheme.onSecondaryContainer,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ReservationCard extends StatelessWidget {
   final Map<String, dynamic> reservation;
   final ColorScheme scheme;
   final TextTheme text;
+  final bool showAccept;
+  final bool accepting;
+  final VoidCallback? onAccept;
 
   const _ReservationCard({
     required this.reservation,
     required this.scheme,
     required this.text,
+    this.showAccept = false,
+    this.accepting = false,
+    this.onAccept,
   });
 
   @override
@@ -576,6 +762,20 @@ class _ReservationCard extends StatelessWidget {
                   icon: const Icon(Icons.phone_rounded, size: 18),
                   label: const Text('Hubungi'),
                 ),
+                if (showAccept) ...[
+                  const SizedBox(width: 6),
+                  FilledButton.icon(
+                    onPressed: accepting ? null : onAccept,
+                    icon: accepting
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.check_rounded, size: 18),
+                    label: const Text('Accept'),
+                  ),
+                ],
               ],
             ),
           ],

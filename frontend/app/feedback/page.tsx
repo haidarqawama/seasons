@@ -170,28 +170,64 @@ export default function KritikPage() {
             <div className="rsvp-row">
               <div className="rsvp-field">
                 <label htmlFor="critique-date">Date of Visit</label>
-                <input
-                  id="critique-date"
-                  name="visited_date"
-                  type="date"
-                  required
-                  min={minDate}
-                  aria-invalid={rejected || undefined}
-                  value={form.visited_date}
-                  onChange={(e) => updateField("visited_date", e.target.value)}
-                />
+                <div className="rsvp-date">
+                  <input
+                    id="critique-date"
+                    name="visited_date"
+                    type="date"
+                    required
+                    min={minDate}
+                    aria-invalid={rejected || undefined}
+                    value={form.visited_date}
+                    onChange={(e) => updateField("visited_date", e.target.value)}
+                    onClick={(e) => {
+                      try {
+                        e.currentTarget.showPicker();
+                      } catch {
+                        // Browser lama tanpa showPicker.
+                      }
+                    }}
+                  />
+                  <span
+                    className={`rsvp-date-text${
+                      form.visited_date ? "" : " rsvp-date-text--empty"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {form.visited_date
+                      ? `${form.visited_date.slice(8, 10)}/${form.visited_date.slice(5, 7)}/${form.visited_date.slice(0, 4)}`
+                      : "dd/mm/yyyy"}
+                  </span>
+                </div>
               </div>
               <div className="rsvp-field">
                 <label htmlFor="critique-time">Time of Visit</label>
-                <input
-                  id="critique-time"
-                  name="visited_time"
-                  type="time"
-                  required
-                  aria-invalid={rejected || undefined}
-                  value={form.visited_time}
-                  onChange={(e) => updateField("visited_time", e.target.value)}
-                />
+                <div className="rsvp-date">
+                  <input
+                    id="critique-time"
+                    name="visited_time"
+                    type="time"
+                    required
+                    aria-invalid={rejected || undefined}
+                    value={form.visited_time}
+                    onChange={(e) => updateField("visited_time", e.target.value)}
+                    onClick={(e) => {
+                      try {
+                        e.currentTarget.showPicker();
+                      } catch {
+                        // Browser lama tanpa showPicker.
+                      }
+                    }}
+                  />
+                  <span
+                    className={`rsvp-date-text${
+                      form.visited_time ? "" : " rsvp-date-text--empty"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {form.visited_time || "hh:mm"}
+                  </span>
+                </div>
               </div>
             </div>
             <div className="rsvp-field">

@@ -48,6 +48,7 @@ func New(opts Options) http.Handler {
 	admin.HandleFunc("DELETE /api/v1/admin/reviews/{id}", h.AdminDeleteReview)
 
 	admin.HandleFunc("GET /api/v1/admin/reservations", h.AdminListReservations)
+	admin.HandleFunc("PATCH /api/v1/admin/reservations/{id}", h.AdminUpdateReservationStatus)
 
 	admin.HandleFunc("GET /api/v1/admin/critiques", h.AdminListCritiques)
 	admin.HandleFunc("GET /api/v1/admin/critiques/menu-stats", h.AdminCritiqueMenuStats)

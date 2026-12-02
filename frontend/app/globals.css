@@ -3268,6 +3268,8 @@ button.board-row:focus-visible {
   display: grid;
   gap: 16px;
   align-content: start;
+  min-width: 0;
+  max-width: 100%;
   margin: 0;
   padding: clamp(20px, 3vw, 34px);
   background: var(--paper);
@@ -3402,8 +3404,11 @@ button.board-row:focus-visible {
    tampilan dd/mm/yyyy pada span overlay. */
 .rsvp-date {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
 }
-.rsvp-date input[type="date"] {
+.rsvp-date input[type="date"],
+.rsvp-date input[type="time"] {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -3411,7 +3416,8 @@ button.board-row:focus-visible {
   opacity: 0;
   cursor: pointer;
 }
-.rsvp-date input[type="date"]:focus-visible {
+.rsvp-date input[type="date"]:focus-visible,
+.rsvp-date input[type="time"]:focus-visible {
   /* Fokus ditandai lewat span overlay di bawah, bukan outline tersembunyi. */
   outline: none;
 }

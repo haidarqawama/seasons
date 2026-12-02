@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -205,5 +207,98 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+    'Hari ini sort belum disiapkan di atas & Accept mengubah ke confirmed',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      SharedPreferences.setMockInitialValues({'jwt_token': 'fake-token'});
+
+      String? patchedPath;
+      String? patchedStatus;
+      final client = MockClient((req) async {
+        if (req.method == 'PATCH') {
+          patchedPath = req.url.path;
+          final body = jsonDecode(req.body) as Map<String, dynamic>;
+          patchedStatus = body['status'] as String?;
+          return http.Response('{"id":2,"status":"confirmed"}', 200);
+        }
+        return http.Response(
+          '{"items":['
+          '{"id":1,"name":"Andi","phone":"08111","party_size":2,"reserved_date":"${_today()}","reserved_time":"10:00","area":"Indoor","note":"","status":"confirmed","created_at":"2026-11-22T09:00:00Z"},'
+          '{"id":2,"name":"Budi","phone":"08222","party_size":4,"reserved_date":"${_today()}","reserved_time":"11:00","area":"Outdoor","note":"","status":"new","created_at":"2026-11-22T09:05:00Z"}'
+          ']}',
+          200,
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReservationsScreen(apiClient: ApiClient(client: client)),
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+
+      // Budi (status: new) harus tampil di atas Andi (status: confirmed)
+      final budiY = tester.getTopLeft(find.text('Budi')).dy;
+      final andiY = tester.getTopLeft(find.text('Andi')).dy;
+      expect(budiY, lessThan(andiY));
+
+      // Hanya 1 tombol Accept (untuk Budi)
+      expect(find.text('Accept'), findsOneWidget);
+
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+
+      expect(patchedPath, '/api/v1/admin/reservations/2');
+      expect(patchedStatus, 'confirmed');
+      expect(find.text('Accept'), findsNothing);
+    },
+  );
+
+  testWidgets('kategori Semua bisa filter tanggal lewat date picker & reset', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'jwt_token': 'fake-token'});
+
+    final requestedDates = <String?>[];
+    final client = MockClient((req) async {
+      requestedDates.add(req.url.queryParameters['date']);
+      return http.Response(
+        '{"items":[{"id":1,"name":"Siti","phone":"08124","party_size":2,"reserved_date":"${_today()}","reserved_time":"11:00","area":"Outdoor","note":"","status":"new","created_at":"2026-11-22T09:00:00Z"}]}',
+        200,
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReservationsScreen(apiClient: ApiClient(client: client)),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+
+    // Saat Hari ini, tombol Pilih tanggal tidak tampil
+    expect(find.text('Pilih tanggal'), findsNothing);
+
+    await tester.tap(find.text('Semua'));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    expect(requestedDates.last, isNull);
+    expect(find.text('Pilih tanggal'), findsOneWidget);
+
+    await tester.tap(find.text('Pilih tanggal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+
+    expect(requestedDates.last, _today());
+    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    expect(requestedDates.last, isNull);
   });
 }
