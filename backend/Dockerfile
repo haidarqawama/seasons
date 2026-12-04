@@ -22,7 +22,7 @@ WORKDIR /app
 
 COPY --from=build /out/server /app/server
 
-RUN mkdir -p /app/data && chown -R app:app /app
+RUN mkdir -p /app/data /wa && chown -R app:app /app /wa
 
 USER app
 
