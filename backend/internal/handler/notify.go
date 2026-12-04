@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strconv"
+	"strings"
 	"time"
 
 	"seasonscoffee/backend/internal/fcm"
@@ -102,4 +103,39 @@ func (n *notifier) notifyCritique(c repository.Critique) {
 	defer cancel()
 	title, body, data := critiqueNotification(c)
 	n.broadcast(ctx, title, body, data)
+}
+
+// waMessageNotification menyusun judul, body, dan data payload pesan WA masuk.
+func waMessageNotification(m model.WAMessage) (string, string, map[string]string) {
+	sender := strings.TrimSpace(m.SenderName)
+	if sender == "" {
+		sender, _, _ = strings.Cut(m.ChatJID, "@")
+	}
+	body := sender
+	if s := clipRunes(strings.TrimSpace(m.Body), 80); s != "" {
+		if body != "" {
+			body += " — " + s
+		} else {
+			body = s
+		}
+	}
+	data := map[string]string{
+		"type":     "chat",
+		"chat_jid": m.ChatJID,
+	}
+	return "Pesan WhatsApp baru", body, data
+}
+
+func (n *notifier) notifyWAMessage(m model.WAMessage) {
+	ctx, cancel := context.WithTimeout(context.Background(), notifyTimeout)
+	defer cancel()
+	title, body, data := waMessageNotification(m)
+	n.broadcast(ctx, title, body, data)
+}
+
+// NotifyWAMessage mengirim push FCM ketika ada pesan WhatsApp masuk.
+func (h *Handler) NotifyWAMessage(m model.WAMessage) {
+	if h.notifier != nil {
+		go h.notifier.notifyWAMessage(m)
+	}
 }

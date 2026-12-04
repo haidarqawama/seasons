@@ -21,6 +21,19 @@ import 'auth_store.dart';
 /// ID channel notifikasi — dipakai pesan FCM `android.channel_id`.
 const kReservationChannelId = 'reservations';
 
+/// Memetakan field `data['type']` pada FCM ke index tab di `HomeScreen`:
+/// 0 = Reservasi, 1 = Feedback, 2 = Chat.
+int tabIndexForNotificationType(String? type) {
+  switch (type) {
+    case 'critique':
+      return 1;
+    case 'chat':
+      return 2;
+    default:
+      return 0;
+  }
+}
+
 class NotificationService {
   NotificationService({ApiClient? apiClient})
       : _api = apiClient ?? ApiClient();
@@ -28,8 +41,10 @@ class NotificationService {
   final ApiClient _api;
   final _local = FlutterLocalNotificationsPlugin();
 
-  /// Dipanggil saat notifikasi dibuka (tap) — biasanya ke daftar reservasi.
+  /// Dipanggil saat notifikasi dibuka (tap) sesuai tipe notifikasi.
   VoidCallback? onOpenReservations;
+  VoidCallback? onOpenCritiques;
+  VoidCallback? onOpenChat;
 
   bool _initialized = false;
 
@@ -51,6 +66,8 @@ class NotificationService {
       const androidInit = AndroidInitializationSettings('@drawable/ic_notification');
       await _local.initialize(
         settings: const InitializationSettings(android: androidInit),
+        onDidReceiveNotificationResponse: (resp) =>
+            handleNotificationType(resp.payload),
       );
       await _local
           .resolvePlatformSpecificImplementation<
@@ -69,13 +86,15 @@ class NotificationService {
       FirebaseMessaging.onMessage.listen(_onForegroundMessage);
 
       // Ketuk notifikasi saat aplikasi berjalan di background.
-      FirebaseMessaging.onMessageOpenedApp.listen((_) => _openReservations());
+      FirebaseMessaging.onMessageOpenedApp.listen(
+        (msg) => handleNotificationType(msg.data['type']?.toString()),
+      );
 
       // Ketuk notifikasi saat aplikasi terbangun dari terminated.
       final initial = await FirebaseMessaging.instance.getInitialMessage();
       if (initial != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          _openReservations();
+          handleNotificationType(initial.data['type']?.toString());
         });
       }
 
@@ -126,6 +145,7 @@ class NotificationService {
       id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
       title: title,
       body: body,
+      payload: message.data['type']?.toString(),
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           kReservationChannelId,
@@ -141,5 +161,16 @@ class NotificationService {
     );
   }
 
-  void _openReservations() => onOpenReservations?.call();
+  void handleNotificationType(String? type) {
+    switch (tabIndexForNotificationType(type)) {
+      case 1:
+        (onOpenCritiques ?? onOpenReservations)?.call();
+        break;
+      case 2:
+        (onOpenChat ?? onOpenReservations)?.call();
+        break;
+      default:
+        onOpenReservations?.call();
+    }
+  }
 }

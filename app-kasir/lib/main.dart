@@ -30,14 +30,25 @@ class KasirApp extends StatefulWidget {
 class _KasirAppState extends State<KasirApp> {
   bool _hasToken = false;
   bool _loading = true;
+  int _pendingTab = 0;
+  final _homeKey = GlobalKey<HomeScreenState>();
   final _notifications = NotificationService();
 
   @override
   void initState() {
     super.initState();
-    // Ketuk notifikasi (background/terminated) → pastikan daftar reservasi tampil.
-    _notifications.onOpenReservations = _checkToken;
+    // Ketuk notifikasi (foreground/background/terminated) → buka tab tujuan.
+    _notifications.onOpenReservations = () => _openTab(0);
+    _notifications.onOpenCritiques = () => _openTab(1);
+    _notifications.onOpenChat = () => _openTab(2);
     _start();
+  }
+
+  void _openTab(int tab) {
+    if (!mounted) return;
+    setState(() => _pendingTab = tab);
+    _homeKey.currentState?.select(tab);
+    _checkToken();
   }
 
   Future<void> _start() async {
@@ -66,7 +77,7 @@ class _KasirAppState extends State<KasirApp> {
       home: _loading
           ? const _SplashScreen()
           : _hasToken
-              ? const HomeScreen()
+              ? HomeScreen(key: _homeKey, initialTab: _pendingTab)
               : const LoginScreen(),
     );
   }

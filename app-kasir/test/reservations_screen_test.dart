@@ -74,17 +74,22 @@ void main() {
     expect(find.text('Area'), findsOneWidget);
     expect(find.text('Siti'), findsNothing);
 
-    // Semua → 2 entri
+    // Semua → 2 entri (Siti besok di atas, Budi hari ini di bawah)
     await tester.tap(find.text('Semua'));
     await tester.pumpAndSettle(const Duration(seconds: 3));
+    expect(find.text('Siti'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Siti'),
+      find.text('Budi'),
       250,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Budi'), findsOneWidget);
-    expect(find.text('Siti'), findsOneWidget);
     expect(find.textContaining('4 orang'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Siti'),
+      -250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('2 orang'), findsOneWidget);
 
     // Filter Hari ini memanggil API dengan date = hari ini
@@ -354,4 +359,47 @@ void main() {
     expect(patched, contains('/api/v1/admin/reservations/2:cancelled'));
     expect(find.textContaining('WA terkirim'), findsOneWidget);
   });
+
+  testWidgets(
+    'Semua sort dari tanggal terbaru, jam lebih awal di atas, submit duluan di atas saat sama',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      SharedPreferences.setMockInitialValues({'jwt_token': 'fake-token'});
+
+      final createdTgl12 = DateTime(2026, 12, 10, 14, 20).toUtc().toIso8601String();
+      final client = MockClient((req) async {
+        return http.Response(
+          '{"items":['
+          '{"id":1,"name":"Tgl12","phone":"08111","party_size":2,"reserved_date":"2026-12-12","reserved_time":"19:00","area":"Indoor","note":"","status":"new","created_at":"$createdTgl12"},'
+          '{"id":4,"name":"Tgl13Jam22","phone":"08444","party_size":2,"reserved_date":"2026-12-13","reserved_time":"22:00","area":"Indoor","note":"","status":"new","created_at":"2026-12-13T20:20:00Z"},'
+          '{"id":3,"name":"Tgl13Akhir","phone":"08333","party_size":2,"reserved_date":"2026-12-13","reserved_time":"19:00","area":"Indoor","note":"","status":"new","created_at":"2026-12-12T09:00:00Z"},'
+          '{"id":2,"name":"Tgl13Awal","phone":"08222","party_size":2,"reserved_date":"2026-12-13","reserved_time":"19:00","area":"Indoor","note":"","status":"new","created_at":"2026-12-11T09:00:00Z"}'
+          ']}',
+          200,
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReservationsScreen(apiClient: ApiClient(client: client)),
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+
+      await tester.tap(find.text('Semua'));
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+
+      final y13Awal = tester.getTopLeft(find.text('Tgl13Awal')).dy;
+      final y13Akhir = tester.getTopLeft(find.text('Tgl13Akhir')).dy;
+      final y13Jam22 = tester.getTopLeft(find.text('Tgl13Jam22')).dy;
+      final y12 = tester.getTopLeft(find.text('Tgl12')).dy;
+      expect(y13Awal, lessThan(y13Akhir));
+      expect(y13Akhir, lessThan(y13Jam22));
+      expect(y13Jam22, lessThan(y12));
+      expect(find.text('Masuk 10 Des, 14:20'), findsOneWidget);
+    },
+  );
 }

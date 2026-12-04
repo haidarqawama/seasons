@@ -127,6 +127,9 @@ func run(logger *slog.Logger) error {
 		WAMessages:   waRepo,
 		WA:           waSender,
 	})
+	if waSvc != nil {
+		waSvc.SetOnMessage(h.NotifyWAMessage)
+	}
 
 	srv := &http.Server{
 		Addr:              cfg.Addr(),

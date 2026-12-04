@@ -60,3 +60,34 @@ func TestReservationNotificationType(t *testing.T) {
 		t.Errorf("data[reservation_id] = %q, want %q", data["reservation_id"], "7")
 	}
 }
+
+func TestWAMessageNotification(t *testing.T) {
+	title, body, data := waMessageNotification(model.WAMessage{
+		ChatJID:    "6281234567890@s.whatsapp.net",
+		SenderName: "Rina",
+		Body:       "Halo kak, mau tanya meja",
+	})
+	if title != "Pesan WhatsApp baru" {
+		t.Errorf("title = %q, want %q", title, "Pesan WhatsApp baru")
+	}
+	if body != "Rina — Halo kak, mau tanya meja" {
+		t.Errorf("body = %q, want %q", body, "Rina — Halo kak, mau tanya meja")
+	}
+	if data["type"] != "chat" {
+		t.Errorf("data[type] = %q, want %q", data["type"], "chat")
+	}
+	if data["chat_jid"] != "6281234567890@s.whatsapp.net" {
+		t.Errorf("data[chat_jid] = %q, want %q", data["chat_jid"], "6281234567890@s.whatsapp.net")
+	}
+
+	_, fallbackBody, _ := waMessageNotification(model.WAMessage{
+		ChatJID: "6281234567890@s.whatsapp.net",
+		Body:    strings.Repeat("a", 120),
+	})
+	if !strings.HasPrefix(fallbackBody, "6281234567890 — ") {
+		t.Errorf("fallbackBody = %q, want prefix nomor JID", fallbackBody)
+	}
+	if !strings.HasSuffix(fallbackBody, "…") {
+		t.Errorf("body panjang harus dielipsis, got %q", fallbackBody)
+	}
+}

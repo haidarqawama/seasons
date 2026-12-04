@@ -5,23 +5,35 @@ import 'critiques_screen.dart';
 import 'reservations_screen.dart';
 import 'wa_chat_screen.dart';
 
-/// Layar utama dengan bottom navigation bar: Reservasi, Kritik & Saran, dan
+/// Layar utama dengan bottom navigation bar: Reservasi, Feedback, Chat, dan
 /// Pengaturan area.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final int initialTab;
+  const HomeScreen({super.key, this.initialTab = 0});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0;
+class HomeScreenState extends State<HomeScreen> {
+  late int _currentIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialTab.clamp(0, _pages.length - 1);
+  }
+
+  void select(int index) {
+    if (index < 0 || index >= _pages.length) return;
+    setState(() => _currentIndex = index);
+  }
 
   static final List<Widget> _pages = <Widget>[
     const ReservationsScreen(),
     const CritiquesScreen(),
-    const AreaSettingsScreen(),
     const WaChatScreen(),
+    const AreaSettingsScreen(),
   ];
 
   @override
@@ -51,17 +63,17 @@ class _HomeScreenState extends State<HomeScreen> {
           NavigationDestination(
             icon: Icon(Icons.feedback_outlined),
             selectedIcon: Icon(Icons.feedback),
-            label: 'Kritik & Saran',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.tune_outlined),
-            selectedIcon: Icon(Icons.tune),
-            label: 'Pengaturan',
+            label: 'Feedback',
           ),
           NavigationDestination(
             icon: Icon(Icons.chat_outlined),
             selectedIcon: Icon(Icons.chat),
             label: 'Chat',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.tune_outlined),
+            selectedIcon: Icon(Icons.tune),
+            label: 'Pengaturan',
           ),
         ],
       ),

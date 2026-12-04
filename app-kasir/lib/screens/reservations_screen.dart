@@ -7,7 +7,6 @@ import '../models/reservation.dart';
 import '../services/api_client.dart';
 import '../services/auth_store.dart';
 import '../utils/date_format.dart';
-import '../utils/relative_time.dart';
 import '../widgets/brand_mark.dart';
 import 'login_screen.dart';
 
@@ -71,7 +70,9 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       if (!mounted) return;
       final mapped = list.map((r) => _toMap(r)).toList();
       setState(() {
-        _items = _filter == 'Hari ini' ? _sortToday(mapped) : mapped;
+        _items = _filter == 'Hari ini'
+            ? _sortToday(mapped)
+            : _sortAll(mapped);
         _error = null;
         _loading = false;
       });
@@ -103,6 +104,22 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       }
     }
     return [...pending, ...ready];
+  }
+
+  List<Map<String, dynamic>> _sortAll(List<Map<String, dynamic>> items) {
+    final sorted = List<Map<String, dynamic>>.from(items);
+    sorted.sort((a, b) {
+      final dateCmp = '${b['reserved_date'] ?? ''}'.compareTo(
+        '${a['reserved_date'] ?? ''}',
+      );
+      if (dateCmp != 0) return dateCmp;
+      final timeCmp = '${a['reserved_time'] ?? ''}'.compareTo(
+        '${b['reserved_time'] ?? ''}',
+      );
+      if (timeCmp != 0) return timeCmp;
+      return (a['id'] as int? ?? 0).compareTo(b['id'] as int? ?? 0);
+    });
+    return sorted;
   }
 
   String _isoDate(DateTime d) =>
@@ -891,7 +908,7 @@ class _ReservationCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    relativeTime(created),
+                    'Masuk ${tanggalJamPendek(created)}',
                     style: text.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),

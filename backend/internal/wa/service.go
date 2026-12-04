@@ -50,6 +50,14 @@ type Service struct {
 	connected bool
 	phone     string
 	qrCode    string
+	onMessage func(model.WAMessage)
+}
+
+// SetOnMessage memasang callback yang dipanggil saat pesan teks masuk tersimpan.
+func (s *Service) SetOnMessage(fn func(model.WAMessage)) {
+	s.mu.Lock()
+	s.onMessage = fn
+	s.mu.Unlock()
 }
 
 // NormalizePhoneToJID mengubah nomor HP Indonesia atau JID menjadi format
@@ -229,14 +237,22 @@ func (s *Service) handleEvent(evt any) {
 		if s.repo == nil {
 			return
 		}
-		if _, err := s.repo.Save(context.Background(), model.WAMessage{
+		msg := model.WAMessage{
 			ChatJID:    chatJID,
 			SenderName: strings.TrimSpace(v.Info.PushName),
 			Direction:  "in",
 			Body:       text,
 			WAMsgID:    v.Info.ID,
-		}); err != nil {
+		}
+		if _, err := s.repo.Save(context.Background(), msg); err != nil {
 			s.log.Warn("gagal simpan pesan WA masuk", "err", err, "jid", chatJID)
+			return
+		}
+		s.mu.RLock()
+		onMsg := s.onMessage
+		s.mu.RUnlock()
+		if onMsg != nil {
+			onMsg(msg)
 		}
 	}
 }

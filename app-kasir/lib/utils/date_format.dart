@@ -54,3 +54,11 @@ String tanggalPendek(String isoDate) {
   if (d == null) return isoDate;
   return '${d.day} ${_bulanPendek[d.month - 1]}';
 }
+
+/// Format tanggal & jam lokal singkat dari DateTime, mis. `10 Des, 14:20`.
+String tanggalJamPendek(DateTime dt) {
+  final local = dt.toLocal();
+  final jam = local.hour.toString().padLeft(2, '0');
+  final menit = local.minute.toString().padLeft(2, '0');
+  return '${local.day} ${_bulanPendek[local.month - 1]}, $jam:$menit';
+}
