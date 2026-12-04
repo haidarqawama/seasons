@@ -29,6 +29,11 @@ type Config struct {
 	// FCMServiceAccountPath menunjuk file service account Firebase.
 	// Kosong = notifikasi push dinonaktifkan.
 	FCMServiceAccountPath string
+	// WAStorePath menunjuk file SQLite untuk sesi whatsmeow.
+	// Kosong = client WhatsApp dinonaktifkan.
+	WAStorePath string
+	// WACafePhone adalah nomor WhatsApp cafe format 62xxx (untuk tombol wa.me).
+	WACafePhone string
 }
 
 // Load membaca konfigurasi dari environment (opsional dari file .env),
@@ -61,6 +66,8 @@ func Load() (*Config, error) {
 		AdminPassword: getenv("ADMIN_PASSWORD", "admin123"),
 
 		FCMServiceAccountPath: getenv("FCM_SERVICE_ACCOUNT_PATH", ""),
+		WAStorePath:           getenv("WA_STORE_PATH", ""),
+		WACafePhone:           getenv("WA_CAFE_PHONE", "6282330741950"),
 	}, nil
 }
 

@@ -33,6 +33,9 @@ func (h *Handler) PublicSite(w http.ResponseWriter, r *http.Request) {
 		}
 		settings[areaStatusKey] = areas
 	}
+	if _, ok := settings["wa_cafe_phone"]; !ok && h.cfg != nil && h.cfg.WACafePhone != "" {
+		settings["wa_cafe_phone"] = h.cfg.WACafePhone
+	}
 	writeJSON(w, http.StatusOK, settings)
 }
 

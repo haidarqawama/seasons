@@ -141,7 +141,7 @@ class ApiClient {
   }
 
   /// `PATCH /api/v1/admin/reservations/{id}` — ubah status reservasi.
-  Future<void> updateReservationStatus({
+  Future<Map<String, dynamic>> updateReservationStatus({
     required String token,
     required int id,
     required String status,
@@ -161,6 +161,10 @@ class ApiClient {
       if (res.statusCode != 200) {
         throw ApiException(res.statusCode, _errorFromBody(res.body));
       }
+      if (res.body.trim().isEmpty) return <String, dynamic>{};
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map<String, dynamic>) return decoded;
+      return <String, dynamic>{};
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -273,6 +277,140 @@ class ApiClient {
       }
       final data = jsonDecode(res.body) as List<dynamic>;
       return data.cast<Map<String, dynamic>>();
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ConnectionException(e);
+    }
+  }
+
+  /// `GET /api/v1/admin/wa/status` — status koneksi & QR WhatsApp cafe.
+  Future<Map<String, dynamic>> fetchWaStatus({required String token}) async {
+    final uri = Uri.parse('$_baseUrl/api/v1/admin/wa/status');
+    try {
+      final res = await _client
+          .get(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+          )
+          .timeout(_connectionTimeout);
+      if (res.statusCode != 200) {
+        throw ApiException(res.statusCode, _errorFromBody(res.body));
+      }
+      return jsonDecode(res.body) as Map<String, dynamic>;
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ConnectionException(e);
+    }
+  }
+
+  /// `POST /api/v1/admin/wa/logout` — putuskan sesi WhatsApp.
+  Future<void> logoutWa({required String token}) async {
+    final uri = Uri.parse('$_baseUrl/api/v1/admin/wa/logout');
+    try {
+      final res = await _client
+          .post(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+          )
+          .timeout(_connectionTimeout);
+      if (res.statusCode != 200) {
+        throw ApiException(res.statusCode, _errorFromBody(res.body));
+      }
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ConnectionException(e);
+    }
+  }
+
+  /// `GET /api/v1/admin/wa/chats` — daftar percakapan WhatsApp terbaru.
+  Future<List<Map<String, dynamic>>> fetchWaChats({
+    required String token,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/api/v1/admin/wa/chats');
+    try {
+      final res = await _client
+          .get(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+          )
+          .timeout(_connectionTimeout);
+      if (res.statusCode != 200) {
+        throw ApiException(res.statusCode, _errorFromBody(res.body));
+      }
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final items = (data['items'] as List<dynamic>? ?? []);
+      return items.cast<Map<String, dynamic>>();
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ConnectionException(e);
+    }
+  }
+
+  /// `GET /api/v1/admin/wa/chats/{jid}/messages` — riwayat pesan satu JID.
+  Future<List<Map<String, dynamic>>> fetchWaMessages({
+    required String token,
+    required String jid,
+  }) async {
+    final encoded = Uri.encodeComponent(jid);
+    final uri = Uri.parse('$_baseUrl/api/v1/admin/wa/chats/$encoded/messages');
+    try {
+      final res = await _client
+          .get(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+          )
+          .timeout(_connectionTimeout);
+      if (res.statusCode != 200) {
+        throw ApiException(res.statusCode, _errorFromBody(res.body));
+      }
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final items = (data['items'] as List<dynamic>? ?? []);
+      return items.cast<Map<String, dynamic>>();
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ConnectionException(e);
+    }
+  }
+
+  /// `POST /api/v1/admin/wa/chats/{jid}/send` — kirim balasan teks WhatsApp.
+  Future<void> sendWaMessage({
+    required String token,
+    required String jid,
+    required String text,
+  }) async {
+    final encoded = Uri.encodeComponent(jid);
+    final uri = Uri.parse('$_baseUrl/api/v1/admin/wa/chats/$encoded/send');
+    try {
+      final res = await _client
+          .post(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({'text': text}),
+          )
+          .timeout(_connectionTimeout);
+      if (res.statusCode != 200) {
+        throw ApiException(res.statusCode, _errorFromBody(res.body));
+      }
     } on ApiException {
       rethrow;
     } catch (e) {

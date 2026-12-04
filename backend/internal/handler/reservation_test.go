@@ -2,6 +2,8 @@ package handler
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -95,6 +97,97 @@ func TestAdminUpdateReservationStatus(t *testing.T) {
 		mux.ServeHTTP(rec, req)
 		if rec.Code != http.StatusBadRequest {
 			t.Fatalf("status = %d, want 400", rec.Code)
+		}
+	})
+}
+
+func TestAdminUpdateReservationStatus_WhatsApp(t *testing.T) {
+	ctx := context.Background()
+	conn, err := db.Open(t.TempDir() + "/rsvp_wa.db")
+	if err != nil {
+		t.Fatalf("buka db: %v", err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	if err := db.Migrate(ctx, conn, migrations.FS); err != nil {
+		t.Fatalf("migrasi: %v", err)
+	}
+	repo := repository.NewReservationRepository(conn)
+	res := model.Reservation{
+		Name:         "Sinta",
+		Phone:        "081234567890",
+		PartySize:    2,
+		ReservedDate: "2026-12-10",
+		ReservedTime: "19:30",
+		Area:         "Outdoor",
+		Status:       "new",
+	}
+	if err := repo.Create(ctx, &res); err != nil {
+		t.Fatalf("seed reservasi: %v", err)
+	}
+
+	t.Run("confirmed kirim WA sukses", func(t *testing.T) {
+		mock := &mockWASender{}
+		h := New(Deps{
+			Config:       &config.Config{AdminUsername: "admin"},
+			Logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
+			Reservations: repo,
+			WA:           mock,
+		})
+		mux := http.NewServeMux()
+		mux.HandleFunc("PATCH /api/v1/admin/reservations/{id}", h.AdminUpdateReservationStatus)
+
+		req := httptest.NewRequest(http.MethodPatch, "/api/v1/admin/reservations/1", strings.NewReader(`{"status":"confirmed"}`))
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+		}
+		var out struct {
+			ID      int64  `json:"id"`
+			Status  string `json:"status"`
+			WASent  bool   `json:"wa_sent"`
+			WAError string `json:"wa_error"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		if !out.WASent || out.WAError != "" {
+			t.Fatalf("expected wa_sent=true, got %+v", out)
+		}
+		if mock.sentTarget != "081234567890" || !strings.Contains(mock.sentText, "Sinta") || !strings.Contains(mock.sentText, "Outdoor") {
+			t.Fatalf("unexpected WA message: target=%q text=%q", mock.sentTarget, mock.sentText)
+		}
+	})
+
+	t.Run("cancelled saat WA error tetap 200", func(t *testing.T) {
+		mock := &mockWASender{sendErr: errors.New("wa tidak terhubung")}
+		h := New(Deps{
+			Config:       &config.Config{AdminUsername: "admin"},
+			Logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
+			Reservations: repo,
+			WA:           mock,
+		})
+		mux := http.NewServeMux()
+		mux.HandleFunc("PATCH /api/v1/admin/reservations/{id}", h.AdminUpdateReservationStatus)
+
+		req := httptest.NewRequest(http.MethodPatch, "/api/v1/admin/reservations/1", strings.NewReader(`{"status":"cancelled"}`))
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+		}
+		var out struct {
+			Status  string `json:"status"`
+			WASent  bool   `json:"wa_sent"`
+			WAError string `json:"wa_error"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		if out.Status != "cancelled" || out.WASent || out.WAError == "" {
+			t.Fatalf("unexpected output: %+v", out)
+		}
+		got, err := repo.List(ctx, "")
+		if err != nil || len(got) != 1 || got[0].Status != "cancelled" {
+			t.Fatalf("DB status tidak berubah ke cancelled: %+v", got)
 		}
 	})
 }

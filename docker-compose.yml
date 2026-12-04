@@ -29,6 +29,7 @@ services:
     # di dalam container terbaca sebagai /fcm/... (read-only).
     volumes:
       - /opt/seasons:/fcm:ro
+      - seasons-wa-data:/wa
     environment:
       # Di dalam Compose, API selalu menunjuk service DB di jaringan privat
       # (nilai DB_HOST di .env hanya untuk dev lokal di luar Compose).
@@ -39,6 +40,8 @@ services:
       SEED_ON_START: "true"
       # Path di DALAM container (bukan path host /opt/seasons/...).
       FCM_SERVICE_ACCOUNT_PATH: /fcm/firebase-service-account.json
+      WA_STORE_PATH: /wa/whatsmeow.db
+      WA_CAFE_PHONE: ${WA_CAFE_PHONE:-6282330741950}
       # Guard :? membuat compose gagal bila .env kosong; env_file tetap
       # sumber nilai di dalam container.
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi di .env}
@@ -169,3 +172,4 @@ networks:
 
 volumes:
   seasons-db-data:
+  seasons-wa-data:

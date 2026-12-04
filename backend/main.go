@@ -23,6 +23,7 @@ import (
 	"seasonscoffee/backend/internal/importer"
 	"seasonscoffee/backend/internal/repository"
 	"seasonscoffee/backend/internal/router"
+	"seasonscoffee/backend/internal/wa"
 	"seasonscoffee/backend/migrations/mariadb"
 	"seasonscoffee/backend/seed"
 )
@@ -95,6 +96,23 @@ func run(logger *slog.Logger) error {
 		)
 	}
 
+	waRepo := repository.NewWAMessageRepository(conn)
+	var waSvc *wa.Service
+	if strings.TrimSpace(cfg.WAStorePath) != "" {
+		svc, err := wa.NewService(ctx, cfg.WAStorePath, waRepo, logger)
+		if err != nil {
+			logger.Error("gagal menginisialisasi WhatsApp service", slog.Any("error", err))
+		} else {
+			waSvc = svc
+			defer waSvc.Close()
+		}
+	}
+
+	var waSender wa.Sender
+	if waSvc != nil {
+		waSender = waSvc
+	}
+
 	h := handler.New(handler.Deps{
 		Config:       cfg,
 		Logger:       logger,
@@ -106,6 +124,8 @@ func run(logger *slog.Logger) error {
 		Reservations: repository.NewReservationRepository(conn),
 		Devices:      repository.NewDeviceRepository(conn),
 		Critiques:    repository.NewCritiqueRepository(conn),
+		WAMessages:   waRepo,
+		WA:           waSender,
 	})
 
 	srv := &http.Server{

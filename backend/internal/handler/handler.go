@@ -11,6 +11,7 @@ import (
 	"seasonscoffee/backend/internal/config"
 	"seasonscoffee/backend/internal/fcm"
 	"seasonscoffee/backend/internal/repository"
+	"seasonscoffee/backend/internal/wa"
 )
 
 // Deps adalah dependensi yang dibutuhkan handler.
@@ -25,6 +26,8 @@ type Deps struct {
 	Reservations *repository.ReservationRepository
 	Devices      *repository.DeviceRepository
 	Critiques    *repository.CritiqueRepository
+	WAMessages   *repository.WAMessageRepository
+	WA           wa.Sender
 }
 
 // Handler menyimpan dependensi bersama untuk semua endpoint.
@@ -39,6 +42,8 @@ type Handler struct {
 	reservations *repository.ReservationRepository
 	devices      *repository.DeviceRepository
 	critiques    *repository.CritiqueRepository
+	waMessages   *repository.WAMessageRepository
+	wa           wa.Sender
 	// notifier push FCM; nil saat FCM_SERVICE_ACCOUNT_PATH kosong/tak valid.
 	notifier *notifier
 
@@ -61,6 +66,8 @@ func New(d Deps) *Handler {
 		reservations: d.Reservations,
 		devices:      d.Devices,
 		critiques:    d.Critiques,
+		waMessages:   d.WAMessages,
+		wa:           d.WA,
 		rateHits:     map[string][]time.Time{},
 	}
 	h.notifier = newNotifier(d)

@@ -55,6 +55,12 @@ func New(opts Options) http.Handler {
 
 	admin.HandleFunc("POST /api/v1/admin/devices", h.AdminRegisterDevice)
 
+	admin.HandleFunc("GET /api/v1/admin/wa/status", h.AdminWAStatus)
+	admin.HandleFunc("POST /api/v1/admin/wa/logout", h.AdminWALogout)
+	admin.HandleFunc("GET /api/v1/admin/wa/chats", h.AdminWAListChats)
+	admin.HandleFunc("GET /api/v1/admin/wa/chats/{jid}/messages", h.AdminWAListMessages)
+	admin.HandleFunc("POST /api/v1/admin/wa/chats/{jid}/send", h.AdminWASendMessage)
+
 	mux := http.NewServeMux()
 
 	// Publik

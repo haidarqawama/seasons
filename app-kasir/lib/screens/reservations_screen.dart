@@ -137,28 +137,125 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     await _load();
   }
 
-  Future<void> _acceptReservation(int id) async {
+  int? _parseMinutes(String time) {
+    final parts = time.trim().split(':');
+    if (parts.length < 2) return null;
+    final h = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    if (h == null || m == null) return null;
+    return h * 60 + m;
+  }
+
+  bool _hasConflict(Map<String, dynamic> target) {
+    final status = '${target['status'] ?? 'new'}';
+    if (status != 'new' && status != 'confirmed') return false;
+    final area = '${target['area'] ?? ''}'.trim();
+    final date = '${target['reserved_date'] ?? ''}'.trim();
+    final mins = _parseMinutes('${target['reserved_time'] ?? ''}');
+    if (area.isEmpty || date.isEmpty || mins == null) return false;
+
+    for (final other in _items) {
+      if (other['id'] == target['id']) continue;
+      final oStatus = '${other['status'] ?? 'new'}';
+      if (oStatus != 'new' && oStatus != 'confirmed') continue;
+      if ('${other['area'] ?? ''}'.trim() != area) continue;
+      if ('${other['reserved_date'] ?? ''}'.trim() != date) continue;
+      final oMins = _parseMinutes('${other['reserved_time'] ?? ''}');
+      if (oMins != null && (mins - oMins).abs() < 180) return true;
+    }
+    return false;
+  }
+
+  Uri? _buildCancelWaUri(Map<String, dynamic> item) {
+    final digits = '${item['phone'] ?? ''}'.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return null;
+    final normalized = digits.startsWith('0') ? '62${digits.substring(1)}' : digits;
+    final name = '${item['name'] ?? ''}'.trim();
+    final date = '${item['reserved_date'] ?? ''}'.trim();
+    final time = '${item['reserved_time'] ?? ''}'.trim();
+    final area = '${item['area'] ?? ''}'.trim();
+    final msg =
+        'Halo $name, mohon maaf reservasi Anda di Seasons Coffee pada $date pukul $time ($area) terpaksa kami batalkan karena keterbatasan tempat.';
+    return Uri.https('wa.me', '/$normalized', {'text': msg});
+  }
+
+  Future<void> _confirmCancel(int id, Map<String, dynamic> item) async {
+    final name = '${item['name'] ?? 'tamu'}'.trim();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Batalkan reservasi?'),
+        content: Text(
+          'Reservasi atas nama $name akan dibatalkan dan pesan pembatalan WA dikirim ke tamu.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Tidak'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Ya, Batalkan'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await _updateStatus(id, 'cancelled');
+    }
+  }
+
+  Future<void> _updateStatus(int id, String status) async {
     if (_acceptingIds.contains(id)) return;
+    final targetItem = _items.firstWhere(
+      (e) => e['id'] == id,
+      orElse: () => <String, dynamic>{},
+    );
     setState(() => _acceptingIds.add(id));
     try {
-      await _api.updateReservationStatus(
+      final res = await _api.updateReservationStatus(
         token: await _authStore.read() ?? '',
         id: id,
-        status: 'confirmed',
+        status: status,
       );
       if (!mounted) return;
       setState(() {
         _acceptingIds.remove(id);
         final updated = _items.map((item) {
           if (item['id'] == id) {
-            return {...item, 'status': 'confirmed'};
+            return {...item, 'status': status};
           }
           return item;
         }).toList();
         _items = _filter == 'Hari ini' ? _sortToday(updated) : updated;
       });
+      final waSent = res['wa_sent'];
+      String message;
+      SnackBarAction? action;
+      if (status == 'confirmed') {
+        message = waSent == true
+            ? 'Tempat sudah disiapkan • WA terkirim'
+            : 'Tempat sudah disiapkan';
+      } else if (status == 'done') {
+        message = 'Reservasi ditandai selesai';
+      } else {
+        message = waSent == true
+            ? 'Reservasi dibatalkan • WA terkirim'
+            : 'Reservasi dibatalkan (WA belum terkirim)';
+        if (waSent != true) {
+          final uri = _buildCancelWaUri(targetItem);
+          if (uri != null) {
+            action = SnackBarAction(
+              label: 'Buka WA',
+              onPressed: () {
+                launchUrl(uri, mode: LaunchMode.externalApplication);
+              },
+            );
+          }
+        }
+      }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tempat sudah disiapkan')),
+        SnackBar(content: Text(message), action: action),
       );
     } catch (e) {
       if (!mounted) return;
@@ -466,9 +563,16 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                 reservation: item,
                 scheme: scheme,
                 text: text,
+                conflict: _hasConflict(item),
                 showAccept: _filter == 'Hari ini' && status == 'new',
+                showDone: _filter == 'Hari ini' && status == 'confirmed',
+                showCancel:
+                    _filter == 'Hari ini' &&
+                    (status == 'new' || status == 'confirmed'),
                 accepting: _acceptingIds.contains(id),
-                onAccept: id > 0 ? () => _acceptReservation(id) : null,
+                onAccept: id > 0 ? () => _updateStatus(id, 'confirmed') : null,
+                onDone: id > 0 ? () => _updateStatus(id, 'done') : null,
+                onCancel: id > 0 ? () => _confirmCancel(id, item) : null,
               ),
             );
           },
@@ -600,17 +704,27 @@ class _ReservationCard extends StatelessWidget {
   final Map<String, dynamic> reservation;
   final ColorScheme scheme;
   final TextTheme text;
+  final bool conflict;
   final bool showAccept;
+  final bool showDone;
+  final bool showCancel;
   final bool accepting;
   final VoidCallback? onAccept;
+  final VoidCallback? onDone;
+  final VoidCallback? onCancel;
 
   const _ReservationCard({
     required this.reservation,
     required this.scheme,
     required this.text,
+    this.conflict = false,
     this.showAccept = false,
+    this.showDone = false,
+    this.showCancel = false,
     this.accepting = false,
     this.onAccept,
+    this.onDone,
+    this.onCancel,
   });
 
   @override
@@ -743,6 +857,34 @@ class _ReservationCard extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 10),
+            if (conflict) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: scheme.errorContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      size: 16,
+                      color: scheme.onErrorContainer,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Potensi bentrok',
+                      style: text.labelMedium?.copyWith(
+                        color: scheme.onErrorContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             Divider(color: scheme.outlineVariant),
             const SizedBox(height: 2),
             Row(
@@ -755,27 +897,46 @@ class _ReservationCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: phone.trim().isEmpty
-                      ? null
-                      : () => _callCustomer(phone),
-                  icon: const Icon(Icons.phone_rounded, size: 18),
-                  label: const Text('Hubungi'),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    TextButton.icon(
+                      onPressed: phone.trim().isEmpty
+                          ? null
+                          : () => _callCustomer(phone),
+                      icon: const Icon(Icons.phone_rounded, size: 18),
+                      label: const Text('Hubungi'),
+                    ),
+                    if (showCancel)
+                      TextButton(
+                        onPressed: accepting ? null : onCancel,
+                        style: TextButton.styleFrom(
+                          foregroundColor: scheme.error,
+                        ),
+                        child: const Text('Cancel'),
+                      ),
+                    if (showDone)
+                      OutlinedButton.icon(
+                        onPressed: accepting ? null : onDone,
+                        icon: const Icon(Icons.task_alt_rounded, size: 18),
+                        label: const Text('Selesai'),
+                      ),
+                    if (showAccept)
+                      FilledButton.icon(
+                        onPressed: accepting ? null : onAccept,
+                        icon: accepting
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.check_rounded, size: 18),
+                        label: const Text('Accept'),
+                      ),
+                  ],
                 ),
-                if (showAccept) ...[
-                  const SizedBox(width: 6),
-                  FilledButton.icon(
-                    onPressed: accepting ? null : onAccept,
-                    icon: accepting
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.check_rounded, size: 18),
-                    label: const Text('Accept'),
-                  ),
-                ],
               ],
             ),
           ],

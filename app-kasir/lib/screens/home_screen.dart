@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'area_settings_screen.dart';
 import 'critiques_screen.dart';
 import 'reservations_screen.dart';
+import 'wa_chat_screen.dart';
 
 /// Layar utama dengan bottom navigation bar: Reservasi, Kritik & Saran, dan
 /// Pengaturan area.
@@ -20,6 +21,7 @@ class _HomeScreenState extends State<HomeScreen> {
     const ReservationsScreen(),
     const CritiquesScreen(),
     const AreaSettingsScreen(),
+    const WaChatScreen(),
   ];
 
   @override
@@ -55,6 +57,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icon(Icons.tune_outlined),
             selectedIcon: Icon(Icons.tune),
             label: 'Pengaturan',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.chat_outlined),
+            selectedIcon: Icon(Icons.chat),
+            label: 'Chat',
           ),
         ],
       ),

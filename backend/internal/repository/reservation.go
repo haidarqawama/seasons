@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -86,4 +87,18 @@ func (r *ReservationRepository) UpdateStatus(ctx context.Context, id int64, stat
 		return false, fmt.Errorf("cek rows affected reservations: %w", err)
 	}
 	return affected > 0, nil
+}
+
+// FindByID mengambil satu reservasi berdasarkan id.
+func (r *ReservationRepository) FindByID(ctx context.Context, id int64) (model.Reservation, bool, error) {
+	row := r.db.QueryRowContext(ctx,
+		`SELECT `+reservationColumns+` FROM reservations WHERE id = ?`, id)
+	rv, err := scanReservation(row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return model.Reservation{}, false, nil
+	}
+	if err != nil {
+		return model.Reservation{}, false, fmt.Errorf("find reservation by id: %w", err)
+	}
+	return rv, true, nil
 }

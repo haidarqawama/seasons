@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"strconv"
@@ -231,5 +233,47 @@ func (h *Handler) AdminUpdateReservationStatus(w http.ResponseWriter, r *http.Re
 		writeError(w, http.StatusNotFound, "reservasi tidak ditemukan")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"id": id, "status": status})
+
+	waSent, waErr := h.sendReservationWA(r.Context(), id, status)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"id":       id,
+		"status":   status,
+		"wa_sent":  waSent,
+		"wa_error": waErr,
+	})
+}
+
+func (h *Handler) sendReservationWA(ctx context.Context, id int64, status string) (bool, string) {
+	if status != "confirmed" && status != "cancelled" {
+		return false, ""
+	}
+	if h.wa == nil {
+		return false, "WhatsApp belum terhubung"
+	}
+	rv, ok, err := h.reservations.FindByID(ctx, id)
+	if err != nil {
+		return false, fmt.Sprintf("gagal membaca data reservasi: %v", err)
+	}
+	if !ok {
+		return false, "data reservasi tidak ditemukan"
+	}
+	var msg string
+	if status == "confirmed" {
+		msg = fmt.Sprintf(
+			"Halo Kak %s, reservasi Anda di Seasons Coffee (%s, %s %s) sudah dikonfirmasi dan tempat sedang disiapkan. Kami tunggu kedatangannya!",
+			rv.Name, rv.Area, rv.ReservedDate, rv.ReservedTime,
+		)
+	} else {
+		msg = fmt.Sprintf(
+			"Halo Kak %s, mohon maaf reservasi Anda di Seasons Coffee (%s, %s %s) belum dapat kami penuhi karena kondisi kapasitas/operasional. Silakan balas pesan ini jika ingin menjadwalkan ulang.",
+			rv.Name, rv.Area, rv.ReservedDate, rv.ReservedTime,
+		)
+	}
+	waCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := h.wa.SendText(waCtx, rv.Phone, msg); err != nil {
+		h.log.Warn("gagal kirim notif WA reservasi", "id", id, "err", err)
+		return false, err.Error()
+	}
+	return true, ""
 }

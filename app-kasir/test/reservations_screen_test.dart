@@ -301,4 +301,57 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 2));
     expect(requestedDates.last, isNull);
   });
+
+  testWidgets('tombol Selesai & Cancel serta indikator Potensi bentrok', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    SharedPreferences.setMockInitialValues({'jwt_token': 'fake-token'});
+
+    final patched = <String>[];
+    final client = MockClient((req) async {
+      if (req.method == 'PATCH') {
+        final body = jsonDecode(req.body) as Map<String, dynamic>;
+        patched.add('${req.url.path}:${body['status']}');
+        return http.Response(
+          '{"id":1,"status":"${body['status']}","wa_sent":true,"wa_error":""}',
+          200,
+        );
+      }
+      return http.Response(
+        '{"items":['
+        '{"id":1,"name":"Dina","phone":"08111","party_size":2,"reserved_date":"${_today()}","reserved_time":"14:00","area":"Indoor","note":"","status":"confirmed","created_at":"2026-11-22T09:00:00Z"},'
+        '{"id":2,"name":"Eko","phone":"08222","party_size":3,"reserved_date":"${_today()}","reserved_time":"15:30","area":"Indoor","note":"","status":"new","created_at":"2026-11-22T09:05:00Z"}'
+        ']}',
+        200,
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReservationsScreen(apiClient: ApiClient(client: client)),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+
+    expect(find.text('Potensi bentrok'), findsWidgets);
+    expect(find.text('Selesai'), findsOneWidget);
+    expect(find.text('Cancel'), findsNWidgets(2));
+
+    await tester.tap(find.text('Selesai'));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    expect(patched, contains('/api/v1/admin/reservations/1:done'));
+
+    await tester.tap(find.text('Cancel').first);
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+
+    expect(find.text('Batalkan reservasi?'), findsOneWidget);
+    await tester.tap(find.text('Ya, Batalkan'));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    expect(patched, contains('/api/v1/admin/reservations/2:cancelled'));
+    expect(find.textContaining('WA terkirim'), findsOneWidget);
+  });
 }

@@ -34,3 +34,18 @@ func TestLoadReadsDBEnv(t *testing.T) {
 		t.Errorf("DBName = %q, ingin seasons", cfg.DBName)
 	}
 }
+
+func TestLoadWAConfigDefaults(t *testing.T) {
+	t.Setenv("WA_STORE_PATH", "")
+	t.Setenv("WA_CAFE_PHONE", "")
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.WAStorePath != "" {
+		t.Fatalf("WAStorePath = %q, want empty", cfg.WAStorePath)
+	}
+	if cfg.WACafePhone != "6282330741950" {
+		t.Fatalf("WACafePhone = %q, want 6282330741950", cfg.WACafePhone)
+	}
+}

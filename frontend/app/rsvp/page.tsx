@@ -11,6 +11,11 @@ import {
   parseAreaStatus,
   type AreaStatusMap,
 } from "@/lib/areaStatus";
+import {
+  DEFAULT_WA_CAFE_PHONE,
+  buildRsvpWhatsAppUrl,
+  type RsvpWhatsAppData,
+} from "@/lib/waLink";
 
 // Salin status form RSVP — dipakai apa adanya sesuai spesifikasi.
 const RSVP_SUCCESS = "RSVP sent! Our team has been notified.";
@@ -64,7 +69,10 @@ export default function RsvpPage() {
   const [rsvpForm, setRsvpForm] = useState<RsvpForm>(RSVP_INITIAL);
   const [rsvpMinDate, setRsvpMinDate] = useState("");
   const [areaStatus, setAreaStatus] = useState<AreaStatusMap>(defaultAreaStatus);
+  const [waCafePhone, setWaCafePhone] = useState(DEFAULT_WA_CAFE_PHONE);
+  const [submittedRsvp, setSubmittedRsvp] = useState<RsvpWhatsAppData | null>(null);
   const rsvpMessageRef = useRef<HTMLParagraphElement>(null);
+  const waConfirmRef = useRef<HTMLAnchorElement>(null);
   const rsvpNameRef = useRef<HTMLInputElement>(null);
 
   // Muat status ketersediaan area dari backend saat halaman dibuka.
@@ -77,6 +85,9 @@ export default function RsvpPage() {
         const data = (await res.json()) as Record<string, unknown>;
         if (!active) return;
         setAreaStatus(parseAreaStatus(data?.area_status));
+        if (typeof data?.wa_cafe_phone === "string" && data.wa_cafe_phone.trim()) {
+          setWaCafePhone(data.wa_cafe_phone.trim());
+        }
       } catch {
         // Fallback: semua area tetap tersedia agar tamu tidak terblokir gangguan jaringan.
       }
@@ -87,11 +98,14 @@ export default function RsvpPage() {
   }, []);
 
   const allFull = allAreasFull(areaStatus);
+  const showSuccessOverlay =
+    !allFull && rsvpStatus === "success" && submittedRsvp !== null;
+  const formBlocked = allFull || showSuccessOverlay;
 
-  // Fokus kembali ke elemen pesan setelah sukses.
+  // Pindahkan fokus ke tombol WA di modal overlay saat sukses (hindari elemen inert).
   useEffect(() => {
-    if (rsvpStatus === "success") rsvpMessageRef.current?.focus();
-  }, [rsvpStatus]);
+    if (showSuccessOverlay) waConfirmRef.current?.focus();
+  }, [showSuccessOverlay]);
 
   // Batas bawah tanggal reservasi = hari ini (locale sv-SE selalu YYYY-MM-DD).
   useEffect(() => {
@@ -163,6 +177,13 @@ export default function RsvpPage() {
         setRsvpMessage(backendMessage || RSVP_NETWORK_ERROR);
         return;
       }
+      setSubmittedRsvp({
+        name: rsvpForm.name.trim(),
+        reserved_date: rsvpForm.reserved_date,
+        reserved_time: rsvpForm.reserved_time,
+        area: rsvpForm.area,
+        party_size: Number(rsvpForm.party_size),
+      });
       setRsvpStatus("success");
       setRsvpMessage(RSVP_SUCCESS);
       setRsvpForm(RSVP_INITIAL);
@@ -175,6 +196,7 @@ export default function RsvpPage() {
   // Reset button "Send another RSVP": clears the form and returns to the initial state.
   const resetRsvp = () => {
     setRsvpForm(RSVP_INITIAL);
+    setSubmittedRsvp(null);
     setRsvpStatus("idle");
     setRsvpMessage("");
     rsvpNameRef.current?.focus();
@@ -197,9 +219,9 @@ export default function RsvpPage() {
       <div className="playground">
       <section id="rsvp" className="rsvp-section">
         <div
-          className={`rsvp-grid${allFull ? " is-all-full" : ""}`}
-          aria-hidden={allFull || undefined}
-          inert={allFull || undefined}
+          className={`rsvp-grid${formBlocked ? " is-all-full" : ""}`}
+          aria-hidden={formBlocked || undefined}
+          inert={formBlocked || undefined}
         >
             <div className="rsvp-info">
               <p className="play-label">RESERVATION</p>
@@ -435,6 +457,44 @@ export default function RsvpPage() {
               >
                 ← Back to home
               </Link>
+            </div>
+          </div>
+        )}
+        {showSuccessOverlay && submittedRsvp && (
+          <div
+            className="rsvp-full-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rsvp-success-title"
+          >
+            <div className="rsvp-full-card">
+              <p className="play-label">RESERVATION SENT</p>
+              <h2 id="rsvp-success-title">Reservasi diterima!</h2>
+              <p className="rsvp-full-desc">
+                {submittedRsvp.name} · {submittedRsvp.area} ·{" "}
+                {submittedRsvp.reserved_date} {submittedRsvp.reserved_time} (
+                {submittedRsvp.party_size} orang). Klik tombol di bawah untuk
+                konfirmasi langsung via WhatsApp agar tim kami bisa mengirim
+                update status reservasi Anda.
+              </p>
+              <div className="rsvp-success-actions">
+                <a
+                  ref={waConfirmRef}
+                  href={buildRsvpWhatsAppUrl(waCafePhone, submittedRsvp)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="play-button rsvp-wa-btn"
+                >
+                  Konfirmasi via WhatsApp
+                </a>
+                <button
+                  type="button"
+                  className="play-button rsvp-reset"
+                  onClick={resetRsvp}
+                >
+                  Buat Reservasi Lagi
+                </button>
+              </div>
             </div>
           </div>
         )}
