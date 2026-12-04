@@ -38,51 +38,55 @@ class NotificationService {
     if (_initialized) return;
     _initialized = true;
 
-    await FirebaseMessaging.instance.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
+    try {
+      await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
 
-    // Icon notifikasi = 4 segmen logo Seasons (warna asli, transparan).
-    // Status bar Android tetap memonokromkan small icon; warna asli tampil
-    // di panel (largeIcon + icon header).
-    const androidInit = AndroidInitializationSettings('@drawable/ic_notification');
-    await _local.initialize(
-      settings: const InitializationSettings(android: androidInit),
-    );
-    await _local
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.createNotificationChannel(
-          const AndroidNotificationChannel(
-            kReservationChannelId,
-            'Reservasi',
-            description: 'Notifikasi reservasi masuk',
-            importance: Importance.high,
-            playSound: true,
-          ),
-        );
+      // Icon notifikasi = 4 segmen logo Seasons (warna asli, transparan).
+      // Status bar Android tetap memonokromkan small icon; warna asli tampil
+      // di panel (largeIcon + icon header).
+      const androidInit = AndroidInitializationSettings('@drawable/ic_notification');
+      await _local.initialize(
+        settings: const InitializationSettings(android: androidInit),
+      );
+      await _local
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.createNotificationChannel(
+            const AndroidNotificationChannel(
+              kReservationChannelId,
+              'Reservasi',
+              description: 'Notifikasi reservasi masuk',
+              importance: Importance.high,
+              playSound: true,
+            ),
+          );
 
-    // Foreground: tampilkan notifikasi lokal dari payload FCM.
-    FirebaseMessaging.onMessage.listen(_onForegroundMessage);
+      // Foreground: tampilkan notifikasi lokal dari payload FCM.
+      FirebaseMessaging.onMessage.listen(_onForegroundMessage);
 
-    // Ketuk notifikasi saat aplikasi berjalan di background.
-    FirebaseMessaging.onMessageOpenedApp.listen((_) => _openReservations());
+      // Ketuk notifikasi saat aplikasi berjalan di background.
+      FirebaseMessaging.onMessageOpenedApp.listen((_) => _openReservations());
 
-    // Ketuk notifikasi saat aplikasi terbangun dari terminated.
-    final initial = await FirebaseMessaging.instance.getInitialMessage();
-    if (initial != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _openReservations();
-      });
+      // Ketuk notifikasi saat aplikasi terbangun dari terminated.
+      final initial = await FirebaseMessaging.instance.getInitialMessage();
+      if (initial != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _openReservations();
+        });
+      }
+
+      // Token berubah (mis. revoke/reset) → daftar ulang.
+      // ignore: deprecated_member_use
+      FirebaseMessaging.instance.onTokenRefresh.listen((token) => _register(token));
+
+      await registerNow();
+    } catch (e) {
+      debugPrint('Notification init gagal: $e');
     }
-
-    // Token berubah (mis. revoke/reset) → daftar ulang.
-    // ignore: deprecated_member_use
-    FirebaseMessaging.instance.onTokenRefresh.listen((token) => _register(token));
-
-    await registerNow();
   }
 
   /// Ambil FCM token dan daftarkan ke backend. Aman dipanggil berulang;

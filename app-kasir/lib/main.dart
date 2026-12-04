@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
@@ -10,7 +12,11 @@ import 'widgets/brand_mark.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    debugPrint('Firebase init gagal: $e');
+  }
   runApp(const KasirApp());
 }
 
@@ -35,8 +41,9 @@ class _KasirAppState extends State<KasirApp> {
   }
 
   Future<void> _start() async {
-    await _notifications.init(); // izin, channel, listener, registrasi token awal
+    // Cek token lokal dulu agar splash tidak pernah stuck menunggu izin/FCM/jaringan.
     await _checkToken();
+    unawaited(_notifications.init());
   }
 
   Future<void> _checkToken() async {
