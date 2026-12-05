@@ -33,6 +33,7 @@ export function buildRsvpWhatsAppUrl(
   const phone = normalizeWhatsAppPhone(cafePhone);
   const text = [
     "Halo Seasons Coffee, saya sudah mengajukan reservasi:",
+    "",
     `Nama: ${rsvp.name}`,
     `Tanggal & Jam: ${isoToDmy(rsvp.reserved_date)} ${rsvp.reserved_time}`,
     `Area: ${rsvp.area}`,
