@@ -137,7 +137,7 @@ void main() {
     expect(launchedUris, isEmpty);
   });
 
-  testWidgets('ketuk nomor dan Hubungi membuka URI tel yang dinormalisasi', (
+  testWidgets('ketuk nomor buka tel dan Hubungi buka room chat WA', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues({'jwt_token': 'fake-token'});
@@ -150,7 +150,14 @@ void main() {
     );
 
     const phone = '  +628123456  ';
-    final client = MockClient((_) async => _reservationResponse(phone));
+    String? waChatPath;
+    final client = MockClient((req) async {
+      if (req.url.path.contains('/admin/wa/chats/')) {
+        waChatPath = req.url.path;
+        return http.Response('{"items":[]}', 200);
+      }
+      return _reservationResponse(phone);
+    });
     await tester.pumpWidget(
       MaterialApp(
         home: ReservationsScreen(apiClient: ApiClient(client: client)),
@@ -164,8 +171,14 @@ void main() {
     expect(launchedUris, [expectedUri]);
 
     await tester.tap(find.text('Hubungi'));
-    await tester.pumpAndSettle();
-    expect(launchedUris, [expectedUri, expectedUri]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(launchedUris, [expectedUri]);
+    expect(
+      waChatPath,
+      '/api/v1/admin/wa/chats/628123456%40s.whatsapp.net/messages',
+    );
+    expect(find.text('Belum ada pesan.'), findsOneWidget);
   });
 
   testWidgets('Backend error 500 → pesan gagal memuat + coba lagi', (
@@ -257,11 +270,15 @@ void main() {
       expect(find.text('Accept'), findsOneWidget);
 
       await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      expect(find.text('Konfirmasi reservasi?'), findsOneWidget);
+      await tester.tap(find.text('Ya, Konfirmasi'));
       await tester.pumpAndSettle(const Duration(seconds: 2));
 
       expect(patchedPath, '/api/v1/admin/reservations/2');
       expect(patchedStatus, 'confirmed');
       expect(find.text('Accept'), findsNothing);
+      expect(find.text('Selesai'), findsNothing);
     },
   );
 
@@ -307,7 +324,7 @@ void main() {
     expect(requestedDates.last, isNull);
   });
 
-  testWidgets('tombol Selesai & Cancel serta indikator Potensi bentrok', (
+  testWidgets('tanpa tombol Selesai, Accept & Cancel minta konfirmasi, indikator Potensi bentrok', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -343,16 +360,58 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 2));
 
     expect(find.text('Potensi bentrok'), findsWidgets);
-    expect(find.text('Selesai'), findsOneWidget);
-    expect(find.text('Cancel'), findsNWidgets(2));
+    expect(find.text('Selesai'), findsNothing);
+    // Hanya Eko (status new) yang punya Cancel; Dina (confirmed) tidak
+    expect(find.text('Cancel'), findsOneWidget);
 
-    await tester.tap(find.text('Selesai'));
+    await tester.tap(find.text('Accept'));
+    await tester.pumpAndSettle();
+    expect(find.text('Konfirmasi reservasi?'), findsOneWidget);
+    await tester.tap(find.text('Tidak'));
+    await tester.pumpAndSettle();
+    expect(patched, isEmpty);
+
+    await tester.tap(find.text('Accept'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ya, Konfirmasi'));
     await tester.pumpAndSettle(const Duration(seconds: 2));
-    expect(patched, contains('/api/v1/admin/reservations/1:done'));
+    expect(patched, contains('/api/v1/admin/reservations/2:confirmed'));
+    expect(find.text('Selesai'), findsNothing);
+    expect(find.text('Cancel'), findsNothing);
+  });
 
-    await tester.tap(find.text('Cancel').first);
+  testWidgets('tombol Cancel meminta konfirmasi pada status new', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'jwt_token': 'fake-token'});
+
+    final patched = <String>[];
+    final client = MockClient((req) async {
+      if (req.method == 'PATCH') {
+        final body = jsonDecode(req.body) as Map<String, dynamic>;
+        patched.add('${req.url.path}:${body['status']}');
+        return http.Response(
+          '{"id":2,"status":"${body['status']}","wa_sent":true,"wa_error":""}',
+          200,
+        );
+      }
+      return http.Response(
+        '{"items":['
+        '{"id":2,"name":"Eko","phone":"08222","party_size":3,"reserved_date":"${_today()}","reserved_time":"15:30","area":"Indoor","note":"","status":"new","created_at":"2026-11-22T09:05:00Z"}'
+        ']}',
+        200,
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReservationsScreen(apiClient: ApiClient(client: client)),
+      ),
+    );
     await tester.pumpAndSettle(const Duration(seconds: 2));
 
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
     expect(find.text('Batalkan reservasi?'), findsOneWidget);
     await tester.tap(find.text('Ya, Batalkan'));
     await tester.pumpAndSettle(const Duration(seconds: 2));

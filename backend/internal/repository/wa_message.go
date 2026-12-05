@@ -108,6 +108,22 @@ func (r *WAMessageRepository) SaveIfNew(ctx context.Context, msg model.WAMessage
 	return true, nil
 }
 
+// LastReadID mengembalikan ID pesan terakhir yang sudah dibaca pada chatJID (0 jika belum pernah).
+func (r *WAMessageRepository) LastReadID(ctx context.Context, chatJID string) (int64, error) {
+	var lastID int64
+	err := r.db.QueryRowContext(ctx,
+		`SELECT COALESCE(last_read_msg_id, 0) FROM wa_chat_reads WHERE chat_jid = ?`,
+		chatJID,
+	).Scan(&lastID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("ambil wa_chat_reads: %w", err)
+	}
+	return lastID, nil
+}
+
 // MarkRead menandai seluruh pesan pada chatJID hingga ID terbaru telah dibaca.
 func (r *WAMessageRepository) MarkRead(ctx context.Context, chatJID string) error {
 	var maxID int64

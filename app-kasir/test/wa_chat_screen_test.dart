@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:seasons/screens/wa_chat_detail_screen.dart';
 import 'package:seasons/screens/wa_chat_screen.dart';
 import 'package:seasons/services/api_client.dart';
 
@@ -80,7 +81,10 @@ void main() {
       }
       if (req.url.path ==
           '/api/v1/admin/wa/chats/6281234567890%40s.whatsapp.net/messages') {
-        return http.Response(jsonEncode({'items': messages}), 200);
+        return http.Response(
+          jsonEncode({'items': messages, 'last_read_msg_id': 0}),
+          200,
+        );
       }
       if (req.method == 'POST' &&
           req.url.path ==
@@ -200,6 +204,85 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('3'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'detail chat: divider unread, bubble melebar sesuai isi, auto-scroll ke bawah',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'jwt_token': 'fake-token'});
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final longBody =
+          'Ini pesan yang sangat panjang sekali sampai harus membungkus menjadi beberapa baris di dalam bubble chat WhatsApp supaya bubble melebar penuh';
+      final messages = [
+        {
+          'id': 1,
+          'chat_jid': '628222222222@s.whatsapp.net',
+          'sender_name': 'Sinta',
+          'direction': 'in',
+          'body': 'halo',
+          'created_at': '2026-12-04T11:30:00Z',
+        },
+        {
+          'id': 2,
+          'chat_jid': '628222222222@s.whatsapp.net',
+          'sender_name': 'Sinta',
+          'direction': 'in',
+          'body': longBody,
+          'created_at': '2026-12-04T11:31:00Z',
+        },
+        {
+          'id': 3,
+          'chat_jid': '628222222222@s.whatsapp.net',
+          'sender_name': '',
+          'direction': 'out',
+          'body': 'ok',
+          'created_at': '2026-12-04T11:32:00Z',
+        },
+      ];
+      final client = MockClient((req) async {
+        if (req.url.path ==
+            '/api/v1/admin/wa/chats/628222222222%40s.whatsapp.net/messages') {
+          return http.Response(
+            jsonEncode({'items': messages, 'last_read_msg_id': 0}),
+            200,
+          );
+        }
+        return http.Response('not found ${req.url.path}', 404);
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WaChatDetailScreen(
+            chatJid: '628222222222@s.whatsapp.net',
+            senderName: 'Sinta',
+            apiClient: ApiClient(client: client),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Divider unread muncul sebelum pesan in pertama yang belum dibaca.
+      expect(find.text('2 unread messages'), findsOneWidget);
+
+      // Bubble teks pendek lebih sempit dari bubble teks panjang.
+      final shortBubble = tester.getSize(find.ancestor(
+        of: find.text('halo'),
+        matching: find.byType(Container),
+      ).first);
+      final longBubble = tester.getSize(find.ancestor(
+        of: find.text(longBody),
+        matching: find.byType(Container),
+      ).first);
+      expect(shortBubble.width, lessThan(longBubble.width));
+
+      // Auto-scroll: pesan terakhir ('ok') terlihat di viewport tanpa scroll manual.
+      final okRect = tester.getRect(find.text('ok'));
+      expect(okRect.bottom, lessThanOrEqualTo(800));
+      expect(okRect.top, greaterThanOrEqualTo(0));
     },
   );
 }

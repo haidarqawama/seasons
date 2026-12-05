@@ -9,6 +9,7 @@ import '../services/auth_store.dart';
 import '../utils/date_format.dart';
 import '../widgets/brand_mark.dart';
 import 'login_screen.dart';
+import 'wa_chat_detail_screen.dart';
 
 /// Layar utama APK kasir — daftar reservasi dengan filter, refresh, logout.
 class ReservationsScreen extends StatefulWidget {
@@ -183,6 +184,32 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     return false;
   }
 
+  String? _phoneToChatJid(String raw) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return null;
+    final normalized = digits.startsWith('0')
+        ? '62${digits.substring(1)}'
+        : digits.startsWith('8')
+        ? '62$digits'
+        : digits;
+    return '$normalized@s.whatsapp.net';
+  }
+
+  void _openChat(Map<String, dynamic> item) {
+    final jid = _phoneToChatJid('${item['phone'] ?? ''}');
+    if (jid == null) return;
+    final name = '${item['name'] ?? ''}'.trim();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => WaChatDetailScreen(
+          chatJid: jid,
+          senderName: name.isEmpty ? jid : name,
+          apiClient: _api,
+        ),
+      ),
+    );
+  }
+
   Uri? _buildCancelWaUri(Map<String, dynamic> item) {
     final digits = '${item['phone'] ?? ''}'.replaceAll(RegExp(r'\D'), '');
     if (digits.isEmpty) return null;
@@ -196,15 +223,19 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     return Uri.https('wa.me', '/$normalized', {'text': msg});
   }
 
-  Future<void> _confirmCancel(int id, Map<String, dynamic> item) async {
-    final name = '${item['name'] ?? 'tamu'}'.trim();
+  Future<void> _confirmStatusAction(
+    int id,
+    Map<String, dynamic> item, {
+    required String title,
+    required String message,
+    required String confirmLabel,
+    required String nextStatus,
+  }) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Batalkan reservasi?'),
-        content: Text(
-          'Reservasi atas nama $name akan dibatalkan dan pesan pembatalan WA dikirim ke tamu.',
-        ),
+        title: Text(title),
+        content: Text(message),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -212,14 +243,40 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Ya, Batalkan'),
+            child: Text(confirmLabel),
           ),
         ],
       ),
     );
     if (ok == true) {
-      await _updateStatus(id, 'cancelled');
+      await _updateStatus(id, nextStatus);
     }
+  }
+
+  Future<void> _confirmAccept(int id, Map<String, dynamic> item) {
+    final name = '${item['name'] ?? 'tamu'}'.trim();
+    return _confirmStatusAction(
+      id,
+      item,
+      title: 'Konfirmasi reservasi?',
+      message:
+          'Reservasi atas nama $name akan dikonfirmasi dan pesan konfirmasi WA dikirim ke tamu.',
+      confirmLabel: 'Ya, Konfirmasi',
+      nextStatus: 'confirmed',
+    );
+  }
+
+  Future<void> _confirmCancel(int id, Map<String, dynamic> item) {
+    final name = '${item['name'] ?? 'tamu'}'.trim();
+    return _confirmStatusAction(
+      id,
+      item,
+      title: 'Batalkan reservasi?',
+      message:
+          'Reservasi atas nama $name akan dibatalkan dan pesan pembatalan WA dikirim ke tamu.',
+      confirmLabel: 'Ya, Batalkan',
+      nextStatus: 'cancelled',
+    );
   }
 
   Future<void> _updateStatus(int id, String status) async {
@@ -585,13 +642,12 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                 text: text,
                 conflict: _hasConflict(item),
                 showAccept: _filter == 'Hari ini' && status == 'new',
-                showDone: _filter == 'Hari ini' && status == 'confirmed',
-                showCancel:
-                    _filter == 'Hari ini' &&
-                    (status == 'new' || status == 'confirmed'),
+                showCancel: _filter == 'Hari ini' && status == 'new',
                 accepting: _acceptingIds.contains(id),
-                onAccept: id > 0 ? () => _updateStatus(id, 'confirmed') : null,
-                onDone: id > 0 ? () => _updateStatus(id, 'done') : null,
+                onContact: _phoneToChatJid('${item['phone'] ?? ''}') != null
+                    ? () => _openChat(item)
+                    : null,
+                onAccept: id > 0 ? () => _confirmAccept(id, item) : null,
                 onCancel: id > 0 ? () => _confirmCancel(id, item) : null,
               ),
             );
@@ -726,11 +782,10 @@ class _ReservationCard extends StatelessWidget {
   final TextTheme text;
   final bool conflict;
   final bool showAccept;
-  final bool showDone;
   final bool showCancel;
   final bool accepting;
+  final VoidCallback? onContact;
   final VoidCallback? onAccept;
-  final VoidCallback? onDone;
   final VoidCallback? onCancel;
 
   const _ReservationCard({
@@ -739,11 +794,10 @@ class _ReservationCard extends StatelessWidget {
     required this.text,
     this.conflict = false,
     this.showAccept = false,
-    this.showDone = false,
     this.showCancel = false,
     this.accepting = false,
+    this.onContact,
     this.onAccept,
-    this.onDone,
     this.onCancel,
   });
 
@@ -924,10 +978,8 @@ class _ReservationCard extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     TextButton.icon(
-                      onPressed: phone.trim().isEmpty
-                          ? null
-                          : () => _callCustomer(phone),
-                      icon: const Icon(Icons.phone_rounded, size: 18),
+                      onPressed: onContact,
+                      icon: const Icon(Icons.chat_rounded, size: 18),
                       label: const Text('Hubungi'),
                     ),
                     if (showCancel)
@@ -937,12 +989,6 @@ class _ReservationCard extends StatelessWidget {
                           foregroundColor: scheme.error,
                         ),
                         child: const Text('Cancel'),
-                      ),
-                    if (showDone)
-                      OutlinedButton.icon(
-                        onPressed: accepting ? null : onDone,
-                        icon: const Icon(Icons.task_alt_rounded, size: 18),
-                        label: const Text('Selesai'),
                       ),
                     if (showAccept)
                       FilledButton.icon(

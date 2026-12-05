@@ -34,6 +34,13 @@ class ConnectionException implements Exception {
   String toString() => 'ConnectionException: $error';
 }
 
+/// Respons `GET /api/v1/admin/wa/chats/{jid}/messages`.
+class WaMessagesResponse {
+  final List<Map<String, dynamic>> items;
+  final int lastReadMsgId;
+  WaMessagesResponse({required this.items, required this.lastReadMsgId});
+}
+
 class ApiClient {
   final http.Client _client;
   final String _baseUrl;
@@ -360,7 +367,7 @@ class ApiClient {
   }
 
   /// `GET /api/v1/admin/wa/chats/{jid}/messages` — riwayat pesan satu JID.
-  Future<List<Map<String, dynamic>>> fetchWaMessages({
+  Future<WaMessagesResponse> fetchWaMessages({ 
     required String token,
     required String jid,
   }) async {
@@ -381,7 +388,11 @@ class ApiClient {
       }
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       final items = (data['items'] as List<dynamic>? ?? []);
-      return items.cast<Map<String, dynamic>>();
+      final lastRead = data['last_read_msg_id'];
+      return WaMessagesResponse(
+        items: items.cast<Map<String, dynamic>>(),
+        lastReadMsgId: lastRead is int ? lastRead : int.tryParse('$lastRead') ?? 0,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {

@@ -66,10 +66,17 @@ func (h *Handler) AdminWAListMessages(w http.ResponseWriter, r *http.Request) {
 		h.serverError(w, "gagal memuat pesan WhatsApp", err)
 		return
 	}
+	lastReadID, err := h.waMessages.LastReadID(r.Context(), jid)
+	if err != nil && h.log != nil {
+		h.log.Warn("gagal ambil last_read_msg_id", "err", err, "jid", jid)
+	}
 	if err := h.waMessages.MarkRead(r.Context(), jid); err != nil && h.log != nil {
 		h.log.Warn("gagal tandai chat sudah dibaca", "err", err, "jid", jid)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"items":            items,
+		"last_read_msg_id": lastReadID,
+	})
 }
 
 // AdminWASendMessage mengirim balasan teks ke satu JID chat WhatsApp.

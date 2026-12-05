@@ -31,9 +31,11 @@ class _WaChatDetailScreenState extends State<WaChatDetailScreen> {
   Timer? _pollTimer;
 
   List<Map<String, dynamic>> _messages = [];
+  int _lastReadMsgId = 0;
   bool _loading = true;
   bool _sending = false;
   String? _error;
+  final _scrollCtrl = ScrollController();
 
   @override
   void initState() {
@@ -47,7 +49,22 @@ class _WaChatDetailScreenState extends State<WaChatDetailScreen> {
   void dispose() {
     _pollTimer?.cancel();
     _textCtrl.dispose();
+    _scrollCtrl.dispose();
     super.dispose();
+  }
+
+  void _scrollToBottom({bool animate = true}) {
+    if (!_scrollCtrl.hasClients) return;
+    final target = _scrollCtrl.position.maxScrollExtent;
+    if (animate) {
+      _scrollCtrl.animateTo(
+        target,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    } else {
+      _scrollCtrl.jumpTo(target);
+    }
   }
 
   Future<void> _load({bool silent = false}) async {
@@ -60,13 +77,24 @@ class _WaChatDetailScreenState extends State<WaChatDetailScreen> {
     try {
       final token = await _authStore.read();
       if (token == null || token.isEmpty) return;
-      final items = await _api.fetchWaMessages(token: token, jid: widget.chatJid);
+      final resp = await _api.fetchWaMessages(token: token, jid: widget.chatJid);
       if (!mounted) return;
+      final wasNearBottom =
+          _scrollCtrl.hasClients &&
+          _scrollCtrl.position.maxScrollExtent - _scrollCtrl.offset < 120;
       setState(() {
-        _messages = items;
+        _messages = resp.items;
+        _lastReadMsgId = resp.lastReadMsgId;
         _loading = false;
         _error = null;
       });
+      // Buka room selalu di paling bawah; polling hanya ikut turun kalau user
+      // memang sedang di bawah (tidak sedang baca pesan lama).
+      if (!silent || wasNearBottom) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _scrollToBottom(animate: silent),
+        );
+      }
     } catch (e) {
       if (!mounted || silent) return;
       setState(() {
@@ -86,6 +114,9 @@ class _WaChatDetailScreenState extends State<WaChatDetailScreen> {
       await _api.sendWaMessage(token: token, jid: widget.chatJid, text: text);
       _textCtrl.clear();
       await _load(silent: true);
+      if (mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -142,6 +173,67 @@ class _WaChatDetailScreenState extends State<WaChatDetailScreen> {
         height: 36,
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => fallback,
+      ),
+    );
+  }
+
+  /// Indeks pesan masuk pertama yang belum dibaca, atau -1.
+  int get _firstUnreadIndex {
+    for (var i = 0; i < _messages.length; i++) {
+      final m = _messages[i];
+      final id = m['id'];
+      final idNum = id is int ? id : int.tryParse('$id') ?? 0;
+      if (m['direction'] == 'in' && idNum > _lastReadMsgId) return i;
+    }
+    return -1;
+  }
+
+  int get _unreadCount {
+    var n = 0;
+    for (final m in _messages) {
+      final id = m['id'];
+      final idNum = id is int ? id : int.tryParse('$id') ?? 0;
+      if (m['direction'] == 'in' && idNum > _lastReadMsgId) n++;
+    }
+    return n;
+  }
+
+  Widget _unreadDivider(int count, ColorScheme scheme) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Divider(
+              color: Colors.black.withValues(alpha: 0.25),
+              thickness: 1,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$count unread message${count == 1 ? '' : 's'}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Divider(
+              color: Colors.black.withValues(alpha: 0.25),
+              thickness: 1,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -203,79 +295,110 @@ class _WaChatDetailScreenState extends State<WaChatDetailScreen> {
                     ? Center(child: Text(_error!))
                     : _messages.isEmpty
                         ? const Center(child: Text('Belum ada pesan.'))
-                        : ListView.builder(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-                            itemCount: _messages.length,
-                            itemBuilder: (context, index) {
-                              final msg = _messages[index];
-                              final isOut = msg['direction'] == 'out';
-                              final body = '${msg['body'] ?? ''}';
-                              final time = _formatMessageTime(msg['created_at']);
-                              return Align(
-                                alignment: isOut
-                                    ? Alignment.centerRight
-                                    : Alignment.centerLeft,
-                                child: Container(
-                                  margin: const EdgeInsets.symmetric(vertical: 3),
-                                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-                                  constraints: const BoxConstraints(maxWidth: 295),
-                                  decoration: BoxDecoration(
-                                    color: isOut ? outBubble : inBubble,
-                                    borderRadius: BorderRadius.only(
-                                      topLeft: const Radius.circular(14),
-                                      topRight: const Radius.circular(14),
-                                      bottomLeft: Radius.circular(isOut ? 14 : 4),
-                                      bottomRight: Radius.circular(isOut ? 4 : 14),
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.05),
-                                        blurRadius: 2,
-                                        offset: const Offset(0, 1),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Align(
-                                        alignment: Alignment.centerLeft,
-                                        child: Text(
-                                          body,
-                                          style: TextStyle(
-                                            color: bubbleText,
-                                            fontSize: 15,
-                                            height: 1.32,
-                                          ),
-                                        ),
-                                      ),
-                                      if (time.isNotEmpty) ...[
-                                        const SizedBox(height: 3),
-                                        Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              time,
-                                              style: TextStyle(
-                                                color: timeColor,
-                                                fontSize: 11,
-                                              ),
-                                            ),
-                                            if (isOut) ...[
-                                              const SizedBox(width: 3),
-                                              Icon(
-                                                Icons.done_all,
-                                                size: 14,
-                                                color: timeColor,
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                      ],
-                                    ],
-                                  ),
+                        : Builder(
+                            builder: (context) {
+                              // Bubble melebar sesuai isi: shrink-to-fit,
+                              // dibatasi 78% lebar layar supaya pesan
+                              // panjang tetap terbaca dan membungkus.
+                              final maxBubble =
+                                  MediaQuery.of(context).size.width * 0.78;
+                              final dividerIndex = _firstUnreadIndex;
+                              final unread = _unreadCount;
+                              final showDivider = dividerIndex >= 0;
+                              return ListView.builder(
+                                controller: _scrollCtrl,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 12,
                                 ),
+                                itemCount:
+                                    _messages.length + (showDivider ? 1 : 0),
+                                itemBuilder: (context, index) {
+                                  if (showDivider && index == dividerIndex) {
+                                    return _unreadDivider(unread, scheme);
+                                  }
+                                  final msgIndex = showDivider && index > dividerIndex
+                                      ? index - 1
+                                      : index;
+                                  final msg = _messages[msgIndex];
+                                  final isOut = msg['direction'] == 'out';
+                                  final body = '${msg['body'] ?? ''}';
+                                  final time = _formatMessageTime(
+                                    msg['created_at'],
+                                  );
+                                  return Align(
+                                    alignment: isOut
+                                        ? Alignment.centerRight
+                                        : Alignment.centerLeft,
+                                    child: Container(
+                                      margin: const EdgeInsets.symmetric(
+                                        vertical: 3,
+                                      ),
+                                      padding: const EdgeInsets.fromLTRB(
+                                        12,
+                                        8,
+                                        12,
+                                        6,
+                                      ),
+                                      constraints: BoxConstraints(
+                                        maxWidth: maxBubble,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isOut ? outBubble : inBubble,
+                                        borderRadius: BorderRadius.only(
+                                          topLeft: const Radius.circular(14),
+                                          topRight: const Radius.circular(14),
+                                          bottomLeft: Radius.circular(isOut ? 14 : 4),
+                                          bottomRight: Radius.circular(isOut ? 4 : 14),
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(alpha: 0.05),
+                                            blurRadius: 2,
+                                            offset: const Offset(0, 1),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.end,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            body,
+                                            style: TextStyle(
+                                              color: bubbleText,
+                                              fontSize: 15,
+                                              height: 1.32,
+                                            ),
+                                          ),
+                                          if (time.isNotEmpty) ...[
+                                            const SizedBox(height: 3),
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  time,
+                                                  style: TextStyle(
+                                                    color: timeColor,
+                                                    fontSize: 11,
+                                                  ),
+                                                ),
+                                                if (isOut) ...[
+                                                  const SizedBox(width: 3),
+                                                  Icon(
+                                                    Icons.done_all,
+                                                    size: 14,
+                                                    color: timeColor,
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
                               );
                             },
                           ),

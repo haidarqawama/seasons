@@ -180,11 +180,41 @@ func TestAdminWAChatsAndSend(t *testing.T) {
 		t.Fatalf("list messages status %d: %s", recMsgs.Code, recMsgs.Body.String())
 	}
 	var msgsResp struct {
-		Items []model.WAMessage `json:"items"`
+		Items         []model.WAMessage `json:"items"`
+		LastReadMsgID int64             `json:"last_read_msg_id"`
 	}
 	_ = json.Unmarshal(recMsgs.Body.Bytes(), &msgsResp)
 	if len(msgsResp.Items) != 1 || msgsResp.Items[0].Body != "Halo min, konfirmasi reservasi" {
 		t.Fatalf("unexpected messages: %+v", msgsResp.Items)
+	}
+	if msgsResp.LastReadMsgID != 0 {
+		t.Fatalf("expected last_read_msg_id=0 on first open, got %d", msgsResp.LastReadMsgID)
+	}
+
+	// Pesan masuk baru setelah dibaca → buka lagi harus kirim last_read_msg_id == id pesan pertama
+	if _, err := repo.Save(ctx, model.WAMessage{
+		ChatJID:    jid,
+		SenderName: "Budi",
+		Direction:  "in",
+		Body:       "Pesan kedua",
+		WAMsgID:    "in-2",
+	}); err != nil {
+		t.Fatalf("seed second message: %v", err)
+	}
+	reqMsgs2 := httptest.NewRequest(http.MethodGet, "/api/v1/admin/wa/chats/"+jid+"/messages", nil)
+	reqMsgs2.SetPathValue("jid", jid)
+	recMsgs2 := httptest.NewRecorder()
+	h.AdminWAListMessages(recMsgs2, reqMsgs2)
+	var msgsResp2 struct {
+		Items         []model.WAMessage `json:"items"`
+		LastReadMsgID int64             `json:"last_read_msg_id"`
+	}
+	_ = json.Unmarshal(recMsgs2.Body.Bytes(), &msgsResp2)
+	if len(msgsResp2.Items) != 2 {
+		t.Fatalf("expected 2 messages, got %d", len(msgsResp2.Items))
+	}
+	if msgsResp2.LastReadMsgID != msgsResp.Items[0].ID {
+		t.Fatalf("expected last_read_msg_id=%d, got %d", msgsResp.Items[0].ID, msgsResp2.LastReadMsgID)
 	}
 
 	// Cek unread jadi 0 setelah ListMessages
@@ -223,7 +253,7 @@ func TestAdminWAChatsAndSend(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list messages after send: %v", err)
 	}
-	if len(msgsAfter) != 2 || msgsAfter[1].Direction != "out" {
+	if len(msgsAfter) != 3 || msgsAfter[2].Direction != "out" {
 		t.Fatalf("expected 2 messages with out at end, got %+v", msgsAfter)
 	}
 
