@@ -107,7 +107,53 @@ func TestWAMessageRepository(t *testing.T) {
 	if err != nil || len(msgsB) != 2 {
 		t.Fatalf("ListMessages jidB len=%d err=%v", len(msgsB), err)
 	}
-	if !msgsB[1].CreatedAt.Equal(customTime) {
-		t.Fatalf("CreatedAt = %v, want %v", msgsB[1].CreatedAt, customTime)
+	if !msgsB[0].CreatedAt.Equal(customTime) || msgsB[0].Body != "Pesan lama kemarin" {
+		t.Fatalf("msgsB[0] = %+v, want Pesan lama kemarin (%v)", msgsB[0], customTime)
+	}
+
+	// Pesan lama dari HistorySync tidak menggeser urutan thread terbaru.
+	threadsAfterSync, err := repo.ListThreads(ctx, 50)
+	if err != nil {
+		t.Fatalf("ListThreads after sync: %v", err)
+	}
+	if threadsAfterSync[0].ChatJID != jidA || threadsAfterSync[1].LastBody != "Mau reservasi" {
+		t.Fatalf("urutan thread tergeser oleh pesan lama: %+v", threadsAfterSync)
+	}
+
+	// UnreadCount menghitung pesan 'in' yang belum dibaca, dan MarkRead meresetnya.
+	if threadsAfterSync[0].UnreadCount != 1 || threadsAfterSync[1].UnreadCount != 2 {
+		t.Fatalf("unread awal salah: jidA=%d jidB=%d, want 1 & 2",
+			threadsAfterSync[0].UnreadCount, threadsAfterSync[1].UnreadCount)
+	}
+	if err := repo.MarkRead(ctx, jidB); err != nil {
+		t.Fatalf("MarkRead: %v", err)
+	}
+	if err := repo.UpsertContact(ctx, jidB, "Siti Asli", "https://pps.whatsapp.net/siti.jpg"); err != nil {
+		t.Fatalf("UpsertContact: %v", err)
+	}
+	threadsAfterRead, err := repo.ListThreads(ctx, 50)
+	if err != nil {
+		t.Fatalf("ListThreads after read: %v", err)
+	}
+	if threadsAfterRead[1].UnreadCount != 0 {
+		t.Fatalf("jidB UnreadCount setelah MarkRead = %d, want 0", threadsAfterRead[1].UnreadCount)
+	}
+	if threadsAfterRead[1].SenderName != "Siti Asli" || threadsAfterRead[1].AvatarURL != "https://pps.whatsapp.net/siti.jpg" {
+		t.Fatalf("kontak jidB = %+v, want Siti Asli + avatar", threadsAfterRead[1])
+	}
+	if _, err := repo.Save(ctx, model.WAMessage{
+		ChatJID:   jidB,
+		Direction: "in",
+		Body:      "Ada meja kosong?",
+		WAMsgID:   "msg-4",
+	}); err != nil {
+		t.Fatalf("Save 4: %v", err)
+	}
+	threadsNew, err := repo.ListThreads(ctx, 50)
+	if err != nil {
+		t.Fatalf("ListThreads new msg: %v", err)
+	}
+	if threadsNew[0].ChatJID != jidB || threadsNew[0].UnreadCount != 1 {
+		t.Fatalf("threadsNew[0] = %+v, want jidB unread 1", threadsNew[0])
 	}
 }

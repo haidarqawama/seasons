@@ -66,6 +66,9 @@ func (h *Handler) AdminWAListMessages(w http.ResponseWriter, r *http.Request) {
 		h.serverError(w, "gagal memuat pesan WhatsApp", err)
 		return
 	}
+	if err := h.waMessages.MarkRead(r.Context(), jid); err != nil && h.log != nil {
+		h.log.Warn("gagal tandai chat sudah dibaca", "err", err, "jid", jid)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 

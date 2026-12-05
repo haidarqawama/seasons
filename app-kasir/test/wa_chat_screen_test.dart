@@ -67,9 +67,11 @@ void main() {
               {
                 'chat_jid': '6281234567890@s.whatsapp.net',
                 'sender_name': 'Sinta',
+                'avatar_url': '',
                 'last_body': 'Halo min, meja outdoor ready?',
                 'last_direction': 'in',
-                'last_at': '2026-12-04T10:00:00Z',
+                'unread_count': 0,
+                'updated_at': '2026-12-04T10:00:00Z',
               },
             ],
           }),
@@ -119,4 +121,85 @@ void main() {
     expect(sentBody, 'Siap, masih tersedia kak');
     expect(find.text('Siap, masih tersedia kak'), findsOneWidget);
   });
+
+  testWidgets(
+    'urut chat terbaru dari updated_at, tampil badge unread & hilang saat dibuka',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'jwt_token': 'fake-token'});
+      var sintaUnread = 3;
+      final client = MockClient((req) async {
+        if (req.url.path == '/api/v1/admin/wa/status') {
+          return http.Response(
+            jsonEncode({'connected': true, 'phone': '6282330741950', 'qr_code': ''}),
+            200,
+          );
+        }
+        if (req.url.path == '/api/v1/admin/wa/chats') {
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {
+                  'chat_jid': '628111111111@s.whatsapp.net',
+                  'sender_name': 'Budi',
+                  'avatar_url': '',
+                  'last_body': 'Pesan kemarin',
+                  'last_direction': 'in',
+                  'unread_count': 0,
+                  'updated_at': '2026-12-04T08:00:00Z',
+                },
+                {
+                  'chat_jid': '628222222222@s.whatsapp.net',
+                  'sender_name': 'Sinta',
+                  'avatar_url': '',
+                  'last_body': 'Pesan barusan',
+                  'last_direction': 'in',
+                  'unread_count': sintaUnread,
+                  'updated_at': '2026-12-04T11:30:00Z',
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        if (req.url.path ==
+            '/api/v1/admin/wa/chats/628222222222%40s.whatsapp.net/messages') {
+          sintaUnread = 0;
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {
+                  'id': 10,
+                  'chat_jid': '628222222222@s.whatsapp.net',
+                  'sender_name': 'Sinta',
+                  'direction': 'in',
+                  'body': 'Pesan barusan',
+                  'created_at': '2026-12-04T11:30:00Z',
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response('not found ${req.url.path}', 404);
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(home: WaChatScreen(apiClient: ApiClient(client: client))),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getTopLeft(find.text('Sinta')).dy,
+        lessThan(tester.getTopLeft(find.text('Budi')).dy),
+      );
+      expect(find.text('3'), findsOneWidget);
+
+      await tester.tap(find.text('Sinta'));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('3'), findsNothing);
+    },
+  );
 }

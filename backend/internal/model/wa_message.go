@@ -17,7 +17,9 @@ type WAMessage struct {
 type WAChatThread struct {
 	ChatJID       string    `json:"chat_jid"`
 	SenderName    string    `json:"sender_name"`
+	AvatarURL     string    `json:"avatar_url"`
 	LastBody      string    `json:"last_body"`
 	LastDirection string    `json:"last_direction"`
+	UnreadCount   int       `json:"unread_count"`
 	UpdatedAt     time.Time `json:"updated_at"`
 }

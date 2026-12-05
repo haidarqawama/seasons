@@ -280,6 +280,7 @@ func (s *Service) handleEvent(evt any) {
 			}
 			return
 		}
+		go s.refreshContactAsync(chatJID, senderName)
 		if !inserted || direction == "out" {
 			return
 		}
@@ -295,6 +296,51 @@ func (s *Service) handleEvent(evt any) {
 	case *events.HistorySync:
 		s.syncHistory(v)
 	}
+}
+
+// PickContactName memilih nama tampilan terbaik dari info kontak WhatsApp.
+func PickContactName(info types.ContactInfo, fallback string) string {
+	for _, candidate := range []string{info.FullName, info.FirstName, info.BusinessName, info.PushName, fallback} {
+		if trimmed := strings.TrimSpace(candidate); trimmed != "" {
+			return trimmed
+		}
+	}
+	return ""
+}
+
+func (s *Service) refreshContact(ctx context.Context, chatJID, fallbackName string) {
+	if s.repo == nil {
+		return
+	}
+	s.mu.RLock()
+	client := s.client
+	s.mu.RUnlock()
+	if client == nil {
+		return
+	}
+	parsed, err := types.ParseJID(chatJID)
+	if err != nil {
+		return
+	}
+	name := strings.TrimSpace(fallbackName)
+	if client.Store != nil && client.Store.Contacts != nil {
+		if info, err := client.Store.Contacts.GetContact(ctx, parsed); err == nil {
+			name = PickContactName(info, name)
+		}
+	}
+	var avatarURL string
+	if pic, err := client.GetProfilePictureInfo(ctx, parsed, &whatsmeow.GetProfilePictureParams{Preview: true}); err == nil && pic != nil {
+		avatarURL = strings.TrimSpace(pic.URL)
+	}
+	if err := s.repo.UpsertContact(ctx, chatJID, name, avatarURL); err != nil && s.log != nil {
+		s.log.Warn("gagal simpan kontak WA", "err", err, "jid", chatJID)
+	}
+}
+
+func (s *Service) refreshContactAsync(chatJID, fallbackName string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	s.refreshContact(ctx, chatJID, fallbackName)
 }
 
 func (s *Service) resolveChatJID(ctx context.Context, chat, alt types.JID) string {
@@ -321,6 +367,12 @@ func (s *Service) syncHistory(v *events.HistorySync) {
 	}
 	ctx := context.Background()
 	saved := 0
+	type contactSeed struct {
+		jid  string
+		name string
+	}
+	var contacts []contactSeed
+	seenContacts := map[string]bool{}
 	for _, conv := range v.Data.GetConversations() {
 		chatJID := strings.TrimSpace(conv.GetPnJID())
 		if chatJID == "" {
@@ -335,6 +387,10 @@ func (s *Service) syncHistory(v *events.HistorySync) {
 			continue
 		}
 		convName := strings.TrimSpace(conv.GetName())
+		if !seenContacts[resolved] && len(contacts) < 20 {
+			seenContacts[resolved] = true
+			contacts = append(contacts, contactSeed{jid: resolved, name: convName})
+		}
 		for _, item := range conv.GetMessages() {
 			webMsg := item.GetMessage()
 			if webMsg == nil {
@@ -378,6 +434,15 @@ func (s *Service) syncHistory(v *events.HistorySync) {
 	}
 	if s.log != nil && saved > 0 {
 		s.log.Info("sinkronisasi history WA selesai", "saved", saved)
+	}
+	if len(contacts) > 0 {
+		go func() {
+			for _, c := range contacts {
+				cctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				s.refreshContact(cctx, c.jid, c.name)
+				cancel()
+			}
+		}()
 	}
 }
 

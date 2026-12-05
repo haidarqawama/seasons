@@ -70,7 +70,14 @@ class _WaChatScreenState extends State<WaChatScreen> {
       final qr = '${status['qr_code'] ?? ''}';
       List<Map<String, dynamic>> chats = [];
       if (connected) {
-        chats = await _api.fetchWaChats(token: token);
+        chats = List<Map<String, dynamic>>.from(
+          await _api.fetchWaChats(token: token),
+        );
+        chats.sort((a, b) {
+          final ta = _parseChatTime(a) ?? DateTime.fromMillisecondsSinceEpoch(0);
+          final tb = _parseChatTime(b) ?? DateTime.fromMillisecondsSinceEpoch(0);
+          return tb.compareTo(ta);
+        });
       }
       if (!mounted) return;
       setState(() {
@@ -118,12 +125,66 @@ class _WaChatScreenState extends State<WaChatScreen> {
     }
   }
 
+  DateTime? _parseChatTime(Map<String, dynamic> chat) {
+    final raw = '${chat['updated_at'] ?? chat['last_at'] ?? ''}'.trim();
+    if (raw.isEmpty) return null;
+    return DateTime.tryParse(raw);
+  }
+
+  String _formatChatTime(DateTime? dt) {
+    if (dt == null) return '';
+    final local = dt.toLocal();
+    final now = DateTime.now();
+    final isToday = local.year == now.year &&
+        local.month == now.month &&
+        local.day == now.day;
+    if (isToday) {
+      final hh = local.hour.toString().padLeft(2, '0');
+      final mm = local.minute.toString().padLeft(2, '0');
+      return '$hh:$mm';
+    }
+    final yesterday = now.subtract(const Duration(days: 1));
+    if (local.year == yesterday.year &&
+        local.month == yesterday.month &&
+        local.day == yesterday.day) {
+      return 'Kemarin';
+    }
+    return relativeTime(local);
+  }
+
+  String _formatPhoneFallback(String jid) {
+    final user = jid.split('@').first;
+    if (user.startsWith('62') && user.length >= 10) {
+      return '+62 ${user.substring(2)}';
+    }
+    return user;
+  }
+
+  int _unreadCount(Map<String, dynamic> chat) {
+    final raw = chat['unread_count'];
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    return int.tryParse('${raw ?? 0}') ?? 0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_connected && _phone.isNotEmpty ? 'Chat WA ($_phone)' : 'Chat WhatsApp'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('WhatsApp'),
+            if (_connected && _phone.isNotEmpty)
+              Text(
+                _formatPhoneFallback(_phone),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+          ],
+        ),
         actions: [
           IconButton(
             onPressed: _load,
@@ -219,46 +280,162 @@ class _WaChatScreenState extends State<WaChatScreen> {
       onRefresh: _load,
       child: ListView.separated(
         itemCount: _chats.length,
-        separatorBuilder: (_, _) => const Divider(height: 1),
+        separatorBuilder: (_, _) => const Divider(height: 1, indent: 76),
         itemBuilder: (context, index) {
           final chat = _chats[index];
           final jid = '${chat['chat_jid'] ?? ''}';
           final name = '${chat['sender_name'] ?? ''}'.trim();
-          final title = name.isNotEmpty ? name : jid.split('@').first;
+          final title = name.isNotEmpty ? name : _formatPhoneFallback(jid);
+          final avatarUrl = '${chat['avatar_url'] ?? ''}'.trim();
           final lastBody = '${chat['last_body'] ?? ''}';
-          final lastAt = DateTime.tryParse('${chat['last_at'] ?? ''}');
-          final rel = lastAt != null ? relativeTime(lastAt.toLocal()) : '';
-          return ListTile(
-            leading: CircleAvatar(
-              backgroundColor: scheme.primaryContainer,
-              child: Text(
-                title.isNotEmpty ? title[0].toUpperCase() : '?',
-                style: TextStyle(color: scheme.onPrimaryContainer),
-              ),
-            ),
-            title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text(
-              lastBody,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: rel.isNotEmpty
-                ? Text(rel, style: Theme.of(context).textTheme.bodySmall)
-                : null,
+          final isOut = chat['last_direction'] == 'out';
+          final unread = _unreadCount(chat);
+          final hasUnread = unread > 0;
+          final timeLabel = _formatChatTime(_parseChatTime(chat));
+          const waGreen = Color(0xFF25D366);
+
+          return InkWell(
             onTap: () async {
               await Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => WaChatDetailScreen(
                     chatJid: jid,
                     senderName: title,
+                    avatarUrl: avatarUrl,
                     apiClient: _api,
                   ),
                 ),
               );
               _load(silent: true);
             },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+              child: Row(
+                children: [
+                  _WaAvatar(name: title, avatarUrl: avatarUrl, radius: 25),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (timeLabel.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                timeLabel,
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: hasUnread ? waGreen : scheme.onSurfaceVariant,
+                                  fontWeight: hasUnread ? FontWeight.w600 : FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            if (isOut) ...[
+                              Icon(
+                                Icons.done_all,
+                                size: 16,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                            Expanded(
+                              child: Text(
+                                lastBody,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: hasUnread ? scheme.onSurface : scheme.onSurfaceVariant,
+                                  fontWeight: hasUnread ? FontWeight.w500 : FontWeight.w400,
+                                ),
+                              ),
+                            ),
+                            if (hasUnread) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: const BoxDecoration(
+                                  color: waGreen,
+                                  shape: BoxShape.rectangle,
+                                  borderRadius: BorderRadius.all(Radius.circular(11)),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  unread > 99 ? '99+' : '$unread',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _WaAvatar extends StatelessWidget {
+  final String name;
+  final String avatarUrl;
+  final double radius;
+
+  const _WaAvatar({
+    required this.name,
+    required this.avatarUrl,
+    required this.radius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '?';
+    final size = radius * 2;
+    final fallback = CircleAvatar(
+      radius: radius,
+      backgroundColor: scheme.primaryContainer,
+      child: Text(
+        initial,
+        style: TextStyle(
+          color: scheme.onPrimaryContainer,
+          fontWeight: FontWeight.w700,
+          fontSize: radius * 0.78,
+        ),
+      ),
+    );
+    if (avatarUrl.isEmpty) return fallback;
+    return ClipOval(
+      child: Image.network(
+        avatarUrl,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallback,
       ),
     );
   }

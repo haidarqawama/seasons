@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"go.mau.fi/whatsmeow/proto/waE2E"
+	"go.mau.fi/whatsmeow/types"
 	"google.golang.org/protobuf/proto"
 
 	"seasonscoffee/backend/internal/wa"
@@ -76,5 +77,20 @@ func TestExtractTextMessage(t *testing.T) {
 	img := &waE2E.Message{ImageMessage: &waE2E.ImageMessage{}}
 	if txt, ok := wa.ExtractTextMessage(img); ok || txt != "" {
 		t.Fatalf("ImageMessage: got (%q, %v), want empty/false", txt, ok)
+	}
+}
+
+func TestPickContactName(t *testing.T) {
+	if got := wa.PickContactName(types.ContactInfo{FullName: "Budi Santoso", FirstName: "Budi", PushName: "B"}, "fallback"); got != "Budi Santoso" {
+		t.Fatalf("got %q, want Budi Santoso", got)
+	}
+	if got := wa.PickContactName(types.ContactInfo{BusinessName: "Seasons", PushName: "Admin"}, "fallback"); got != "Seasons" {
+		t.Fatalf("got %q, want Seasons", got)
+	}
+	if got := wa.PickContactName(types.ContactInfo{PushName: "Andi"}, "fallback"); got != "Andi" {
+		t.Fatalf("got %q, want Andi", got)
+	}
+	if got := wa.PickContactName(types.ContactInfo{}, "Push Fallback"); got != "Push Fallback" {
+		t.Fatalf("got %q, want Push Fallback", got)
 	}
 }

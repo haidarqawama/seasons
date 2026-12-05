@@ -167,8 +167,11 @@ func TestAdminWAChatsAndSend(t *testing.T) {
 	if len(chatsResp.Items) != 1 || chatsResp.Items[0].ChatJID != jid {
 		t.Fatalf("unexpected chats: %+v", chatsResp.Items)
 	}
+	if chatsResp.Items[0].UnreadCount != 1 {
+		t.Fatalf("expected UnreadCount=1 before opening messages, got %d", chatsResp.Items[0].UnreadCount)
+	}
 
-	// List messages
+	// List messages (otomatis MarkRead)
 	reqMsgs := httptest.NewRequest(http.MethodGet, "/api/v1/admin/wa/chats/"+jid+"/messages", nil)
 	reqMsgs.SetPathValue("jid", jid)
 	recMsgs := httptest.NewRecorder()
@@ -182,6 +185,18 @@ func TestAdminWAChatsAndSend(t *testing.T) {
 	_ = json.Unmarshal(recMsgs.Body.Bytes(), &msgsResp)
 	if len(msgsResp.Items) != 1 || msgsResp.Items[0].Body != "Halo min, konfirmasi reservasi" {
 		t.Fatalf("unexpected messages: %+v", msgsResp.Items)
+	}
+
+	// Cek unread jadi 0 setelah ListMessages
+	reqChats2 := httptest.NewRequest(http.MethodGet, "/api/v1/admin/wa/chats", nil)
+	recChats2 := httptest.NewRecorder()
+	h.AdminWAListChats(recChats2, reqChats2)
+	var chatsResp2 struct {
+		Items []model.WAChatThread `json:"items"`
+	}
+	_ = json.Unmarshal(recChats2.Body.Bytes(), &chatsResp2)
+	if len(chatsResp2.Items) != 1 || chatsResp2.Items[0].UnreadCount != 0 {
+		t.Fatalf("expected UnreadCount=0 after ListMessages, got %+v", chatsResp2.Items)
 	}
 
 	// Send empty body -> 400

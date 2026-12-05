@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS wa_chat_reads (
+    chat_jid TEXT PRIMARY KEY,
+    last_read_msg_id INTEGER NOT NULL DEFAULT 0,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS wa_contacts (
+    chat_jid TEXT PRIMARY KEY,
+    display_name TEXT NOT NULL DEFAULT '',
+    avatar_url TEXT NOT NULL DEFAULT '',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
