@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 
 	"seasonscoffee/backend/internal/model"
@@ -20,11 +21,23 @@ func NewWAMessageRepository(db *sql.DB) *WAMessageRepository {
 
 // Save menyimpan satu pesan WhatsApp masuk atau keluar.
 func (r *WAMessageRepository) Save(ctx context.Context, msg model.WAMessage) (int64, error) {
-	res, err := r.db.ExecContext(ctx,
-		`INSERT INTO wa_messages (chat_jid, sender_name, direction, body, wa_msg_id)
-		 VALUES (?, ?, ?, ?, ?)`,
-		msg.ChatJID, msg.SenderName, msg.Direction, msg.Body, msg.WAMsgID,
+	var (
+		res sql.Result
+		err error
 	)
+	if !msg.CreatedAt.IsZero() {
+		res, err = r.db.ExecContext(ctx,
+			`INSERT INTO wa_messages (chat_jid, sender_name, direction, body, wa_msg_id, created_at)
+			 VALUES (?, ?, ?, ?, ?, ?)`,
+			msg.ChatJID, msg.SenderName, msg.Direction, msg.Body, msg.WAMsgID, msg.CreatedAt.UTC(),
+		)
+	} else {
+		res, err = r.db.ExecContext(ctx,
+			`INSERT INTO wa_messages (chat_jid, sender_name, direction, body, wa_msg_id)
+			 VALUES (?, ?, ?, ?, ?)`,
+			msg.ChatJID, msg.SenderName, msg.Direction, msg.Body, msg.WAMsgID,
+		)
+	}
 	if err != nil {
 		return 0, fmt.Errorf("simpan wa_messages: %w", err)
 	}
@@ -33,6 +46,28 @@ func (r *WAMessageRepository) Save(ctx context.Context, msg model.WAMessage) (in
 		return 0, fmt.Errorf("ambil id wa_messages: %w", err)
 	}
 	return id, nil
+}
+
+// SaveIfNew menyimpan pesan hanya bila wa_msg_id belum ada di database.
+// Berguna untuk sinkronisasi riwayat chat agar tidak terjadi duplikasi.
+func (r *WAMessageRepository) SaveIfNew(ctx context.Context, msg model.WAMessage) (bool, error) {
+	if msg.WAMsgID != "" {
+		var exists int
+		err := r.db.QueryRowContext(ctx,
+			`SELECT 1 FROM wa_messages WHERE wa_msg_id = ? LIMIT 1`,
+			msg.WAMsgID,
+		).Scan(&exists)
+		if err == nil {
+			return false, nil
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return false, fmt.Errorf("cek duplikat wa_messages: %w", err)
+		}
+	}
+	if _, err := r.Save(ctx, msg); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // ListThreads mengembalikan daftar percakapan urut terbaru dengan pesan terakhir per JID.

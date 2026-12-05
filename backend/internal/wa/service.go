@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 	"unicode"
 
 	"go.mau.fi/whatsmeow"
@@ -50,6 +51,7 @@ type Service struct {
 	connected bool
 	phone     string
 	qrCode    string
+	qrActive  bool
 	onMessage func(model.WAMessage)
 }
 
@@ -71,9 +73,15 @@ func NormalizePhoneToJID(raw string) (string, error) {
 		if !IsPersonalJID(s) {
 			return "", fmt.Errorf("JID bukan chat personal: %s", s)
 		}
-		user, _, _ := strings.Cut(s, "@")
+		user, server, _ := strings.Cut(s, "@")
 		if idx := strings.Index(user, ":"); idx >= 0 {
 			user = user[:idx]
+		}
+		if server == types.HiddenUserServer {
+			if user == "" {
+				return "", errors.New("LID JID kosong")
+			}
+			return user + "@" + types.HiddenUserServer, nil
 		}
 		if len(user) < 8 || len(user) > 15 {
 			return "", errors.New("nomor JID tidak valid")
@@ -104,13 +112,14 @@ func NormalizePhoneToJID(raw string) (string, error) {
 	return digits + "@" + types.DefaultUserServer, nil
 }
 
-// IsPersonalJID memastikan JID adalah chat personal (@s.whatsapp.net),
+// IsPersonalJID memastikan JID adalah chat personal (@s.whatsapp.net atau @lid),
 // bukan grup (@g.us), broadcast, atau newsletter.
 func IsPersonalJID(jid string) bool {
 	if jid == "" || jid == "status@broadcast" {
 		return false
 	}
-	return strings.HasSuffix(jid, "@"+types.DefaultUserServer)
+	return strings.HasSuffix(jid, "@"+types.DefaultUserServer) ||
+		strings.HasSuffix(jid, "@"+types.HiddenUserServer)
 }
 
 // ExtractTextMessage mengambil isi pesan teks dari proto WhatsApp.
@@ -144,7 +153,7 @@ func NewService(ctx context.Context, storePath string, repo *repository.WAMessag
 		}
 	}
 
-	dsn := fmt.Sprintf("file:%s?_pragma=foreign_keys(1)", storePath)
+	dsn := fmt.Sprintf("file:%s?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)", storePath)
 	container, err := sqlstore.New(ctx, "sqlite", dsn, waLog.Noop)
 	if err != nil {
 		return nil, fmt.Errorf("buka sqlstore whatsmeow: %w", err)
@@ -173,6 +182,7 @@ func NewService(ctx context.Context, storePath string, repo *repository.WAMessag
 		if err != nil {
 			return nil, fmt.Errorf("ambil QR channel whatsmeow: %w", err)
 		}
+		s.qrActive = true
 		go s.consumeQR(qrChan)
 	}
 
@@ -183,6 +193,11 @@ func NewService(ctx context.Context, storePath string, repo *repository.WAMessag
 }
 
 func (s *Service) consumeQR(qrChan <-chan whatsmeow.QRChannelItem) {
+	defer func() {
+		s.mu.Lock()
+		s.qrActive = false
+		s.mu.Unlock()
+	}()
 	for evt := range qrChan {
 		s.mu.Lock()
 		switch evt.Event {
@@ -208,10 +223,14 @@ func (s *Service) handleEvent(evt any) {
 		s.mu.Lock()
 		s.connected = true
 		s.qrCode = ""
-		if s.client.Store.ID != nil {
+		if s.client != nil && s.client.Store != nil && s.client.Store.ID != nil {
 			s.phone = s.client.Store.ID.User
 		}
+		phone := s.phone
 		s.mu.Unlock()
+		if s.log != nil {
+			s.log.Info("WhatsApp terhubung", "phone", phone)
+		}
 	case *events.Disconnected:
 		s.mu.Lock()
 		s.connected = false
@@ -223,11 +242,8 @@ func (s *Service) handleEvent(evt any) {
 		s.qrCode = ""
 		s.mu.Unlock()
 	case *events.Message:
-		if v.Info.IsFromMe {
-			return
-		}
-		chatJID := v.Info.Chat.ToNonAD().String()
-		if !IsPersonalJID(chatJID) {
+		chatJID := s.resolveChatJID(context.Background(), v.Info.Chat, v.Info.SenderAlt)
+		if chatJID == "" {
 			return
 		}
 		text, ok := ExtractTextMessage(v.Message)
@@ -237,16 +253,34 @@ func (s *Service) handleEvent(evt any) {
 		if s.repo == nil {
 			return
 		}
+		direction := "in"
+		senderName := strings.TrimSpace(v.Info.PushName)
+		if v.Info.IsFromMe {
+			direction = "out"
+			senderName = ""
+		}
 		msg := model.WAMessage{
 			ChatJID:    chatJID,
-			SenderName: strings.TrimSpace(v.Info.PushName),
-			Direction:  "in",
+			SenderName: senderName,
+			Direction:  direction,
 			Body:       text,
 			WAMsgID:    v.Info.ID,
 		}
-		if _, err := s.repo.Save(context.Background(), msg); err != nil {
-			s.log.Warn("gagal simpan pesan WA masuk", "err", err, "jid", chatJID)
+		if !v.Info.Timestamp.IsZero() {
+			msg.CreatedAt = v.Info.Timestamp.UTC()
+		}
+		inserted, err := s.repo.SaveIfNew(context.Background(), msg)
+		if err != nil {
+			if s.log != nil {
+				s.log.Warn("gagal simpan pesan WA", "err", err, "jid", chatJID, "dir", direction)
+			}
 			return
+		}
+		if !inserted || direction == "out" {
+			return
+		}
+		if s.log != nil {
+			s.log.Info("pesan WA masuk tersimpan", "jid", chatJID)
 		}
 		s.mu.RLock()
 		onMsg := s.onMessage
@@ -254,17 +288,141 @@ func (s *Service) handleEvent(evt any) {
 		if onMsg != nil {
 			onMsg(msg)
 		}
+	case *events.HistorySync:
+		s.syncHistory(v)
+	}
+}
+
+func (s *Service) resolveChatJID(ctx context.Context, chat, alt types.JID) string {
+	raw := chat.ToNonAD().String()
+	if !IsPersonalJID(raw) {
+		return ""
+	}
+	if chat.Server == types.HiddenUserServer {
+		if alt.Server == types.DefaultUserServer && alt.User != "" {
+			return alt.ToNonAD().String()
+		}
+		if s.client != nil && s.client.Store != nil && s.client.Store.LIDs != nil {
+			if pn, err := s.client.Store.LIDs.GetPNForLID(ctx, chat.ToNonAD()); err == nil && pn.User != "" {
+				return pn.ToNonAD().String()
+			}
+		}
+	}
+	return raw
+}
+
+func (s *Service) syncHistory(v *events.HistorySync) {
+	if v == nil || v.Data == nil || s.repo == nil {
+		return
+	}
+	ctx := context.Background()
+	saved := 0
+	for _, conv := range v.Data.GetConversations() {
+		chatJID := strings.TrimSpace(conv.GetPnJID())
+		if chatJID == "" {
+			chatJID = strings.TrimSpace(conv.GetID())
+		}
+		parsed, err := types.ParseJID(chatJID)
+		if err != nil {
+			continue
+		}
+		resolved := s.resolveChatJID(ctx, parsed, types.EmptyJID)
+		if resolved == "" {
+			continue
+		}
+		convName := strings.TrimSpace(conv.GetName())
+		for _, item := range conv.GetMessages() {
+			webMsg := item.GetMessage()
+			if webMsg == nil {
+				continue
+			}
+			text, ok := ExtractTextMessage(webMsg.GetMessage())
+			if !ok {
+				continue
+			}
+			direction := "in"
+			senderName := strings.TrimSpace(webMsg.GetPushName())
+			if senderName == "" {
+				senderName = convName
+			}
+			if webMsg.GetKey().GetFromMe() {
+				direction = "out"
+				senderName = ""
+			}
+			var createdAt time.Time
+			if ts := webMsg.GetMessageTimestamp(); ts > 0 {
+				createdAt = time.Unix(int64(ts), 0).UTC()
+			}
+			inserted, err := s.repo.SaveIfNew(ctx, model.WAMessage{
+				ChatJID:    resolved,
+				SenderName: senderName,
+				Direction:  direction,
+				Body:       text,
+				WAMsgID:    webMsg.GetKey().GetID(),
+				CreatedAt:  createdAt,
+			})
+			if err != nil {
+				if s.log != nil {
+					s.log.Warn("gagal simpan history WA", "err", err, "jid", resolved)
+				}
+				continue
+			}
+			if inserted {
+				saved++
+			}
+		}
+	}
+	if s.log != nil && saved > 0 {
+		s.log.Info("sinkronisasi history WA selesai", "saved", saved)
 	}
 }
 
 // Status mengembalikan kondisi koneksi saat ini beserta kode QR bila belum tertaut.
+// Bila QR sebelumnya kadaluwarsa (timeout) dan device belum tertaut, memicu
+// pengambilan QR baru di latar belakang agar kasir tidak stuck loading.
 func (s *Service) Status() Status {
 	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return Status{
+	st := Status{
 		Connected: s.connected,
 		Phone:     s.phone,
 		QRCode:    s.qrCode,
+	}
+	needQR := !s.connected && s.qrCode == "" && !s.qrActive && s.client != nil && s.client.Store.ID == nil
+	s.mu.RUnlock()
+	if needQR {
+		go s.refreshQR()
+	}
+	return st
+}
+
+func (s *Service) refreshQR() {
+	s.mu.Lock()
+	if s.connected || s.qrCode != "" || s.qrActive || s.client == nil || s.client.Store.ID != nil {
+		s.mu.Unlock()
+		return
+	}
+	s.qrActive = true
+	s.mu.Unlock()
+
+	s.client.Disconnect()
+	qrChan, err := s.client.GetQRChannel(context.Background())
+	if err != nil {
+		if s.log != nil {
+			s.log.Warn("gagal ambil ulang QR channel whatsmeow", "err", err)
+		}
+		s.mu.Lock()
+		s.qrActive = false
+		s.mu.Unlock()
+		return
+	}
+	go s.consumeQR(qrChan)
+	if err := s.client.Connect(); err != nil {
+		if s.log != nil {
+			s.log.Warn("gagal connect ulang whatsmeow untuk QR", "err", err)
+		}
+		s.mu.Lock()
+		s.qrActive = false
+		s.mu.Unlock()
 	}
 }
 
@@ -315,17 +473,12 @@ func (s *Service) Logout(ctx context.Context) error {
 	s.connected = false
 	s.phone = ""
 	s.qrCode = ""
+	s.qrActive = false
 	s.mu.Unlock()
 	if err != nil {
 		return err
 	}
-	s.client.Disconnect()
-	if qrChan, qerr := s.client.GetQRChannel(context.Background()); qerr == nil {
-		go s.consumeQR(qrChan)
-		if cerr := s.client.Connect(); cerr != nil && s.log != nil {
-			s.log.Warn("gagal reconnect setelah logout WA", "err", cerr)
-		}
-	}
+	s.refreshQR()
 	return nil
 }
 

@@ -80,4 +80,34 @@ func TestWAMessageRepository(t *testing.T) {
 	if msgs[0].Body != "Halo kak" || msgs[1].Body != "Halo Budi, silakan" {
 		t.Fatalf("urutan kronologis salah: %+v", msgs)
 	}
+
+	// SaveIfNew tidak menduplikasi pesan dengan wa_msg_id sama dan simpan CreatedAt kustom.
+	customTime := msgs[0].CreatedAt.Add(-24 * 60 * 60 * 1e9).UTC()
+	inserted, err := repo.SaveIfNew(ctx, model.WAMessage{
+		ChatJID:    jidB,
+		SenderName: "Siti",
+		Direction:  "in",
+		Body:       "Pesan lama kemarin",
+		WAMsgID:    "msg-old-1",
+		CreatedAt:  customTime,
+	})
+	if err != nil || !inserted {
+		t.Fatalf("SaveIfNew baru: inserted=%v err=%v", inserted, err)
+	}
+	dup, err := repo.SaveIfNew(ctx, model.WAMessage{
+		ChatJID:   jidB,
+		Direction: "in",
+		Body:      "Pesan lama kemarin",
+		WAMsgID:   "msg-old-1",
+	})
+	if err != nil || dup {
+		t.Fatalf("SaveIfNew duplikat: dup=%v err=%v, want false/nil", dup, err)
+	}
+	msgsB, err := repo.ListMessages(ctx, jidB, 50)
+	if err != nil || len(msgsB) != 2 {
+		t.Fatalf("ListMessages jidB len=%d err=%v", len(msgsB), err)
+	}
+	if !msgsB[1].CreatedAt.Equal(customTime) {
+		t.Fatalf("CreatedAt = %v, want %v", msgsB[1].CreatedAt, customTime)
+	}
 }

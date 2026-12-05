@@ -18,6 +18,7 @@ func TestNormalizePhoneToJID(t *testing.T) {
 		{"082330741950", "6282330741950@s.whatsapp.net", false},
 		{"+62 812-3456-7890", "6281234567890@s.whatsapp.net", false},
 		{"6281234567890@s.whatsapp.net", "6281234567890@s.whatsapp.net", false},
+		{"12345678901234@lid", "12345678901234@lid", false},
 		{"abcdefgh@s.whatsapp.net", "", true},
 		{"8123456789", "628123456789@s.whatsapp.net", false},
 		{"abc", "", true},
@@ -47,6 +48,7 @@ func TestIsPersonalJID(t *testing.T) {
 		want bool
 	}{
 		{"6281234567890@s.whatsapp.net", true},
+		{"12345678901234@lid", true},
 		{"status@broadcast", false},
 		{"120363000000@g.us", false},
 		{"12345@newsletter", false},
