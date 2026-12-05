@@ -402,4 +402,31 @@ void main() {
       expect(find.text('Masuk 10 Des, 14:20'), findsOneWidget);
     },
   );
+
+  testWidgets('teks Masuk tidak terjepit vertikal saat tombol aksi penuh di layar sempit', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    SharedPreferences.setMockInitialValues({'jwt_token': 'fake-token'});
+    final client = MockClient((req) async {
+      return http.Response(
+        '{"items":[{"id":1,"name":"haidar","phone":"082299772270","party_size":2,"reserved_date":"${_today()}","reserved_time":"23:00","area":"Outdoor","note":"test 2","status":"new","created_at":"2026-12-05T14:21:00Z"}]}',
+        200,
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReservationsScreen(apiClient: ApiClient(client: client)),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+
+    final masukSize = tester.getSize(find.textContaining('Masuk '));
+    expect(masukSize.height, lessThanOrEqualTo(24));
+    expect(masukSize.width, greaterThanOrEqualTo(80));
+  });
 }

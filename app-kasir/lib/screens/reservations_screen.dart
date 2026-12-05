@@ -366,12 +366,15 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                 children: [
                   const BrandMark(size: 30, radius: 9, withShadow: false),
                   const SizedBox(width: 8),
-                  Text(
-                    'SEASONS COFFEE',
-                    style: text.labelSmall?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.6,
+                  Flexible(
+                    child: Text(
+                      'SEASONS COFFEE',
+                      overflow: TextOverflow.ellipsis,
+                      style: text.labelSmall?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.6,
+                      ),
                     ),
                   ),
                 ],
@@ -904,19 +907,20 @@ class _ReservationCard extends StatelessWidget {
             ],
             Divider(color: scheme.outlineVariant),
             const SizedBox(height: 2),
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Text(
-                    'Masuk ${tanggalJamPendek(created)}',
-                    style: text.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                Text(
+                  'Masuk ${tanggalJamPendek(created)}',
+                  style: text.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
+                const SizedBox(height: 8),
                 Wrap(
+                  alignment: WrapAlignment.end,
                   spacing: 6,
-                  runSpacing: 4,
+                  runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     TextButton.icon(
