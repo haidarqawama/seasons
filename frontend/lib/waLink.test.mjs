@@ -27,7 +27,7 @@ test("buildRsvpWhatsAppUrl builds wa.me URL with encoded reservation summary", (
   assert.ok(url.startsWith("https://wa.me/6282330741950?text="));
   const decoded = decodeURIComponent(url.split("?text=")[1]);
   assert.ok(decoded.includes("Budi Santoso"));
-  assert.ok(decoded.includes("2026-12-10"));
+  assert.ok(decoded.includes("10-12-2026"));
   assert.ok(decoded.includes("19:30"));
   assert.ok(decoded.includes("Indoor"));
   assert.ok(decoded.includes("4 orang"));

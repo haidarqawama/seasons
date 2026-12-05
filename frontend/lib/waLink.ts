@@ -20,6 +20,12 @@ export function normalizeWhatsAppPhone(raw?: string | null): string {
   return digits;
 }
 
+// YYYY-MM-DD → DD-MM-YYYY untuk teks WhatsApp.
+function isoToDmy(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  return `${d}-${m}-${y}`;
+}
+
 export function buildRsvpWhatsAppUrl(
   cafePhone: string | null | undefined,
   rsvp: RsvpWhatsAppData,
@@ -28,7 +34,7 @@ export function buildRsvpWhatsAppUrl(
   const text = [
     "Halo Seasons Coffee, saya sudah mengajukan reservasi:",
     `Nama: ${rsvp.name}`,
-    `Tanggal & Jam: ${rsvp.reserved_date} ${rsvp.reserved_time}`,
+    `Tanggal & Jam: ${isoToDmy(rsvp.reserved_date)} ${rsvp.reserved_time}`,
     `Area: ${rsvp.area}`,
     `Jumlah tamu: ${rsvp.party_size} orang`,
     "",

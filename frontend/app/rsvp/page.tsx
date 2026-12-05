@@ -35,10 +35,10 @@ const RSVP_TIMES: { value: string; label: string }[] = (() => {
   return times;
 })();
 
-// YYYY-MM-DD → DD/MM/YYYY (tampilan tanggal di form).
+// YYYY-MM-DD → DD-MM-YYYY (tampilan tanggal di form).
 const isoToDmy = (iso: string): string => {
   const [y, m, d] = iso.split("-");
-  return `${d}/${m}/${y}`;
+  return `${d}-${m}-${y}`;
 };
 
 type RsvpStatus = "idle" | "loading" | "success" | "error";
@@ -472,7 +472,8 @@ export default function RsvpPage() {
               <h2 id="rsvp-success-title">Reservasi diterima!</h2>
               <p className="rsvp-full-desc">
                 {submittedRsvp.name} · {submittedRsvp.area} ·{" "}
-                {submittedRsvp.reserved_date} {submittedRsvp.reserved_time} (
+                {isoToDmy(submittedRsvp.reserved_date)}{" "}
+                {submittedRsvp.reserved_time} (
                 {submittedRsvp.party_size} orang). Klik tombol di bawah untuk
                 konfirmasi langsung via WhatsApp agar tim kami bisa mengirim
                 update status reservasi Anda.

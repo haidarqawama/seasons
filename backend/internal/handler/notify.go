@@ -56,7 +56,7 @@ func (n *notifier) broadcast(ctx context.Context, title, body string, data map[s
 // Field type dipakai aplikasi kasir memilih tab tujuan ketuk notifikasi.
 func reservationNotification(res model.Reservation) (string, string, map[string]string) {
 	body := fmt.Sprintf("%s — %d tamu · %s · %s %s",
-		res.Name, res.PartySize, res.Area, res.ReservedDate, res.ReservedTime)
+		res.Name, res.PartySize, res.Area, formatTanggalDMY(res.ReservedDate), res.ReservedTime)
 	data := map[string]string{
 		"type":           "reservation",
 		"reservation_id": strconv.FormatInt(res.ID, 10),

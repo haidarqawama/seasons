@@ -968,6 +968,7 @@ class _ReservationCard extends StatelessWidget {
                   'Masuk ${tanggalJamPendek(created)}',
                   style: text.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
+                    letterSpacing: 0,
                   ),
                 ),
                 const SizedBox(height: 8),

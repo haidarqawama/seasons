@@ -243,6 +243,16 @@ func (h *Handler) AdminUpdateReservationStatus(w http.ResponseWriter, r *http.Re
 	})
 }
 
+// formatTanggalDMY mengubah tanggal `YYYY-MM-DD` menjadi `DD-MM-YYYY`.
+// Mengembalikan input apa adanya bila tidak bisa di-parse.
+func formatTanggalDMY(iso string) string {
+	t, err := time.Parse("2006-01-02", strings.TrimSpace(iso))
+	if err != nil {
+		return iso
+	}
+	return t.Format("02-01-2006")
+}
+
 func (h *Handler) sendReservationWA(ctx context.Context, id int64, status string) (bool, string) {
 	if status != "confirmed" && status != "cancelled" {
 		return false, ""
@@ -261,12 +271,12 @@ func (h *Handler) sendReservationWA(ctx context.Context, id int64, status string
 	if status == "confirmed" {
 		msg = fmt.Sprintf(
 			"Halo Kak %s, reservasi kamu di Seasons Coffee\nNama: %s\nTanggal & Jam: %s %s\nArea: %s\nJumlah tamu: %d orang\nSudah dikonfirmasi dan tempat sudah disiapkan. Untuk kedatangan paling telat 30 menit ya kak. Jika lewat dari waktu tersebut reservasi kami anggap dibatalkan. Kami tunggu kedatangannya! Terima Kasih",
-			rv.Name, rv.Name, rv.ReservedDate, rv.ReservedTime, rv.Area, rv.PartySize,
+			rv.Name, rv.Name, formatTanggalDMY(rv.ReservedDate), rv.ReservedTime, rv.Area, rv.PartySize,
 		)
 	} else {
 		msg = fmt.Sprintf(
 			"Halo Kak %s, mohon maaf reservasi Anda di Seasons Coffee (%s, %s %s) belum dapat kami penuhi karena kondisi kapasitas. Silakan balas pesan ini jika ingin menjadwalkan ulang. Terima Kasih",
-			rv.Name, rv.Area, rv.ReservedDate, rv.ReservedTime,
+			rv.Name, rv.Area, formatTanggalDMY(rv.ReservedDate), rv.ReservedTime,
 		)
 	}
 	waCtx, cancel := context.WithTimeout(ctx, 5*time.Second)

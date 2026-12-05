@@ -458,7 +458,7 @@ void main() {
       expect(y13Awal, lessThan(y13Akhir));
       expect(y13Akhir, lessThan(y13Jam22));
       expect(y13Jam22, lessThan(y12));
-      expect(find.text('Masuk 10 Des, 14:20'), findsOneWidget);
+      expect(find.text('Masuk 10-12-2026, 14:20'), findsOneWidget);
     },
   );
 
