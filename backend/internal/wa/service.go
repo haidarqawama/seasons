@@ -43,9 +43,10 @@ type Sender interface {
 
 // Service mengelola lifecycle koneksi whatsmeow dan penyimpanan riwayat chat.
 type Service struct {
-	client *whatsmeow.Client
-	repo   *repository.WAMessageRepository
-	log    *slog.Logger
+	container *sqlstore.Container
+	client    *whatsmeow.Client
+	repo      *repository.WAMessageRepository
+	log       *slog.Logger
 
 	mu        sync.RWMutex
 	connected bool
@@ -168,9 +169,10 @@ func NewService(ctx context.Context, storePath string, repo *repository.WAMessag
 		log = slog.Default()
 	}
 	s := &Service{
-		client: client,
-		repo:   repo,
-		log:    log,
+		container: container,
+		client:    client,
+		repo:      repo,
+		log:       log,
 	}
 	if client.Store.ID != nil {
 		s.phone = client.Store.ID.User
@@ -240,7 +242,9 @@ func (s *Service) handleEvent(evt any) {
 		s.connected = false
 		s.phone = ""
 		s.qrCode = ""
+		s.qrActive = false
 		s.mu.Unlock()
+		go s.refreshQR()
 	case *events.Message:
 		chatJID := s.resolveChatJID(context.Background(), v.Info.Chat, v.Info.SenderAlt)
 		if chatJID == "" {
@@ -402,10 +406,28 @@ func (s *Service) refreshQR() {
 		return
 	}
 	s.qrActive = true
+	oldClient := s.client
+	container := s.container
 	s.mu.Unlock()
 
-	s.client.Disconnect()
-	qrChan, err := s.client.GetQRChannel(context.Background())
+	oldClient.Disconnect()
+
+	// Setelah Logout/LoggedOut, deviceStore lama berstatus deleted ("invalid use of
+	// deleted device") sehingga wajib membuat client baru dari deviceStore baru.
+	client := oldClient
+	if container != nil {
+		deviceStore, err := container.GetFirstDevice(context.Background())
+		if err != nil || deviceStore == nil {
+			deviceStore = container.NewDevice()
+		}
+		client = whatsmeow.NewClient(deviceStore, waLog.Noop)
+		client.AddEventHandler(s.handleEvent)
+		s.mu.Lock()
+		s.client = client
+		s.mu.Unlock()
+	}
+
+	qrChan, err := client.GetQRChannel(context.Background())
 	if err != nil {
 		if s.log != nil {
 			s.log.Warn("gagal ambil ulang QR channel whatsmeow", "err", err)
@@ -416,7 +438,7 @@ func (s *Service) refreshQR() {
 		return
 	}
 	go s.consumeQR(qrChan)
-	if err := s.client.Connect(); err != nil {
+	if err := client.Connect(); err != nil {
 		if s.log != nil {
 			s.log.Warn("gagal connect ulang whatsmeow untuk QR", "err", err)
 		}
@@ -465,21 +487,26 @@ func (s *Service) SendText(ctx context.Context, phoneOrJID, text string) error {
 // Logout memutuskan sesi WhatsApp yang sedang tertaut lalu memicu QR baru
 // agar kasir dapat langsung scan ulang tanpa restart backend.
 func (s *Service) Logout(ctx context.Context) error {
-	if s.client == nil {
+	s.mu.RLock()
+	client := s.client
+	container := s.container
+	s.mu.RUnlock()
+	if client == nil {
 		return nil
 	}
-	err := s.client.Logout(ctx)
+	err := client.Logout(ctx)
+	if err != nil && container != nil && client.Store != nil {
+		// Jika websocket sudah putus saat logout, hapus device lokal agar sesi bersih.
+		_ = container.DeleteDevice(ctx, client.Store)
+	}
 	s.mu.Lock()
 	s.connected = false
 	s.phone = ""
 	s.qrCode = ""
 	s.qrActive = false
 	s.mu.Unlock()
-	if err != nil {
-		return err
-	}
 	s.refreshQR()
-	return nil
+	return err
 }
 
 // Close menutup koneksi client WhatsApp secara bersih.
