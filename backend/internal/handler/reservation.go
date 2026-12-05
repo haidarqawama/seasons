@@ -270,7 +270,7 @@ func (h *Handler) sendReservationWA(ctx context.Context, id int64, status string
 	var msg string
 	if status == "confirmed" {
 		msg = fmt.Sprintf(
-			"Halo Kak %s, reservasi kamu di Seasons Coffee\nNama: %s\nTanggal & Jam: %s %s\nArea: %s\nJumlah tamu: %d orang\nSudah dikonfirmasi dan tempat sudah disiapkan. Untuk kedatangan paling telat 30 menit ya kak. Jika lewat dari waktu tersebut reservasi kami anggap dibatalkan. Kami tunggu kedatangannya! Terima Kasih",
+			"Halo Kak %s, reservasi kamu di Seasons Coffee\n\nNama: %s\nTanggal & Jam: %s %s\nArea: %s\nJumlah tamu: %d orang\n\nSudah dikonfirmasi dan tempat sudah disiapkan. Untuk kedatangan paling telat 30 menit ya kak. Jika lewat dari waktu tersebut reservasi kami anggap dibatalkan. Kami tunggu kedatangannya! Terima Kasih",
 			rv.Name, rv.Name, formatTanggalDMY(rv.ReservedDate), rv.ReservedTime, rv.Area, rv.PartySize,
 		)
 	} else {
