@@ -35,7 +35,6 @@ class _WaChatDetailScreenState extends State<WaChatDetailScreen> {
   bool _loading = true;
   bool _sending = false;
   String? _error;
-  final _scrollCtrl = ScrollController();
 
   @override
   void initState() {
@@ -49,22 +48,7 @@ class _WaChatDetailScreenState extends State<WaChatDetailScreen> {
   void dispose() {
     _pollTimer?.cancel();
     _textCtrl.dispose();
-    _scrollCtrl.dispose();
     super.dispose();
-  }
-
-  void _scrollToBottom({bool animate = true}) {
-    if (!_scrollCtrl.hasClients) return;
-    final target = _scrollCtrl.position.maxScrollExtent;
-    if (animate) {
-      _scrollCtrl.animateTo(
-        target,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-      );
-    } else {
-      _scrollCtrl.jumpTo(target);
-    }
   }
 
   Future<void> _load({bool silent = false}) async {
@@ -79,22 +63,12 @@ class _WaChatDetailScreenState extends State<WaChatDetailScreen> {
       if (token == null || token.isEmpty) return;
       final resp = await _api.fetchWaMessages(token: token, jid: widget.chatJid);
       if (!mounted) return;
-      final wasNearBottom =
-          _scrollCtrl.hasClients &&
-          _scrollCtrl.position.maxScrollExtent - _scrollCtrl.offset < 120;
       setState(() {
         _messages = resp.items;
         _lastReadMsgId = resp.lastReadMsgId;
         _loading = false;
         _error = null;
       });
-      // Buka room selalu di paling bawah; polling hanya ikut turun kalau user
-      // memang sedang di bawah (tidak sedang baca pesan lama).
-      if (!silent || wasNearBottom) {
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _scrollToBottom(animate: silent),
-        );
-      }
     } catch (e) {
       if (!mounted || silent) return;
       setState(() {
@@ -114,9 +88,6 @@ class _WaChatDetailScreenState extends State<WaChatDetailScreen> {
       await _api.sendWaMessage(token: token, jid: widget.chatJid, text: text);
       _textCtrl.clear();
       await _load(silent: true);
-      if (mounted) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
-      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -302,25 +273,30 @@ class _WaChatDetailScreenState extends State<WaChatDetailScreen> {
                               // panjang tetap terbaca dan membungkus.
                               final maxBubble =
                                   MediaQuery.of(context).size.width * 0.78;
-                              final dividerIndex = _firstUnreadIndex;
                               final unread = _unreadCount;
-                              final showDivider = dividerIndex >= 0;
+                              final dividerIndex = _firstUnreadIndex;
+                              // Urutan tampil lama→baru, lalu dirender terbalik
+                              // (reverse: true) supaya offset 0 = pesan terbaru:
+                              // buka room selalu mentok di paling bawah.
+                              final entries = <Object>[];
+                              for (var i = 0; i < _messages.length; i++) {
+                                if (i == dividerIndex) entries.add(unread);
+                                entries.add(_messages[i]);
+                              }
                               return ListView.builder(
-                                controller: _scrollCtrl,
+                                reverse: true,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
                                   vertical: 12,
                                 ),
-                                itemCount:
-                                    _messages.length + (showDivider ? 1 : 0),
+                                itemCount: entries.length,
                                 itemBuilder: (context, index) {
-                                  if (showDivider && index == dividerIndex) {
-                                    return _unreadDivider(unread, scheme);
+                                  final entry =
+                                      entries[entries.length - 1 - index];
+                                  if (entry is int) {
+                                    return _unreadDivider(entry, scheme);
                                   }
-                                  final msgIndex = showDivider && index > dividerIndex
-                                      ? index - 1
-                                      : index;
-                                  final msg = _messages[msgIndex];
+                                  final msg = entry as Map<String, dynamic>;
                                   final isOut = msg['direction'] == 'out';
                                   final body = '${msg['body'] ?? ''}';
                                   final time = _formatMessageTime(

@@ -285,4 +285,53 @@ void main() {
       expect(okRect.top, greaterThanOrEqualTo(0));
     },
   );
+
+  testWidgets('detail chat panjang otomatis scroll ke pesan paling baru', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'jwt_token': 'fake-token'});
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final messages = List.generate(
+      30,
+      (i) => {
+        'id': i + 1,
+        'chat_jid': '628333333333@s.whatsapp.net',
+        'sender_name': i.isEven ? 'Sinta' : '',
+        'direction': i.isEven ? 'in' : 'out',
+        'body': 'pesan ke-${i + 1}',
+        'created_at': '2026-12-04T11:30:00Z',
+      },
+    );
+    final client = MockClient((req) async {
+      if (req.url.path ==
+          '/api/v1/admin/wa/chats/628333333333%40s.whatsapp.net/messages') {
+        return http.Response(
+          jsonEncode({'items': messages, 'last_read_msg_id': 30}),
+          200,
+        );
+      }
+      return http.Response('not found ${req.url.path}', 404);
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WaChatDetailScreen(
+          chatJid: '628333333333@s.whatsapp.net',
+          senderName: 'Sinta',
+          apiClient: ApiClient(client: client),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('pesan ke-30'), findsOneWidget);
+    final lastRect = tester.getRect(find.text('pesan ke-30'));
+    expect(lastRect.bottom, lessThanOrEqualTo(800));
+    expect(lastRect.top, greaterThanOrEqualTo(0));
+    // Pesan paling lama sudah keluar dari viewport karena list di-scroll.
+    expect(find.text('pesan ke-1'), findsNothing);
+  });
 }
