@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Caveat,
   Hanken_Grotesk,
@@ -61,6 +61,13 @@ const caveat = Caveat({
   variable: "--font-caveat",
   display: "swap",
 });
+
+// Warna status bar / area luar halaman di iOS Safari; disamakan dengan
+// kertas halaman (--paper) lalu diperbarui mengikuti ambient dari page.tsx.
+export const viewport: Viewport = {
+  themeColor: "#fdf6ed",
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   title: "Seasons Coffee",

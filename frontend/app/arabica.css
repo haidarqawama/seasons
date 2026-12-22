@@ -16,6 +16,7 @@ html:has(.playground) {
 
 body:has(.playground) {
   overflow-x: clip;
+  background: #fdf6ed;
 }
 
 .playground {
