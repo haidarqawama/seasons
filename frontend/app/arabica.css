@@ -112,9 +112,6 @@ body:has(.playground) {
   border-bottom: 0;
   box-shadow: none;
 }
-.play-nav-menu-open {
-  /* Tetap memakai gradient ambient yang sama; jangan menimpa background. */
-}
 .play-nav-scrolled::after,
 .play-nav-menu-open::after {
   opacity: 1;
@@ -510,6 +507,30 @@ body:has(.playground) {
   transform: translate3d(0, calc((1 - var(--reveal, 1)) * 48px), 0);
   will-change: opacity, transform;
 }
+@supports (animation-timeline: view()) {
+  @keyframes playScrollReveal {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 48px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  .playground .play-reveal {
+    opacity: 1;
+    transform: none;
+    animation: playScrollReveal ease-in-out both;
+    animation-timeline: view();
+    animation-range: cover 6% cover 38%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .playground .play-reveal {
+      animation: none;
+    }
+  }
+}
 
 /* ---------- 01 tentang ---------- */
 
@@ -749,23 +770,32 @@ body:has(.playground) {
 }
 .shot-one {
   grid-column: span 7;
-  height: clamp(360px, 52vh, 620px);
+  height: clamp(320px, 45vh, 540px);
 }
 .shot-two {
   grid-column: span 5;
-  height: clamp(360px, 52vh, 620px);
+  height: clamp(320px, 45vh, 540px);
   margin: 0;
 }
 .shot-three {
   grid-column: span 5;
-  height: clamp(280px, 38vh, 460px);
+  height: clamp(320px, 45vh, 540px);
   margin: 0;
+}
+.shot-three > img {
+  object-position: center 55%;
 }
 .shot-four {
   grid-column: span 7;
-  height: clamp(280px, 38vh, 460px);
+  height: clamp(320px, 45vh, 540px);
   margin: 0;
   background: var(--rule);
+}
+.shot-four > img {
+  object-position: center 58%;
+}
+.shot-four-br {
+  display: none;
 }
 .gallery-shot figcaption {
   bottom: 16px;
@@ -783,6 +813,7 @@ body:has(.playground) {
 .night-section {
   min-height: clamp(560px, 88vh, 900px);
   padding: clamp(80px, 9vw, 140px) var(--edge);
+  overflow: clip;
 }
 .night-section > img {
   object-position: 50% 55%;
@@ -1152,24 +1183,31 @@ body:has(.playground) {
   }
   .shot-one {
     grid-column: span 7;
-    height: clamp(160px, 42vw, 220px);
+    height: clamp(148px, 38vw, 204px);
   }
   .shot-two {
     grid-column: span 5;
-    height: clamp(160px, 42vw, 220px);
+    height: clamp(148px, 38vw, 204px);
   }
   .shot-three {
     grid-column: span 5;
-    height: clamp(135px, 34vw, 185px);
+    height: clamp(148px, 38vw, 204px);
   }
   .shot-four {
     grid-column: span 7;
-    height: clamp(135px, 34vw, 185px);
+    height: clamp(148px, 38vw, 204px);
+  }
+  .shot-four > img {
+    object-position: center 46%;
+  }
+  .shot-four-br {
+    display: inline;
   }
   .gallery-shot figcaption {
     bottom: 8px;
     left: 10px;
     font-size: 7px;
+    line-height: 1.45;
     letter-spacing: 0.14em;
   }
   .night-section {

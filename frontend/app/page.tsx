@@ -30,8 +30,9 @@ function Reveal({
 export default function Home() {
   const [navScrolled, setNavScrolled] = useState(false);
 
-  // Scroll-scrubbed reveal untuk tulisan: opacity & posisi mengikuti
-  // posisi elemen di viewport saat discroll (naik = muncul pelan, balik = pudar).
+  // Scroll-scrubbed reveal untuk tulisan: bila browser mendukung CSS
+  // animation-timeline: view(), animasi berjalan penuh di compositor thread
+  // (tanpa jank di mobile touch scroll); JS hanya sebagai fallback.
   useEffect(() => {
     const items = Array.from(
       document.querySelectorAll<HTMLElement>(".playground .play-reveal"),
@@ -41,12 +42,22 @@ export default function Home() {
       for (const el of items) el.style.setProperty("--reveal", "1");
       return;
     }
+    if (
+      typeof CSS !== "undefined" &&
+      CSS.supports("animation-timeline", "view()")
+    ) {
+      return;
+    }
 
     const shiftPx = 48;
     const current = new Map<HTMLElement, number>();
     let bases: { el: HTMLElement; top: number }[] = [];
+    let vh = window.innerHeight;
+    let vw = window.innerWidth;
 
     const measure = () => {
+      vh = window.innerHeight;
+      vw = window.innerWidth;
       const sy = window.scrollY;
       bases = items.map((el) => {
         const prev = current.get(el) ?? 1;
@@ -60,7 +71,6 @@ export default function Home() {
       frame = 0;
       if (bases.length === 0) measure();
       const sy = window.scrollY;
-      const vh = window.innerHeight;
       const start = vh * 0.94;
       const end = vh * 0.56;
       const span = Math.max(start - end, 1);
@@ -81,6 +91,9 @@ export default function Home() {
       if (!frame) frame = requestAnimationFrame(update);
     };
     const onResize = () => {
+      // Abaikan perubahan tinggi kecil akibat address bar mobile naik-turun.
+      const nextW = window.innerWidth;
+      if (nextW === vw && Math.abs(window.innerHeight - vh) < 140) return;
       measure();
       update();
     };
@@ -107,6 +120,7 @@ export default function Home() {
 
   useEffect(() => {
     document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
+    if (mobileMenuOpen) window.dispatchEvent(new Event("play-ambient-sync"));
     return () => {
       document.body.style.overflow = "";
     };
@@ -231,8 +245,8 @@ export default function Home() {
     const targets = [
       document.querySelector<HTMLElement>(".ambient-bg"),
       document.querySelector<HTMLElement>(".play-nav"),
-      document.querySelector<HTMLElement>(".play-menu"),
     ].filter((el): el is HTMLElement => el !== null);
+    const menuEl = document.querySelector<HTMLElement>(".play-menu");
     if (targets.length === 0 || sections.length === 0) return;
     const colors: [number, number, number][][] = [
       [[27, 58, 47], [122, 74, 46]],
@@ -259,6 +273,8 @@ export default function Home() {
         };
       });
     };
+    let lastC1 = "";
+    let lastC2 = "";
     let frame = 0;
     const update = () => {
       frame = 0;
@@ -274,9 +290,22 @@ export default function Home() {
       );
       const c1 = mix(a.c[0], b.c[0], t);
       const c2 = mix(a.c[1], b.c[1], t);
+      if (c1 === lastC1 && c2 === lastC2) return;
+      lastC1 = c1;
+      lastC2 = c2;
       for (const el of targets) {
         el.style.setProperty("--amb-1", c1);
         el.style.setProperty("--amb-2", c2);
+      }
+      if (menuEl && menuEl.classList.contains("is-open")) {
+        menuEl.style.setProperty("--amb-1", c1);
+        menuEl.style.setProperty("--amb-2", c2);
+      }
+    };
+    const syncMenu = () => {
+      if (menuEl && lastC1 && lastC2) {
+        menuEl.style.setProperty("--amb-1", lastC1);
+        menuEl.style.setProperty("--amb-2", lastC2);
       }
     };
     const onScroll = () => {
@@ -291,10 +320,12 @@ export default function Home() {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("load", onResize);
+    window.addEventListener("play-ambient-sync", syncMenu);
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("load", onResize);
+      window.removeEventListener("play-ambient-sync", syncMenu);
       if (frame) cancelAnimationFrame(frame);
     };
   }, []);
@@ -587,21 +618,24 @@ export default function Home() {
             </figure>
             <figure className="gallery-shot shot-three">
               <Image
-                src={photos.facade}
-                alt="Tall cactus beside the Seasons Coffee window line Whatever The Seasons We Create A Reason"
+                src={photos.storefront}
+                alt="Glass of espresso resting on a digital scale at the Seasons Coffee bar"
                 fill
-                sizes="(max-width: 700px) 46vw, 28vw"
+                sizes="(max-width: 700px) 46vw, 42vw"
               />
-              <figcaption>03 / whatever the seasons</figcaption>
+              <figcaption>03 / pure precision</figcaption>
             </figure>
             <figure className="gallery-shot shot-four">
               <Image
-                src={photos.storefront}
-                alt="Visitors seated at a table inside Seasons Coffee Malang, seen through the front window glass"
+                src={photos.facade}
+                alt="Tall cactus beside the Seasons Coffee window line Whatever The Seasons We Create A Reason"
                 fill
-                sizes="(max-width: 700px) 92vw, 90vw"
+                sizes="(max-width: 700px) 92vw, 60vw"
               />
-              <figcaption>04 / through the window</figcaption>
+              <figcaption>
+                04 / whatever the
+                <br className="shot-four-br" /> seasons
+              </figcaption>
             </figure>
           </div>
         </section>
