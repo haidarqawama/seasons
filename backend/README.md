@@ -26,7 +26,7 @@ backend/
 ├── seed/                           data awal menu, site settings, review, admin
 ├── Makefile                        run, build, test, check, docker
 ├── Dockerfile                      multi-stage, image alpine, jalan sebagai non-root
-└── .env.example                    template konfigurasi
+└── README.md                       dokumen ini (template env tidak disimpan di repo)
 ```
 
 ## Menjalankan
@@ -38,7 +38,6 @@ dipakai (`GET /path`) sendiri baru tersedia sejak Go 1.22.
 
 ```bash
 cd backend
-cp .env.example .env          # opsional; semua punya default pengembangan
 go mod download
 go run . migrate              # sekali: terapkan skema MariaDB (akun DDL)
 go run .                      # server API

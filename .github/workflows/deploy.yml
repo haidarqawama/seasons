@@ -33,7 +33,7 @@ jobs:
           DB_USER=$DB_USER
           DB_PASSWORD=$DB_PASSWORD
           DB_NAME=seasons
-          CORS_ORIGINS=https://example.com
+          CORS_ORIGINS=https://triple-h.tail1aee32.ts.net
           SEED_ON_START=false
           EOF
           cat > db-admin.env <<EOF

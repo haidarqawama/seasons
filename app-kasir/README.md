@@ -20,15 +20,20 @@ atau semua reservasi, menghubungi tamu, dan keluar dari akun.
 
 ## Konfigurasi API
 
-Base URL diisi saat run/build lewat `--dart-define-from-file`, bukan diubah
-manual di kode.
+Base URL diisi saat run/build lewat `--dart-define-from-file` atau
+`--dart-define`, bukan diubah manual di kode. File env tidak disimpan di repo.
+Buat sendiri di mesin lokal (sudah masuk `.gitignore`):
 
-| File | Nilai | Dipakai untuk |
+| File lokal | Nilai | Dipakai untuk |
 | --- | --- | --- |
-| `env/dev.env` | `http://10.0.2.2:8080` | emulator Android ke backend lokal |
-| `env/prod.env` | `https://example.com` | APK produksi |
+| `env/dev.env` | `API_BASE_URL=http://10.0.2.2:8080` | emulator Android ke backend lokal |
+| `env/prod.env` | `API_BASE_URL=https://domain-backend-produksi` | APK produksi |
 
-Tanpa file env, `lib/config.dart` memakai `http://10.0.2.2:8080`.
+Tanpa file env, `scripts/run_dev.sh` memakai `http://10.0.2.2:8080` dan
+`scripts/build_release.sh` membaca variabel `API_BASE_URL` dari shell.
+
+File `android/app/google-services.json` (Firebase) juga tidak disimpan di repo;
+ambil dari Firebase Console proyek sendiri sebelum build APK.
 
 `10.0.2.2` adalah alamat host dari dalam emulator Android. Untuk perangkat
 fisik, ganti dengan IP komputer di jaringan yang sama.
@@ -51,6 +56,8 @@ fisik, ganti dengan IP komputer di jaringan yang sama.
 
    ```bash
    flutter run --dart-define-from-file=env/dev.env
+   # atau tanpa file env:
+   flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
    ```
 
 ## Build APK release
@@ -84,8 +91,6 @@ lib/
   utils/relative_time.dart
   widgets/brand_mark.dart      # logo dari assets/images/logo_seasons.png
 assets/images/logo_seasons.png
-env/dev.env
-env/prod.env
 scripts/run_dev.sh
 scripts/build_release.sh
 ```

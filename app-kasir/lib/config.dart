@@ -8,5 +8,5 @@
 /// ke backend lokal di emulator.
 const String apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
-  defaultValue: 'https://example.com',
+  defaultValue: 'https://triple-h.tail1aee32.ts.net',
 );
