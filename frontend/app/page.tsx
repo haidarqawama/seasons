@@ -278,20 +278,6 @@ export default function Home() {
         el.style.setProperty("--amb-1", c1);
         el.style.setProperty("--amb-2", c2);
       }
-      // Samakan area status bar (iOS) dengan header: 10% ambient + 90% kertas.
-      const themeMeta = document.querySelector<HTMLMetaElement>(
-        'meta[name="theme-color"]',
-      );
-      if (themeMeta) {
-        const paper: [number, number, number] = [253, 246, 237];
-        const amb: [number, number, number] = [
-          Math.round(a.c[0][0] + (b.c[0][0] - a.c[0][0]) * t),
-          Math.round(a.c[0][1] + (b.c[0][1] - a.c[0][1]) * t),
-          Math.round(a.c[0][2] + (b.c[0][2] - a.c[0][2]) * t),
-        ];
-        const rgb = paper.map((v, i) => Math.round(v + (amb[i] - v) * 0.1));
-        themeMeta.content = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
-      }
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);

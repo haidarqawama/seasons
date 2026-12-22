@@ -16,7 +16,6 @@ html:has(.playground) {
 
 body:has(.playground) {
   overflow-x: clip;
-  background: #fdf6ed;
 }
 
 .playground {
@@ -74,16 +73,26 @@ body:has(.playground) {
   max-width: none;
   padding: 0 var(--edge);
   height: 72px;
-  background: color-mix(
-    in srgb,
-    var(--amb-1, #c5d82d) 10%,
-    color-mix(in srgb, var(--paper) 82%, transparent)
-  );
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition:
-    height 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
-    background-color 0.42s ease;
+  /* Sama persis dengan lapisan ambient di balik konten (opaque, tanpa blur):
+     gradient di-anchor ke viewport lewat ukuran 100vw x 100lvh. */
+  background:
+    radial-gradient(
+      62% 56% at 16% 22%,
+      color-mix(in srgb, var(--amb-1, #c5d82d) 26%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      58% 52% at 86% 80%,
+      color-mix(in srgb, var(--amb-2, #8f7a56) 22%, transparent),
+      transparent 74%
+    ),
+    var(--paper);
+  background-size: 100vw 100lvh;
+  background-position: 0 0;
+  background-repeat: no-repeat;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: height 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .play-nav::after {
   content: "";
@@ -99,17 +108,12 @@ body:has(.playground) {
 }
 .play-nav-scrolled {
   height: 48px;
-  background: color-mix(
-    in srgb,
-    var(--amb-1, #c5d82d) 10%,
-    color-mix(in srgb, var(--paper) 88%, transparent)
-  );
   color: var(--ink);
   border-bottom: 0;
   box-shadow: none;
 }
 .play-nav-menu-open {
-  background: color-mix(in srgb, var(--amb-1, #c5d82d) 10%, var(--paper));
+  /* Tetap memakai gradient ambient yang sama; jangan menimpa background. */
 }
 .play-nav-scrolled::after,
 .play-nav-menu-open::after {
@@ -184,7 +188,21 @@ body:has(.playground) {
   flex-direction: column;
   justify-content: space-between;
   padding: 84px var(--edge) 28px;
-  background: color-mix(in srgb, var(--amb-1, #c5d82d) 10%, var(--paper));
+  background:
+    radial-gradient(
+      62% 56% at 16% 22%,
+      color-mix(in srgb, var(--amb-1, #c5d82d) 26%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      58% 52% at 86% 80%,
+      color-mix(in srgb, var(--amb-2, #8f7a56) 22%, transparent),
+      transparent 74%
+    ),
+    var(--paper);
+  background-size: 100vw 100lvh;
+  background-position: 0 0;
+  background-repeat: no-repeat;
   color: var(--ink);
   opacity: 0;
   visibility: hidden;
