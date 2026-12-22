@@ -1,7 +1,14 @@
 node_modules/
 .next/
 *.log
+
+# Environment & secrets — tidak ikut repo (termasuk file contoh)
 .env
-.env.local
+.env.*
+*.env
+*.env.*
 db-admin.env
+db-admin.env.*
+google-services.json
+
 .DS_Store
