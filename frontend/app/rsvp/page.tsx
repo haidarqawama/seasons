@@ -232,7 +232,8 @@ export default function RsvpPage() {
               </h2>
               <p className="rsvp-lead">
                 Fill in the details below — our team gets notified right
-                away. Open daily, 10.00–01.00 WIB.
+                away. Open daily,{" "}
+                <span style={{ whiteSpace: "nowrap" }}>10.00–01.00 WIB</span>.
               </p>
               <p style={{ marginTop: "1.5rem" }}>
                 <Link

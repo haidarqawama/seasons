@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition, useEffect, useState, type MouseEvent } from "react";
-import { cafe, menuTabs, reviews, rupiah } from "@/lib/menu";
+import { cafe, reviews } from "@/lib/menu";
 
 const photos = {
   hero: "/editorial/hero.jpg",
@@ -17,226 +17,6 @@ const photos = {
 const mapsUrl = "https://maps.app.goo.gl/NydA4GdXxdSARwV28";
 const mapsEmbedUrl = `https://www.google.com/maps?q=Seasons+Malang,+Klojen,+Malang&output=embed&z=17&ll=-7.977399,112.6135296`;
 
-type MenuOverride = { note?: string; best?: boolean };
-
-// Deskripsi mengikuti assets/BUKU MENU.pdf (typo PDF sudah dirapikan).
-// lib/menu.ts sengaja tidak diubah; map ini hanya menimpa note/best saat render.
-// Item yang tidak ada di sini (Hot, Americano Coconut) tetap pakai isi menu.ts.
-const MENU_OVERRIDES: Record<string, MenuOverride> = {
-  // BLACK
-  Gepecano: {
-    note: "Based americano dengan tambahan green apple yang membuat rasa lebih fruity, sweet dan segar",
-    best: false,
-  },
-  Berrycano: {
-    note: "Based americano dengan tambahan strawberry puree yang membuat rasa lebih fruity, sweet dan segar",
-  },
-  "Mont Blanc": {
-    note: "Based americano dengan tambahan flavor orange dan cloud foam yang membuat rasa lebih asam, creamy dan rempah",
-  },
-  "Americano Classic": {
-    note: "Kopi hitam dengan beans full arabica based non sugar dengan aroma dan rasa yang lebih fruity dan sweet",
-  },
-  // WHITE
-  "Ice Latte": { note: "Kopi double espresso ditambah susu based no sugar" },
-  "Ice Cappuccino": {
-    note: "Kopi double espresso ditambah susu based no sugar dan diberi topping coklat tiramisu",
-  },
-  "Dirty Latte": {
-    note: "Kopi double espresso ditambah susu oat based no sugar dengan gelas yang dingin (Tanpa es batu)",
-  },
-  // CHOCOLATE
-  Chocolate: {
-    note: "Dark Choco vanilla diberi topping foam dan crumble oreo",
-  },
-  "Chocolate Hazelnut": {
-    note: "Dark choco dengan aroma nutty dan diberi topping foam dan crumble pistachio",
-  },
-  "Chocolate Banana Mint": {
-    note: "Dark Choco rasa pisang dengan sentuhan mint yang lebih segar ditambah foam dan crumble red velvet",
-  },
-  // SIGNATURE KOSU
-  "Kosu OG": {
-    note: "Es kopi susu originalnya seasons dengan based aren yang lebih creamy",
-  },
-  "Kosu Awan Keju": {
-    note: "Es kopi susu aroma rempah dengan foam keju yang lebih creamy",
-  },
-  "Kosu Plant Based": {
-    note: "Es kopi susu plant based menggunakan susu oat yang lebih creamy dan nutty",
-  },
-  "Earl Grey Milk Tea": {
-    note: "perpaduan teh Earl Grey aromatik dengan susu creamy yang lembut, menghadirkan rasa floral citrus khas bergamot",
-  },
-  // MATCHA
-  "Matcha Cloud Berry": {
-    note: "Matcha yang dibuat cloud foam ditambah strawberry puree yang lebih fruity dan creamy",
-  },
-  "Earthy Matcha": {
-    note: "Matcha puree dengan susu tambahan bunga telang yang memberi warna alami pada susu",
-  },
-  "Matcha Coconut": {
-    note: "Matcha yang dibuat cloud dengan larutan kelapa yang lebih seger dan creamy",
-  },
-  // MOCKTAIL
-  "Rona Muda": {
-    note: "Mocktail milk based yang lebih creamy dan fruity, rasa nya lebih ke yoghurt berry",
-  },
-  "Jam 5 Sore": {
-    note: "Mocktail based juice yang lebih seger dengan aroma rempah yang kuat",
-  },
-  "Usai Hujan": {
-    note: "Mocktail based black tea yang dominan ke floral dengan tambahan cloud foam yang creamy",
-  },
-  "Mawar Gugur": {
-    note: "Mocktail based teh rose yang lebih dominan ke asam dan aroma floral",
-  },
-  // SNACKS
-  "French Fries Cheese": {
-    note: "kentang goreng renyah disajikan dengan saus keju creamy.",
-  },
-  "Mushroom Crispy": {
-    note: "Jamur goreng tepung yang renyah di luar dan juicy di dalam.",
-  },
-  "Onion Ring": {
-    note: "Bawang Bombai renyah disajikan dengan saus keju pedas & manis.",
-  },
-  "Mix Platter": {
-    note: "kombinasi kentang goreng, onion ring, sosis, dan chicken nugget. cocok buat sharing.",
-  },
-  "Tahu Cabe Garam": {
-    note: "Tahu goreng renyah dengan taburan cabe bawang putih, dan bumbu garam gurih yang harum.",
-  },
-  "Cookies n Cream Lava Toast": {
-    note: "toast hangat dengan isian cream lumer dan remahan oreo.",
-  },
-  // PIZZA
-  Cheesy: {
-    note: "pizza bolognese dengan keju melimpah dan isian sosis yang savory.",
-  },
-  "Beef Supreme": {
-    note: "pizza dengan saus bolognese kaya rasa, daging melimpah, dan keju yang gurih.",
-    best: true,
-  },
-  "Corn & Mushroom": {
-    note: "perpaduan rasa segar dan creamy dengan sentuhan sayur dan keju yang ringan.",
-  },
-  // MAIN
-  "Chicken Pop Sambal Matah": {
-    note: "chicken pop renyah dipadu sambal matah segar dengan aroma serai dan bawang.",
-    best: true,
-  },
-  "Chicken Katsudon": {
-    note: "chicken katsu lembut dengan telur dan saus khas jepang, disajikan di atas nasi hangat.",
-    best: true,
-  },
-  "Chicken Teriyaki": {
-    note: "chicken katsu lembut dengan telur dan saus khas jepang, disajikan di atas nasi hangat.",
-  },
-  "Beef Gyudon": {
-    note: "irisan daging sapi empuk dimasak saus manis gurih ala jepang, disajikan di atas nasi.",
-  },
-  "Japanese Katsu Curry": {
-    note: "chicken katsu crispy dengan saus kari jepang yang kental dan mild, lengkap dengan nasi.",
-  },
-  "Salted Egg Chicken Rice": {
-    note: "ayam crispy dengan saus telur asin creamy yang gurih, disajikan hangat bersama nasi putih.",
-  },
-  "Nasi Goreng Jawa": {
-    note: "nasi goreng tradisional dengan bumbu jawa khas harum dan penuh rasa.",
-  },
-  "Mie Goreng Jawa": {
-    note: "mie goreng jawa dengan bumbu manis gurih, sayur, dan aroma smokey yang khas.",
-  },
-  // PASTA
-  "Spaghetti Carbonara": {
-    note: "spaghetti creamy dengan saus keju dan susu yang lembut, gurih dan comforting.",
-  },
-  Bolognese: {
-    note: "saus daging tomat yang rich dan savory berpadu dengan spaghetti al dente.",
-  },
-  "Aglio Olio": {
-    note: "spaghetti dengan olive oil, bawang putih dan cabai, simple dengan rasa yang bold.",
-  },
-};
-
-// Foto produk per item (frontend/public/menu-products/<slug>.jpg, 800×1200).
-// Item yang tidak ada di peta ini tetap statis — barisnya tidak bisa diklik.
-const PRODUCT_PHOTOS: Record<string, string> = {
-  Gepecano: "/menu-products/gepecano.jpg",
-  Berrycano: "/menu-products/berrycano.jpg",
-  "Mont Blanc": "/menu-products/mont-blanc.jpg",
-  "Americano Classic": "/menu-products/americano-classic.jpg",
-  "Americano Coconut": "/menu-products/americano-coconut.jpg",
-  "Ice Latte": "/menu-products/ice-latte.jpg",
-  "Ice Cappuccino": "/menu-products/ice-cappuccino.jpg",
-  "Dirty Latte": "/menu-products/dirty-latte.jpg",
-  Chocolate: "/menu-products/chocolate.jpg",
-  "Chocolate Hazelnut": "/menu-products/chocolate-hazelnut.jpg",
-  "Chocolate Banana Mint": "/menu-products/chocolate-banana-mint.jpg",
-  "Kosu OG": "/menu-products/kosu-og.jpg",
-  "Kosu Awan Keju": "/menu-products/kosu-awan-keju.jpg",
-  "Kosu Plant Based": "/menu-products/kosu-plant-based.jpg",
-  "Earl Grey Milk Tea": "/menu-products/earl-grey-milk-tea.jpg",
-  "Matcha Cloud Berry": "/menu-products/matcha-cloud-berry.jpg",
-  "Earthy Matcha": "/menu-products/earthy-matcha.jpg",
-  "Matcha Coconut": "/menu-products/matcha-coconut.jpg",
-  "Hot Americano": "/menu-products/hot-americano.jpg",
-  "Hot Magic": "/menu-products/hot-magic.jpg",
-  "Hot Cappuccino": "/menu-products/hot-cappuccino.jpg",
-  "Earthy Hot Matcha": "/menu-products/earthy-hot-matcha.jpg",
-  "Rona Muda": "/menu-products/rona-muda.jpg",
-  "Jam 5 Sore": "/menu-products/jam-5-sore.jpg",
-  "Usai Hujan": "/menu-products/usai-hujan.jpg",
-  "Mawar Gugur": "/menu-products/mawar-gugur.jpg",
-  "French Fries Cheese": "/menu-products/french-fries-cheese.jpg",
-  "Mushroom Crispy": "/menu-products/mushroom-crispy.jpg",
-  "Onion Ring": "/menu-products/onion-ring.jpg",
-  "Mix Platter": "/menu-products/mix-platter.jpg",
-  "Tahu Cabe Garam": "/menu-products/tahu-cabe-garam.jpg",
-  "Cookies n Cream Lava Toast":
-    "/menu-products/cookies-n-cream-lava-toast.jpg",
-  Cheesy: "/menu-products/cheesy.jpg",
-  "Beef Supreme": "/menu-products/beef-supreme.jpg",
-  "Corn & Mushroom": "/menu-products/corn-mushroom.jpg",
-  "Chicken Pop Sambal Matah":
-    "/menu-products/chicken-pop-sambal-matah.jpg",
-  "Chicken Katsudon": "/menu-products/chicken-katsudon.jpg",
-  "Japanese Katsu Curry": "/menu-products/japanese-katsu-curry.jpg",
-  "Chicken Teriyaki": "/menu-products/chicken-teriyaki.jpg",
-  "Beef Gyudon": "/menu-products/beef-gyudon.jpg",
-  "Salted Egg Chicken Rice":
-    "/menu-products/salted-egg-chicken-rice.jpg",
-  "Nasi Goreng Jawa": "/menu-products/nasi-goreng-jawa.jpg",
-  "Mie Goreng Jawa": "/menu-products/mie-goreng-jawa.jpg",
-  "Spaghetti Carbonara": "/menu-products/spaghetti-carbonara.jpg",
-  Bolognese: "/menu-products/bolognese.jpg",
-  "Aglio Olio": "/menu-products/aglio-olio.jpg",
-};
-// Chicken Teriyaki ada di BUKU MENU.pdf (idr 29k, MAIN MEALS) tapi tidak ada
-// di lib/menu.ts — disisipkan di lapisan ini saja supaya lib/menu.ts tidak
-// diubah. Posisi mengikuti urutan PDF: setelah Chicken Katsudon.
-const menuTabsView = menuTabs.map((tabItem) => ({
-  ...tabItem,
-  groups: tabItem.groups.map((group) => {
-    // Hot Chocolate disembunyikan dari landing (permintaan user);
-    // lib/menu.ts tidak diubah — filtering di lapisan ini saja.
-    let items = group.items.filter((item) => item.name !== "Hot Chocolate");
-    if (tabItem.id === "makanan" && group.label === "Main") {
-      const at = items.findIndex((i) => i.name === "Chicken Katsudon");
-      items.splice(at + 1, 0, { name: "Chicken Teriyaki", price: 29000 });
-    }
-    return { ...group, items };
-  }),
-}));
-
-// Item pertama pada tab yang punya foto; kalau tab tidak punya foto sama
-// sekali, pakai item pertama sebagai pilihan awal panel foto.
-function firstPhotoItem(tabItem: (typeof menuTabsView)[number]): string {
-  const items = tabItem.groups.flatMap((group) => group.items);
-  return (items.find((item) => PRODUCT_PHOTOS[item.name]) ?? items[0]).name;
-}
-
 function Reveal({
   children,
   className = "",
@@ -248,36 +28,162 @@ function Reveal({
 }
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState(0);
   const [navScrolled, setNavScrolled] = useState(false);
-  const [selectedName, setSelectedName] = useState(() =>
-    firstPhotoItem(menuTabsView[0]),
-  );
-  const tab = menuTabsView[activeTab];
-  const tabItems = tab.groups.flatMap((group) => group.items);
-  const selectedItem =
-    tabItems.find((item) => item.name === selectedName) ?? tabItems[0];
-  const selectedPhoto = PRODUCT_PHOTOS[selectedItem.name];
-  const selectedNote =
-    MENU_OVERRIDES[selectedItem.name]?.note ?? selectedItem.note ?? "";
 
+  // Scroll-scrubbed reveal untuk tulisan: opacity & posisi mengikuti
+  // posisi elemen di viewport saat discroll (naik = muncul pelan, balik = pudar).
   useEffect(() => {
-    const items = document.querySelectorAll<HTMLElement>(
-      ".play-reveal, .board-row, .brew-step, .gallery-shot",
+    const items = Array.from(
+      document.querySelectorAll<HTMLElement>(".playground .play-reveal"),
     );
-    const observer = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((entry) => {
-          if (entry.isIntersecting)
-            (entry.target as HTMLElement).dataset.in = "true";
-        }),
-      { threshold: 0.14 },
-    );
-    items.forEach((item) => observer.observe(item));
-    return () => observer.disconnect();
-  }, [activeTab]);
+    if (items.length === 0) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const el of items) el.style.setProperty("--reveal", "1");
+      return;
+    }
+
+    const shiftPx = 48;
+    const current = new Map<HTMLElement, number>();
+    let bases: { el: HTMLElement; top: number }[] = [];
+
+    const measure = () => {
+      const sy = window.scrollY;
+      bases = items.map((el) => {
+        const prev = current.get(el) ?? 1;
+        const shift = (1 - prev) * shiftPx;
+        return { el, top: el.getBoundingClientRect().top + sy - shift };
+      });
+    };
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (bases.length === 0) measure();
+      const sy = window.scrollY;
+      const vh = window.innerHeight;
+      const start = vh * 0.94;
+      const end = vh * 0.56;
+      const span = Math.max(start - end, 1);
+
+      for (const { el, top } of bases) {
+        const rectTop = top - sy;
+        const raw = Math.min(Math.max((start - rectTop) / span, 0), 1);
+        const eased = raw * raw * (3 - 2 * raw);
+        const prev = current.get(el);
+        if (prev === undefined || Math.abs(prev - eased) > 0.002) {
+          current.set(el, eased);
+          el.style.setProperty("--reveal", eased.toFixed(4));
+        }
+      }
+    };
+
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const onResize = () => {
+      measure();
+      update();
+    };
+
+    measure();
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("load", onResize);
+    const mainEl = document.querySelector<HTMLElement>(".playground main");
+    const ro = mainEl ? new ResizeObserver(onResize) : null;
+    if (mainEl && ro) ro.observe(mainEl);
+
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("load", onResize);
+      ro?.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileMenuOpen]);
+
+  // Smooth scrolling ala % Arabica: desktop wheel memakai exponential damping
+  // berbasis delta-time (tanpa konflik scroll-behavior: smooth), sedangkan
+  // sentuhan mobile dibiarkan memakai momentum native browser agar tanpa delay.
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+    let target = window.scrollY;
+    let current = window.scrollY;
+    let written = window.scrollY;
+    let frame = 0;
+    let lastTime = 0;
+    const max = () =>
+      Math.max(document.documentElement.scrollHeight - window.innerHeight, 0);
+    const clamp = (v: number) => Math.min(Math.max(v, 0), max());
+    const loop = (now: number) => {
+      const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 1 / 60;
+      lastTime = now;
+      const alpha = 1 - Math.exp(-10.5 * dt);
+      current += (target - current) * alpha;
+      if (Math.abs(target - current) < 0.35) current = target;
+      written = current;
+      window.scrollTo({ top: current, behavior: "instant" });
+      if (current === target) {
+        frame = 0;
+        lastTime = 0;
+      } else {
+        frame = requestAnimationFrame(loop);
+      }
+    };
+    const start = () => {
+      if (!frame) {
+        lastTime = 0;
+        frame = requestAnimationFrame(loop);
+      }
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey) return;
+      event.preventDefault();
+      const delta =
+        event.deltaMode === 1
+          ? event.deltaY * 16
+          : event.deltaMode === 2
+            ? event.deltaY * window.innerHeight
+            : event.deltaY;
+      target = clamp(target + delta);
+      start();
+    };
+    const onScroll = () => {
+      if (frame && Math.abs(window.scrollY - written) <= 2) return;
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        lastTime = 0;
+      }
+      current = target = written = window.scrollY;
+    };
+    const onSync = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      lastTime = 0;
+      current = target = written = window.scrollY;
+    };
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("play-scroll-sync", onSync);
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("play-scroll-sync", onSync);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
 
   useEffect(() => {
     const updateNav = () => setNavScrolled(window.scrollY > 24);
@@ -316,6 +222,83 @@ export default function Home() {
     };
   }, []);
 
+  // Ambient mode: warna latar mengikuti seksi yang sedang di layar,
+  // berubah halus saat scroll (tanpa batas keras antar seksi).
+  useEffect(() => {
+    const sections = Array.from(
+      document.querySelectorAll<HTMLElement>(".playground main > section"),
+    );
+    const targets = [
+      document.querySelector<HTMLElement>(".ambient-bg"),
+      document.querySelector<HTMLElement>(".play-nav"),
+      document.querySelector<HTMLElement>(".play-menu"),
+    ].filter((el): el is HTMLElement => el !== null);
+    if (targets.length === 0 || sections.length === 0) return;
+    const colors: [number, number, number][][] = [
+      [[27, 58, 47], [122, 74, 46]],
+      [[156, 175, 136], [233, 217, 168]],
+      [[197, 216, 45], [17, 35, 34]],
+      [[176, 106, 44], [216, 162, 94]],
+      [[143, 122, 86], [197, 216, 45]],
+      [[192, 96, 58], [28, 20, 15]],
+      [[191, 90, 52], [224, 201, 161]],
+    ];
+    const mix = (
+      a: [number, number, number],
+      b: [number, number, number],
+      t: number,
+    ) =>
+      `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(" ")})`;
+    let stops: { at: number; c: [number, number, number][] }[] = [];
+    const measure = () => {
+      stops = sections.map((el, i) => {
+        const r = el.getBoundingClientRect();
+        return {
+          at: r.top + window.scrollY + r.height / 2,
+          c: colors[Math.min(i, colors.length - 1)],
+        };
+      });
+    };
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (stops.length === 0) measure();
+      const mid = window.scrollY + window.innerHeight / 2;
+      let idx = 0;
+      while (idx < stops.length - 1 && mid > stops[idx + 1].at) idx += 1;
+      const a = stops[idx];
+      const b = stops[Math.min(idx + 1, stops.length - 1)];
+      const t = Math.min(
+        Math.max((mid - a.at) / Math.max(b.at - a.at, 1), 0),
+        1,
+      );
+      const c1 = mix(a.c[0], b.c[0], t);
+      const c2 = mix(a.c[1], b.c[1], t);
+      for (const el of targets) {
+        el.style.setProperty("--amb-1", c1);
+        el.style.setProperty("--amb-2", c2);
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
+    measure();
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("load", onResize);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("load", onResize);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
   // Anchor internal: cukup scroll, jangan ubah hash di address bar.
   const scrollToSection = (event: MouseEvent<HTMLAnchorElement>) => {
     const href = event.currentTarget.getAttribute("href");
@@ -323,8 +306,14 @@ export default function Home() {
     const target = document.getElementById(href.slice(1));
     if (!target) return;
     event.preventDefault();
+    window.dispatchEvent(new Event("play-scroll-sync"));
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+    const behavior = reduce ? "auto" : "smooth";
+    if (href === "#visit") {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
+      return;
+    }
+    target.scrollIntoView({ behavior });
   };
 
   return (
@@ -342,7 +331,11 @@ export default function Home() {
       default="none"
     >
       <div className="playground" id="top">
-      <header className={`play-nav ${navScrolled ? "play-nav-scrolled" : ""}`}>
+      <header
+        className={`play-nav ${navScrolled ? "play-nav-scrolled" : ""} ${
+          mobileMenuOpen ? "play-nav-menu-open" : ""
+        }`}
+      >
         <a href="#top" className="play-logo" onClick={scrollToSection}>
           <Image
             src="/brand/logo-hijau.png"
@@ -389,42 +382,54 @@ export default function Home() {
             aria-label="Toggle navigation menu"
             aria-expanded={mobileMenuOpen}
           >
-            {mobileMenuOpen ? (
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <line x1="3" y1="12" x2="21" y2="12" />
-                <line x1="3" y1="18" x2="21" y2="18" />
-              </svg>
-            )}
+            <span className="play-burger-line" />
+            <span className="play-burger-line" />
+            <span className="play-burger-line" />
           </button>
         </div>
-        {mobileMenuOpen && (
-          <div className="play-mobile-dropdown">
-            <Link
-              href="/feedback"
-              transitionTypes={["nav-forward"]}
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Drop your thoughts
-            </Link>
-            <Link
-              href="/rsvp"
-              transitionTypes={["nav-forward"]}
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Reservation
-            </Link>
-          </div>
-        )}
       </header>
+      <div
+        className={`play-menu ${mobileMenuOpen ? "is-open" : ""}`}
+        aria-hidden={!mobileMenuOpen}
+      >
+        <nav aria-label="Mobile navigation">
+          <Link
+            href="/feedback"
+            transitionTypes={["nav-forward"]}
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            Feedback
+          </Link>
+          <Link
+            href="/rsvp"
+            transitionTypes={["nav-forward"]}
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            Reservation
+          </Link>
+        </nav>
+        <div className="play-menu-foot">
+          <div>
+            <p className="play-label">Visit</p>
+            <p>Jl. Srikaya No. 5, Klojen, Malang</p>
+            <p>Open daily 10.00 — 01.00 WIB</p>
+          </div>
+        </div>
+      </div>
       <main>
+        <div className="ambient-bg" aria-hidden="true" />
         <section className="play-hero">
-          <Reveal className="hero-copy">
+          <div className="hero-media">
+            <Image
+              src={photos.hero}
+              alt="Seasons Coffee Malang seen from the street, canopy stretched over the front terrace"
+              fill
+              priority
+              sizes="100vw"
+            />
+          </div>
+          <div className="hero-copy">
+            <p className="play-label">Seasons Coffee · Malang</p>
             <h1>
               <span>Your daily</span>
               <em>good cup.</em>
@@ -433,34 +438,34 @@ export default function Home() {
               Good drinks, a long table, and enough reason to stay for one more
               round.
             </p>
-            <div className="hero-actions">
-              <a className="play-button" href="#menu" onClick={scrollToSection}>
-                View menu <span>↓</span>
-              </a>
+          </div>
+          <aside className="hero-meta" aria-label="Informasi Seasons Coffee">
+            <p className="play-label">Klojen · Malang</p>
+            <p className="hero-venue">Jl. Srikaya No. 5</p>
+            <div className="hero-rule">
+              <span>Open daily</span>
+              <span>10.00 — 01.00 WIB</span>
             </div>
-          </Reveal>
-          <Reveal className="hero-visual">
-            <figure className="hero-photo">
-              <Image
-                src={photos.hero}
-                alt="Seasons Coffee Malang seen from the street, canopy stretched over the front terrace"
-                fill
-                priority
-                sizes="(max-width: 700px) 90vw, 52vw"
-              />
-            </figure>
-          </Reveal>
+          </aside>
+          <nav className="hero-tabs" aria-label="Seksi halaman">
+            {[
+              ["#menu", "01", "Menu board"],
+              ["#bar", "02", "From the counter"],
+              ["#visit", "03", "Find us"],
+            ].map(([href, num, label]) => (
+              <a key={href} href={href} onClick={scrollToSection}>
+                <span className="hero-tab-bar" aria-hidden="true" />
+                <span className="hero-tab-num">{num}</span>
+                <span className="hero-tab-label">{label}</span>
+              </a>
+            ))}
+          </nav>
         </section>
-        <aside className="visit-strip" aria-label="Informasi Seasons Coffee">
-          <span>OPEN DAILY</span>
-          <i aria-hidden="true" />
-          <span>10.00—01.00 WIB</span>
-          <p>Slow coffee, easy stays.</p>
-        </aside>
 
         <section className="about-section">
           <Reveal>
             <p className="play-label">01 / A ROOM FOR YOUR USUAL</p>
+            <p className="about-script">Welcome to Seasons</p>
             <div className="about-grid">
               <h2>
                 Come for
@@ -488,97 +493,27 @@ export default function Home() {
             </div>
             <p>Pick a lane. Every category gets its own counter mood.</p>
           </Reveal>
-          <div className="menu-stage">
-            <figure className="menu-photo-panel">
-              <div
-                className={`menu-photo${selectedPhoto ? "" : " menu-photo--empty"}`}
-              >
-                {selectedPhoto ? (
-                  <Image
-                    key={selectedName}
-                    src={selectedPhoto}
-                    alt={selectedItem.name}
-                    fill
-                    sizes="(max-width: 767px) 100vw, 46vw"
-                    className="menu-photo-img"
-                  />
-                ) : (
-                  <span className="menu-photo-empty">photo coming soon</span>
-                )}
-              </div>
-              <figcaption className="menu-strip">
-                <span className="menu-strip-name">{selectedItem.name}</span>
-                <span className="menu-strip-note">{selectedNote}</span>
-              </figcaption>
-            </figure>
-            <div className="menu-stage-list">
-              <div
-                className="menu-tabs"
-                role="tablist"
-                aria-label="Menu categories"
-              >
-                {menuTabsView.map((item, index) => (
-                  <button
-                    key={item.id}
-                    role="tab"
-                    aria-selected={activeTab === index}
-                    className={`menu-tab accent-${index}`}
-                    onClick={() => {
-                      setActiveTab(index);
-                      setSelectedName(firstPhotoItem(menuTabsView[index]));
-                      document
-                        .querySelector(".menu-board")
-                        ?.scrollTo({ top: 0 });
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-              <div
-                className={`menu-board accent-${activeTab} menu-board--tall`}
-                role="region"
-                aria-label={`Menu ${tab.label}`}
-                tabIndex={0}
-                aria-live="polite"
-              >
-                <div className="board-top">
-                  <span>SEASONS / {tab.label}</span>
-                </div>
-                {tab.groups.map((group) => (
-                  <div className="board-group" key={group.label}>
-                    <h3>{group.label}</h3>
-                    {group.items.map((item, index) => {
-                      const override = MENU_OVERRIDES[item.name];
-                      const best = override?.best ?? item.best;
-                      return (
-                        <button
-                          type="button"
-                          className="board-row"
-                          key={item.name}
-                          aria-pressed={item.name === selectedItem.name}
-                          style={
-                            {
-                              "--delay": `${index * 55}ms`,
-                            } as React.CSSProperties
-                          }
-                          onClick={() => setSelectedName(item.name)}
-                        >
-                          <strong>
-                            {item.name}
-                            {best && <span className="pick">house pick</span>}
-                          </strong>
-                          <i />
-                          <b>{rupiah(item.price)}</b>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
+          <div className="menu-book">
+            <div className="menu-cover">
+              <p className="menu-cover-kicker">Your daily rituals,</p>
+              <p className="menu-cover-title">Menu</p>
+              <p className="menu-cover-meta">
+                MADE FOR EVERY MOMENT.
+              </p>
+            </div>
+            <div className="flipbook">
+              <iframe
+                className="heyzine-frame"
+                src="https://heyzine.com/flip-book/b4196ce299.html"
+                title="Seasons Coffee Menu Flipbook"
+                allowFullScreen
+                allow="autoplay; fullscreen; clipboard-write"
+                scrolling="no"
+                loading="lazy"
+              />
             </div>
           </div>
-          <p className="board-order">
+          <p className="board-order play-reveal">
             Order online: <a href={cafe.grabfood}>GrabFood ↗</a>
             <a href="https://shopee.co.id/universal-link/now-food/shop/23283003?deep_and_deferred=1&shareChannel=whatsapp">ShopeeFood ↗</a>
           </p>
@@ -605,11 +540,6 @@ export default function Home() {
               Watch the counter, catch up with your people, and let your order
               arrive when it is ready.
             </p>
-            <div className="brew-meter" aria-label="Brewing sequence">
-              <div />
-              <span>BREWING METER</span>
-              <b>100%</b>
-            </div>
             <ol>
               {[
                 "Choose your usual",
@@ -649,7 +579,7 @@ export default function Home() {
             <figure className="gallery-shot shot-two">
               <Image
                 src={photos.detail}
-                alt="Espresso pouring into a glass at Seasons Coffee"
+                alt="Steam rising from the espresso machine wand at Seasons Coffee"
                 fill
                 sizes="(max-width: 700px) 55vw, 25vw"
               />
@@ -658,7 +588,7 @@ export default function Home() {
             <figure className="gallery-shot shot-three">
               <Image
                 src={photos.facade}
-                alt="Seasons Coffee facade with chairs, plants, and the window line Whatever The Seasons We Create A Reason"
+                alt="Tall cactus beside the Seasons Coffee window line Whatever The Seasons We Create A Reason"
                 fill
                 sizes="(max-width: 700px) 46vw, 28vw"
               />
@@ -683,87 +613,84 @@ export default function Home() {
             fill
             sizes="100vw"
           />
-          <div className="night-copy">
+          <Reveal className="night-copy">
             <p className="play-label">05 / AFTER DARK</p>
             <h2>
               Keep night
               <br />
               <em>on pour.</em>
             </h2>
-            <a className="text-button light" href={mapsUrl}>
-              Find the shop <span>↗</span>
-            </a>
-          </div>
-          <span className="last-call">
-            LAST CALL
-            <br />
-            FOR GOOD CUPS
-          </span>
+          </Reveal>
         </section>
 
         <section className="reviews-section">
-          <Reveal>
-            <p className="play-label">06 / FROM THE TABLE</p>
-            <div className="reviews-grid">
-              {reviews.map((review, index) => (
-                <blockquote key={review.quote}>
-                  <span>0{index + 1}</span>
-                  <p>“{review.quote}”</p>
-                  <cite>{review.meta}</cite>
-                </blockquote>
-              ))}
-            </div>
-          </Reveal>
-        </section>
-        <section id="visit" className="visit-section">
-          <Reveal>
-            <div className="visit-grid">
-              <div className="visit-info">
-                <p className="play-label">07 / FIND US</p>
-                <h2>
-                  Meet at
-                  <br />
-                  <em>Seasons.</em>
-                </h2>
-              </div>
-              <div className="visit-address">
-                <p>
-                  {cafe.addressLines.map((line, i, arr) => (
-                    <span key={line}>
-                      {line}
-                      {i < arr.length - 1 ? <br /> : null}
-                    </span>
-                  ))}
-                </p>
-              </div>
-              <div className="visit-map">
-                <iframe
-                  src={mapsEmbedUrl}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  title="Lokasi Seasons Coffee di Google Maps"
-                />
-              </div>
-            </div>
-          </Reveal>
-        </section>
-        <section className="final-cta">
-          <p className="play-label">Whatever the reasons, it's better at seasons</p>
-          <h2>
-            See you at
-            <br />
-            <em>the counter.</em>
-          </h2>
-          <a className="play-button cream" href={cafe.instagram}>
-            Follow {cafe.instagramHandle} <span>↗</span>
-          </a>
+          <p className="play-label play-reveal">06 / FROM THE TABLE</p>
+          <div className="reviews-grid">
+            {reviews.map((review, index) => (
+              <blockquote className="play-reveal" key={review.quote}>
+                <span>0{index + 1}</span>
+                <p>“{review.quote}”</p>
+                <cite>{review.meta}</cite>
+              </blockquote>
+            ))}
+          </div>
         </section>
       </main>
-      <footer className="play-footer">
-        <span>© Seasons Coffee Malang</span>
-        <a href={cafe.instagram}>{cafe.instagramHandle}</a>
-        <span>Jl. Srikaya No. 5, Malang</span>
-      </footer>
+
+      <section id="visit" className="final-cta">
+          <div className="final-cta-main">
+            <p className="play-label">
+              Whatever the reasons, it&apos;s better at seasons
+            </p>
+            <h2>
+              See you at
+              <br />
+              <em>Seasons.</em>
+            </h2>
+            <div className="final-cta-socials">
+              <a href={cafe.instagram} target="_blank" rel="noreferrer">
+                Instagram
+              </a>
+              <a
+                href="https://www.tiktok.com/@seasonsmalang"
+                target="_blank"
+                rel="noreferrer"
+              >
+                TikTok
+              </a>
+            </div>
+          </div>
+          <div className="final-cta-meta">
+            <div>
+              <p className="play-label">Hours</p>
+              <p>
+                DAY TO DAY
+                <br />
+                10.00 — 01.00 WIB
+              </p>
+            </div>
+            <div>
+              <p className="play-label">Find us</p>
+              <p>
+                {cafe.addressLines.map((line) => (
+                  <span key={line}>
+                    {line}
+                    <br />
+                  </span>
+                ))}
+              </p>
+            </div>
+          </div>
+          <div className="final-cta-map">
+            <iframe
+              src={mapsEmbedUrl}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              title="Lokasi Seasons Coffee di Google Maps"
+            />
+          </div>
+          <p className="final-cta-copyright">© Seasons Coffee Malang</p>
+        </section>
       </div>
     </ViewTransition>
   );

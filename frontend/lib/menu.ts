@@ -30,7 +30,6 @@ export const cafe = {
     "Bareng, Klojen, Kota Malang",
     "Jawa Timur 65116",
   ],
-  landmark: "Patokan: Kepundung",
   hours: "Setiap hari, 10.00 – 01.00 WIB",
   tagline: "Whatever the seasons, we create a reason",
 };
@@ -299,15 +298,15 @@ export const reviews = [
   {
     quote:
       "Gepecano enak, tempatnya nyaman dan friendly. Balik lagi kalau ke Malang.",
-    meta: "Ulasan pelanggan · Kopi",
+    meta: "COFFEE",
   },
   {
     quote:
       "Spaghetti carbonara rich and creamy, harga normal untuk cafe Malang.",
-    meta: "Ulasan pelanggan · Makanan",
+    meta: "FOODS",
   },
   {
-    quote: "Hidden gem dengan indoor smoking area. Jarang ada di Malang.",
-    meta: "Ulasan pelanggan · Suasana",
+    quote: "Cafe ini cocok buat WFC, nugas, atau sekadar me time, wifinya kenceng, playlist caffenya juga okeokee.",
+    meta: "AMBIENCE",
   },
 ];

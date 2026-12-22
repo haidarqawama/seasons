@@ -1,10 +1,19 @@
 import type { Metadata } from "next";
-import { Hanken_Grotesk, IBM_Plex_Mono, Newsreader } from "next/font/google";
+import {
+  Caveat,
+  Hanken_Grotesk,
+  IBM_Plex_Mono,
+  Newsreader,
+  Outfit,
+} from "next/font/google";
 
 import "./globals.css";
 // Gaya seksi bawah (jam 19.00 → 01.00). Diimpor setelah globals.css
 // supaya bisa menimpa aturan lama tanpa `!important`.
 import "./sections.css";
+// Pass terakhir: bahasa visual tenang ala % Arabica (ruang lega, tipografi
+// besar, garis rambut 1px, tanpa kartu). Diimpor paling akhir agar menang.
+import "./arabica.css";
 
 
 // Newsreader: serif humanis dengan optical size. Dipakai untuk nama brand,
@@ -35,6 +44,24 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
+// Outfit: grotesk geometris untuk judul bab dan display — meniru huruf tebal
+// bulat di buku menu cetak Seasons.
+const outfit = Outfit({
+  subsets: ["latin"],
+  weight: ["400", "600", "700", "800"],
+  variable: "--font-outfit",
+  display: "swap",
+});
+
+// Caveat: sapuan tangan natural untuk satu sapaan pembuka, seperti tulisan
+// "Welcome to Seasons" di halaman depan buku menu.
+const caveat = Caveat({
+  subsets: ["latin"],
+  weight: ["400", "600"],
+  variable: "--font-caveat",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Seasons Coffee",
   icons: { icon: "/favicon.png" },
@@ -51,7 +78,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${newsreader.variable} ${hanken.variable} ${plexMono.variable}`}
+      className={`${newsreader.variable} ${hanken.variable} ${plexMono.variable} ${outfit.variable} ${caveat.variable}`}
       suppressHydrationWarning
     >
       <body className="antialiased">{children}</body>
